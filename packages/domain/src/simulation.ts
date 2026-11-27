@@ -80,6 +80,9 @@ export const ExperimentConfigSchema = z.object({
   timeoutMs: z.number().int().positive(),
   workers: z.number().int().positive(),
   logging: z.enum(['summary', 'sampled', 'full']),
+  /** One entry per seat; empty string means Forge's default profile. */
   aiProfileIds: z.array(z.string()),
+  /** Games per engine batch (spec 11.3 recommends 25-100). */
+  batchSize: z.number().int().min(1).max(1000).optional(),
 });
 export type ExperimentConfig = z.infer<typeof ExperimentConfigSchema>;

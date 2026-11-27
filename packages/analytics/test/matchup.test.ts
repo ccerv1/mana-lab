@@ -79,6 +79,13 @@ describe('summarizeMatchup', () => {
     // completed: 4 wins + draw + turn_limit = 6
     expect(s.drawRate).toBeCloseTo(2 / 6);
     expect(s.turns.histogram.length).toBe(6);
+    // decisive games only, split by winner: games 0 (A), 1 (B), 2 (A), 3 (A) at turns 10..13
+    expect(s.decisiveTurns).toEqual([
+      { turns: 10, winsA: 1, winsB: 0 },
+      { turns: 11, winsA: 0, winsB: 1 },
+      { turns: 12, winsA: 1, winsB: 0 },
+      { turns: 13, winsA: 1, winsB: 0 },
+    ]);
   });
 });
 

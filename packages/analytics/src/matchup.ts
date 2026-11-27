@@ -26,6 +26,8 @@ export interface MatchupSummary {
   onThePlayA: { games: number; wins: number; winRate: Interval };
   onTheDrawA: { games: number; wins: number; winRate: Interval };
   turns: { mean: number; median: number; histogram: Array<[number, number]> };
+  /** Decisive games by final turn, split by winner (for "who wins long games"). */
+  decisiveTurns: Array<{ turns: number; winsA: number; winsB: number }>;
   durationMs: { mean: number; median: number };
   mulliganRate: { A: number; B: number };
   averageFinalLifeOfWinner: number;
@@ -50,6 +52,7 @@ export function summarizeMatchup(results: readonly SimulationGameResult[], deckA
   let mullA = 0;
   let mullB = 0;
   const winnerLife: number[] = [];
+  const byTurn = new Map<number, { winsA: number; winsB: number }>();
 
   for (const r of results) {
     outcomes[r.outcome]++;
@@ -66,6 +69,10 @@ export function summarizeMatchup(results: readonly SimulationGameResult[], deckA
     const aWon = r.winnerSeat === seatA;
     if (aWon) winsA++;
     else winsB++;
+    const t = byTurn.get(r.turns) ?? { winsA: 0, winsB: 0 };
+    if (aWon) t.winsA++;
+    else t.winsB++;
+    byTurn.set(r.turns, t);
     const bucket = r.startingSeat === seatA ? play : draw;
     bucket.games++;
     if (aWon) bucket.wins++;
@@ -89,6 +96,7 @@ export function summarizeMatchup(results: readonly SimulationGameResult[], deckA
     onThePlayA: { ...play, winRate: wilsonInterval(play.wins, play.games) },
     onTheDrawA: { ...draw, winRate: wilsonInterval(draw.wins, draw.games) },
     turns: { mean: mean(completedTurns), median: median(completedTurns), histogram: [...histogram(completedTurns).entries()] },
+    decisiveTurns: [...byTurn.entries()].sort((x, y) => x[0] - y[0]).map(([turns, v]) => ({ turns, ...v })),
     durationMs: { mean: mean(durations), median: median(durations) },
     mulliganRate: { A: played ? mullA / played : Number.NaN, B: played ? mullB / played : Number.NaN },
     averageFinalLifeOfWinner: mean(winnerLife),

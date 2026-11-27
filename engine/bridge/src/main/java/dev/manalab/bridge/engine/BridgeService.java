@@ -202,7 +202,21 @@ public final class BridgeService {
                 r.addProperty("supported", rules != null && !rules.isUnsupported());
                 r.addProperty("defaultSetCode", pc.getEdition());
                 if (rules != null) {
-                    r.addProperty("manaCost", rules.getManaCost() == null ? null : rules.getManaCost().toString());
+                    final forge.card.mana.ManaCost cost = rules.getManaCost();
+                    final boolean noCost = cost == null || cost.isNoCost();
+                    // Lands and other cards without a mana cost report null (not "no cost").
+                    r.addProperty("manaCost", noCost ? null : cost.toString());
+                    r.addProperty("manaValue", noCost ? 0 : cost.getCMC());
+                    final forge.card.ColorSet cs = rules.getColor();
+                    final StringBuilder colors = new StringBuilder();
+                    if (cs != null) {
+                        if (cs.hasWhite()) colors.append('W');
+                        if (cs.hasBlue()) colors.append('U');
+                        if (cs.hasBlack()) colors.append('B');
+                        if (cs.hasRed()) colors.append('R');
+                        if (cs.hasGreen()) colors.append('G');
+                    }
+                    r.addProperty("colors", colors.toString());
                     r.addProperty("typeLine", rules.getType() == null ? null : rules.getType().toString());
                     r.addProperty("oracleText", rules.getOracleText());
                 }

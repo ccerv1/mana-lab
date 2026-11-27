@@ -1,0 +1,333 @@
+import { randomUUID } from 'node:crypto';
+import {
+  ExperimentConfigSchema,
+  SimulationGameResultSchema,
+  type ExperimentConfig,
+  type SimulationGameResult,
+  type SimulationOutcome,
+} from '@mana-lab/domain';
+import { nowIso, type Database } from './db.js';
+
+export type ExperimentStatus = 'pending' | 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted';
+
+export interface ExperimentRow {
+  id: string;
+  name: string;
+  mode: ExperimentConfig['mode'];
+  config: ExperimentConfig;
+  status: ExperimentStatus;
+  engineVersion: string | null;
+  engineCommit: string | null;
+  error: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+export interface MatchupRow {
+  id: string;
+  experimentId: string;
+  position: number;
+  deckVersionAId: string;
+  deckVersionBId: string;
+  gamesRequested: number;
+}
+
+export interface ExperimentListRow extends ExperimentRow {
+  gamesRequested: number;
+  gamesRecorded: number;
+  outcomes: Partial<Record<SimulationOutcome, number>>;
+  winsA: number;
+  winsB: number;
+}
+
+export interface ResultRow {
+  gameIndex: number;
+  matchupId: string;
+  seed: string | null;
+  outcome: SimulationOutcome;
+  winnerSeat: number | null;
+  startingSeat: number;
+  turns: number;
+  durationMs: number;
+  winCondition: string | null;
+  error: string | null;
+  aFinalLife: number | null;
+  bFinalLife: number | null;
+  aMulligans: number | null;
+  bMulligans: number | null;
+  engineCommit: string;
+}
+
+interface ExperimentDb {
+  id: string;
+  name: string;
+  mode: ExperimentConfig['mode'];
+  config_json: string;
+  status: ExperimentStatus;
+  engine_version: string | null;
+  engine_commit: string | null;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+const toExperiment = (r: ExperimentDb): ExperimentRow => ({
+  id: r.id,
+  name: r.name,
+  mode: r.mode,
+  config: ExperimentConfigSchema.parse(JSON.parse(r.config_json)),
+  status: r.status,
+  engineVersion: r.engine_version,
+  engineCommit: r.engine_commit,
+  error: r.error,
+  createdAt: r.created_at,
+  startedAt: r.started_at,
+  completedAt: r.completed_at,
+});
+
+export class ExperimentRepository {
+  constructor(private readonly db: Database) {}
+
+  create(config: Omit<ExperimentConfig, 'id'> & { id?: string }, matchups: Array<{ deckVersionAId: string; deckVersionBId: string; games: number }>): ExperimentRow {
+    const id = config.id ?? randomUUID();
+    const full = ExperimentConfigSchema.parse({ ...config, id });
+    if (matchups.length === 0) throw new Error('an experiment needs at least one matchup');
+    return this.db.transaction(() => {
+      this.db.run(
+        `INSERT INTO experiments (id, name, mode, config_json, status, created_at)
+         VALUES ($id, $name, $mode, $config, 'pending', $now)`,
+        { id, name: full.name, mode: full.mode, config: JSON.stringify(full), now: nowIso() },
+      );
+      matchups.forEach((m, position) => {
+        this.db.run(
+          `INSERT INTO experiment_matchups (id, experiment_id, position, deck_version_a_id, deck_version_b_id, games_requested)
+           VALUES ($id, $experimentId, $position, $a, $b, $games)`,
+          { id: randomUUID(), experimentId: id, position, a: m.deckVersionAId, b: m.deckVersionBId, games: m.games },
+        );
+      });
+      return this.get(id)!;
+    });
+  }
+
+  get(id: string): ExperimentRow | undefined {
+    const r = this.db.get<ExperimentDb>('SELECT * FROM experiments WHERE id = $id', { id });
+    return r ? toExperiment(r) : undefined;
+  }
+
+  list(): ExperimentListRow[] {
+    const rows = this.db.all<ExperimentDb>('SELECT * FROM experiments ORDER BY created_at DESC');
+    return rows.map((r) => ({ ...toExperiment(r), ...this.counts(r.id) }));
+  }
+
+  counts(experimentId: string): Pick<ExperimentListRow, 'gamesRequested' | 'gamesRecorded' | 'outcomes' | 'winsA' | 'winsB'> {
+    const requested =
+      this.db.get<{ n: number | null }>('SELECT SUM(games_requested) AS n FROM experiment_matchups WHERE experiment_id = $id', { id: experimentId })?.n ?? 0;
+    const outcomes: Partial<Record<SimulationOutcome, number>> = {};
+    let recorded = 0;
+    for (const o of this.db.all<{ outcome: SimulationOutcome; n: number }>(
+      'SELECT outcome, COUNT(*) AS n FROM simulation_results WHERE experiment_id = $id GROUP BY outcome',
+      { id: experimentId },
+    )) {
+      outcomes[o.outcome] = o.n;
+      recorded += o.n;
+    }
+    const wins = this.db.all<{ seat: number; n: number }>(
+      `SELECT winner_seat AS seat, COUNT(*) AS n FROM simulation_results
+        WHERE experiment_id = $id AND outcome = 'win' GROUP BY winner_seat`,
+      { id: experimentId },
+    );
+    return {
+      gamesRequested: requested,
+      gamesRecorded: recorded,
+      outcomes,
+      winsA: wins.find((w) => w.seat === 0)?.n ?? 0,
+      winsB: wins.find((w) => w.seat === 1)?.n ?? 0,
+    };
+  }
+
+  matchups(experimentId: string): MatchupRow[] {
+    return this.db.all<MatchupRow>(
+      `SELECT id, experiment_id AS experimentId, position, deck_version_a_id AS deckVersionAId,
+              deck_version_b_id AS deckVersionBId, games_requested AS gamesRequested
+         FROM experiment_matchups WHERE experiment_id = $experimentId ORDER BY position`,
+      { experimentId },
+    );
+  }
+
+  setStatus(
+    id: string,
+    status: ExperimentStatus,
+    fields: { engineVersion?: string; engineCommit?: string; error?: string | null; started?: boolean; completed?: boolean } = {},
+  ): void {
+    this.db.run(
+      `UPDATE experiments SET status = $status,
+              engine_version = COALESCE($engineVersion, engine_version),
+              engine_commit = COALESCE($engineCommit, engine_commit),
+              error = CASE WHEN $hasError = 1 THEN $error ELSE error END,
+              started_at = CASE WHEN $started = 1 THEN $now ELSE started_at END,
+              completed_at = CASE WHEN $completed = 1 THEN $now WHEN $status = 'running' THEN NULL ELSE completed_at END
+        WHERE id = $id`,
+      {
+        id,
+        status,
+        engineVersion: fields.engineVersion ?? null,
+        engineCommit: fields.engineCommit ?? null,
+        hasError: fields.error !== undefined,
+        error: fields.error ?? null,
+        started: fields.started ?? false,
+        completed: fields.completed ?? false,
+        now: nowIso(),
+      },
+    );
+  }
+
+  /** On startup: experiments left "running" by a crash or quit become "interrupted" (resumable). */
+  markInterrupted(): string[] {
+    const ids = this.db.all<{ id: string }>("SELECT id FROM experiments WHERE status IN ('running', 'pending') AND started_at IS NOT NULL").map((r) => r.id);
+    this.db.run("UPDATE experiments SET status = 'interrupted' WHERE status IN ('running', 'pending') AND started_at IS NOT NULL");
+    this.db.run("UPDATE simulation_runs SET status = 'failed', error = 'interrupted', completed_at = $now WHERE status = 'running'", { now: nowIso() });
+    return ids;
+  }
+
+  createRun(run: { experimentId: string; matchupId: string; workerIndex: number; start: number; count: number; attempt: number; engineCommit: string | null }): string {
+    const id = randomUUID();
+    this.db.run(
+      `INSERT INTO simulation_runs (id, experiment_id, matchup_id, worker_index, game_index_start, game_count, attempt, status, engine_commit, started_at)
+       VALUES ($id, $experimentId, $matchupId, $workerIndex, $start, $count, $attempt, 'running', $engineCommit, $now)`,
+      { id, ...run, now: nowIso() },
+    );
+    return id;
+  }
+
+  finishRun(runId: string, status: 'completed' | 'failed' | 'cancelled', error?: string): void {
+    this.db.run('UPDATE simulation_runs SET status = $status, error = $error, completed_at = $now WHERE id = $id', {
+      id: runId,
+      status,
+      error: error ?? null,
+      now: nowIso(),
+    });
+  }
+
+  /**
+   * Persists one game atomically. Cancelled games are not stored (they are re-run on resume).
+   * Returns false when the game index was already recorded (e.g. a retried batch).
+   */
+  insertResult(experimentId: string, matchupId: string, runId: string | null, result: SimulationGameResult, engineCommit: string): boolean {
+    if (result.outcome === 'cancelled') return false;
+    const a = result.players.find((p) => p.seat === 0);
+    const b = result.players.find((p) => p.seat === 1);
+    return this.db.transaction(() => {
+      const id = randomUUID();
+      const r = this.db.run(
+        `INSERT OR IGNORE INTO simulation_results
+           (id, experiment_id, matchup_id, run_id, game_index, seed, outcome, winner_seat, starting_seat, turns, duration_ms,
+            win_condition, error, a_final_life, b_final_life, a_mulligans, b_mulligans, engine_commit, raw_json, created_at)
+         VALUES ($id, $experimentId, $matchupId, $runId, $gameIndex, $seed, $outcome, $winnerSeat, $startingSeat, $turns, $durationMs,
+            $winCondition, $error, $aLife, $bLife, $aMull, $bMull, $engineCommit, $raw, $now)`,
+        {
+          id,
+          experimentId,
+          matchupId,
+          runId,
+          gameIndex: result.gameIndex,
+          seed: result.seed,
+          outcome: result.outcome,
+          winnerSeat: result.winnerSeat,
+          startingSeat: result.startingSeat,
+          turns: result.turns,
+          durationMs: Math.round(result.durationMs),
+          winCondition: result.winCondition,
+          error: result.error,
+          aLife: a?.finalLife ?? null,
+          bLife: b?.finalLife ?? null,
+          aMull: a?.mulligans ?? null,
+          bMull: b?.mulligans ?? null,
+          engineCommit,
+          raw: JSON.stringify(result),
+          now: nowIso(),
+        },
+      );
+      if (r.changes === 0) return false;
+      for (const p of result.players) {
+        for (const [card, s] of Object.entries(p.cards ?? {})) {
+          this.db.run(
+            `INSERT INTO card_game_stats (result_id, seat, card_name, drawn, opening_hand, cast, lands_played)
+             VALUES ($id, $seat, $card, $drawn, $opening, $cast, $lands)`,
+            { id, seat: p.seat, card, drawn: s.drawn, opening: s.openingHand, cast: s.cast, lands: s.landsPlayed },
+          );
+        }
+      }
+      return true;
+    });
+  }
+
+  completedIndices(matchupId: string): Set<number> {
+    return new Set(
+      this.db.all<{ i: number }>('SELECT game_index AS i FROM simulation_results WHERE matchup_id = $matchupId', { matchupId }).map((r) => r.i),
+    );
+  }
+
+  /** Full engine results (validated) for analysis. */
+  results(filter: { experimentId?: string; matchupId?: string }): SimulationGameResult[] {
+    const rows = this.db.all<{ raw_json: string }>(
+      `SELECT raw_json FROM simulation_results
+        WHERE ($experimentId IS NULL OR experiment_id = $experimentId) AND ($matchupId IS NULL OR matchup_id = $matchupId)
+        ORDER BY matchup_id, game_index`,
+      { experimentId: filter.experimentId ?? null, matchupId: filter.matchupId ?? null },
+    );
+    return rows.map((r) => SimulationGameResultSchema.parse(JSON.parse(r.raw_json)));
+  }
+
+  resultRows(experimentId: string, opts: { limit?: number; offset?: number; outcome?: SimulationOutcome } = {}): ResultRow[] {
+    return this.db.all<ResultRow>(
+      `SELECT game_index AS gameIndex, matchup_id AS matchupId, seed, outcome, winner_seat AS winnerSeat,
+              starting_seat AS startingSeat, turns, duration_ms AS durationMs, win_condition AS winCondition, error,
+              a_final_life AS aFinalLife, b_final_life AS bFinalLife, a_mulligans AS aMulligans, b_mulligans AS bMulligans,
+              engine_commit AS engineCommit
+         FROM simulation_results
+        WHERE experiment_id = $experimentId AND ($outcome IS NULL OR outcome = $outcome)
+        ORDER BY matchup_id, game_index
+        LIMIT $limit OFFSET $offset`,
+      { experimentId, outcome: opts.outcome ?? null, limit: opts.limit ?? -1, offset: opts.offset ?? 0 },
+    );
+  }
+
+  engineCommits(experimentId: string): string[] {
+    return this.db
+      .all<{ c: string }>('SELECT DISTINCT engine_commit AS c FROM simulation_results WHERE experiment_id = $id', { id: experimentId })
+      .map((r) => r.c);
+  }
+
+  delete(experimentId: string): void {
+    this.db.run('DELETE FROM experiments WHERE id = $id', { id: experimentId });
+  }
+
+  /** Experiments referencing a deck version (used to explain why versions are kept). */
+  experimentsUsingVersion(versionId: string): string[] {
+    return this.db
+      .all<{ id: string }>(
+        'SELECT DISTINCT experiment_id AS id FROM experiment_matchups WHERE deck_version_a_id = $v OR deck_version_b_id = $v',
+        { v: versionId },
+      )
+      .map((r) => r.id);
+  }
+}
+
+export class SettingsRepository {
+  constructor(private readonly db: Database) {}
+
+  get<T>(key: string): T | undefined {
+    const r = this.db.get<{ value: string }>('SELECT value FROM settings WHERE key = $key', { key });
+    return r ? (JSON.parse(r.value) as T) : undefined;
+  }
+
+  set(key: string, value: unknown): void {
+    this.db.run(
+      `INSERT INTO settings (key, value, updated_at) VALUES ($key, $value, $now)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      { key, value: JSON.stringify(value), now: nowIso() },
+    );
+  }
+}

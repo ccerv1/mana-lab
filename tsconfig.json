@@ -1,8 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/domain" },
-    { "path": "packages/analytics" },
-    { "path": "packages/engine-client" }
+    {
+      "path": "packages/domain"
+    },
+    {
+      "path": "packages/analytics"
+    },
+    {
+      "path": "packages/engine-client"
+    },
+    {
+      "path": "packages/database"
+    }
   ]
 }

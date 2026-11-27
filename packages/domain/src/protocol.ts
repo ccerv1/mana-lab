@@ -138,6 +138,10 @@ export const CardResolutionSchema = z.object({
   supported: z.boolean().optional(),
   defaultSetCode: z.string().nullable().optional(),
   manaCost: z.string().nullable().optional(),
+  /** Forge's converted mana cost (X counts as 0). Descriptive only. */
+  manaValue: z.number().nullable().optional(),
+  /** Card colors in WUBRG order, '' for colorless. */
+  colors: z.string().nullable().optional(),
   typeLine: z.string().nullable().optional(),
   oracleText: z.string().nullable().optional(),
 });
