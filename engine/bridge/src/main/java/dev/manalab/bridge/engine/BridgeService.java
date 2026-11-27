@@ -32,6 +32,7 @@ public final class BridgeService {
     private volatile boolean lazyCards = true;
     private final Map<String, GameSession> games = new LinkedHashMap<>();
     private final Map<String, SimulationRunner> sims = new LinkedHashMap<>();
+    private final CatalogExporter catalog = new CatalogExporter();
 
     public BridgeService(final JsonRpcServer rpc, final BridgeInfo info) {
         this.rpc = rpc;
@@ -55,6 +56,16 @@ public final class BridgeService {
             return new JsonObject();
         });
         rpc.register("cards.resolve", this::resolveCards);
+        rpc.register("cards.catalog", p -> {
+            requireInitialized();
+            final int offset = p.has("offset") ? p.get("offset").getAsInt() : 0;
+            final int limit = p.has("limit") ? Math.max(1, Math.min(5000, p.get("limit").getAsInt())) : 1000;
+            return catalog.page(Math.max(0, offset), limit);
+        });
+        rpc.register("cards.sets", p -> {
+            requireInitialized();
+            return catalog.sets();
+        });
         rpc.register("decks.validate", p -> {
             requireInitialized();
             return DeckLoader.validate(DeckLoader.parse(string(p, "deck")));
@@ -151,6 +162,8 @@ public final class BridgeService {
         f.addProperty("manualDamageAssignment", false);
         f.addProperty("liveUndo", false);
         f.addProperty("cardSearch", false);
+        // Full catalog export needs an engine started with lazyCardScripts=false.
+        f.addProperty("cardCatalog", !lazyCards);
         c.add("features", f);
         final JsonArray kinds = new JsonArray();
         for (final String k : DECISION_KINDS) {

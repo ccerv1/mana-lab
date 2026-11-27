@@ -23,6 +23,8 @@ Null-valued fields are always present on the wire (`"winnerSeat": null`), never 
 | `engine.health` | – | `{ready, heapUsedMb, heapMaxMb, activeGames, activeSimulations}` |
 | `engine.shutdown` | – | `{}` |
 | `cards.resolve` | `{names: string[]}` | `CardResolution[]` (Forge name, supported, default set, mana cost — `null` for lands —, mana value, colors in WUBRG order, type line, Oracle text). Descriptive only. |
+| `cards.catalog` | `{offset, limit ≤ 5000}` | `{total, offset, cards: CatalogCard[]}` — Forge's whole card database, paged and sorted by name. Each card: name, layout, mana cost, mana value, colors, color identity, type line, Oracle text, power/toughness, faces, land/basic/creature flags, ability API names (`Counter`, `Destroy`, `ChangeZone:Battlefield>Hand`, …), keywords, mana production (`produces` WUBRGC/`any`, `tapAbility`, `ritual`, `conditional`), copy limit from `DeckFormat` (`"any"`, a number or `null`), and printings (set code, collector number, rarity, artist). Needs an engine initialized with `lazyCardScripts: false` (fails with `UNSUPPORTED` otherwise; capability `cardCatalog`). Descriptive only. |
+| `cards.sets` | – | `CardSet[]` (code, name, release date, type, Scryfall code) |
 | `decks.validate` | `{deck: dckText}` | `DeckValidation` (Forge's verdict: unsupported cards, Constructed conformance) |
 | `game.create` | `CreateGameInput` | `GameDescription` (seat → playerId) |
 | `game.start` | `{gameId}` | `GameDescription` |
@@ -37,8 +39,9 @@ Null-valued fields are always present on the wire (`"winnerSeat": null`), never 
 | `simulation.cancel` | `{simulationId}` | `SimulationStatus` |
 | `simulation.getStatus` | `{simulationId}` | `SimulationStatus` |
 
-`cards.search` from the specification is not implemented by the engine; card search will use local
-Scryfall metadata (capability `cardSearch: false`).
+`cards.search` from the specification is not implemented by the engine (capability
+`cardSearch: false`): the desktop app imports `cards.catalog` into SQLite once per Forge commit and
+searches locally (ADR 0006). Schemas: `packages/domain/src/catalog.ts`.
 
 ## Notifications
 

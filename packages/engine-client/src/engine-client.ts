@@ -5,6 +5,10 @@ import readline from 'node:readline';
 import { z } from 'zod';
 import {
   CardResolutionSchema,
+  CardSetSchema,
+  CatalogPageSchema,
+  type CardSet,
+  type CatalogPage,
   CreateGameInputSchema,
   DecisionAckSchema,
   DecisionRejectedSchema,
@@ -290,6 +294,15 @@ export class EngineClient extends EventEmitter<EngineEvents> {
 
   resolveCards(names: string[]): Promise<CardResolution[]> {
     return this.request('cards.resolve', { names }, z.array(CardResolutionSchema));
+  }
+
+  /** One page of Forge's card catalog. Requires an engine started with lazyCardScripts: false. */
+  catalogPage(offset: number, limit: number): Promise<CatalogPage> {
+    return this.request('cards.catalog', { offset, limit }, CatalogPageSchema, 120_000);
+  }
+
+  sets(): Promise<CardSet[]> {
+    return this.request('cards.sets', {}, z.object({ sets: z.array(CardSetSchema) }), 60_000).then((r) => r.sets);
   }
 
   // ---------------------------------------------------------------- games

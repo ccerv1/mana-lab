@@ -93,6 +93,7 @@ export const EngineCapabilitiesSchema = z.object({
     manualDamageAssignment: z.boolean(),
     liveUndo: z.boolean(),
     cardSearch: z.boolean(),
+    cardCatalog: z.boolean().optional(),
   }),
   /** Kinds this engine may emit; the UI must fail visibly on anything else. */
   decisionKinds: z.array(z.string()),
