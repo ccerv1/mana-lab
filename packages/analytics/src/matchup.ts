@@ -102,3 +102,57 @@ export function summarizeMatchup(results: readonly SimulationGameResult[], deckA
     averageFinalLifeOfWinner: mean(winnerLife),
   };
 }
+
+export interface MatrixMatchup {
+  deckA: { id: string; name: string };
+  deckB: { id: string; name: string };
+  winsA: number;
+  winsB: number;
+}
+
+export interface MatrixCell {
+  wins: number;
+  losses: number;
+  /** Win rate of the row deck against the column deck over decisive games. */
+  winRate: Interval;
+}
+
+export interface MatchupMatrix {
+  decks: Array<{ id: string; name: string }>;
+  /** cells[row][col], undefined where the two decks did not meet (and on the diagonal). */
+  cells: Record<string, Record<string, MatrixCell | undefined>>;
+  /** Each deck's decisive games pooled over all its matchups, best first. */
+  standings: Array<{ id: string; name: string; wins: number; losses: number; winRate: Interval }>;
+}
+
+/**
+ * Round-robin / gauntlet summary (spec 11.7) from per-matchup decisive results. Draws, turn limits,
+ * timeouts and errors are excluded, as everywhere else. Pooled standings weight each matchup by its
+ * decisive games.
+ */
+export function matchupMatrix(matchups: readonly MatrixMatchup[]): MatchupMatrix {
+  const decks = new Map<string, string>();
+  for (const m of matchups) {
+    decks.set(m.deckA.id, m.deckA.name);
+    decks.set(m.deckB.id, m.deckB.name);
+  }
+  const cells: MatchupMatrix['cells'] = Object.fromEntries([...decks.keys()].map((id) => [id, {}]));
+  const pooled = new Map<string, { wins: number; losses: number }>([...decks.keys()].map((id) => [id, { wins: 0, losses: 0 }]));
+  const add = (row: string, col: string, wins: number, losses: number) => {
+    const prev = cells[row]![col];
+    const w = (prev?.wins ?? 0) + wins;
+    const l = (prev?.losses ?? 0) + losses;
+    cells[row]![col] = { wins: w, losses: l, winRate: wilsonInterval(w, w + l) };
+    const p = pooled.get(row)!;
+    p.wins += wins;
+    p.losses += losses;
+  };
+  for (const m of matchups) {
+    add(m.deckA.id, m.deckB.id, m.winsA, m.winsB);
+    add(m.deckB.id, m.deckA.id, m.winsB, m.winsA);
+  }
+  const standings = [...pooled.entries()]
+    .map(([id, p]) => ({ id, name: decks.get(id)!, wins: p.wins, losses: p.losses, winRate: wilsonInterval(p.wins, p.wins + p.losses) }))
+    .sort((a, b) => (b.winRate.point || 0) - (a.winRate.point || 0) || b.wins - a.wins || a.name.localeCompare(b.name));
+  return { decks: [...decks.entries()].map(([id, name]) => ({ id, name })), cells, standings };
+}

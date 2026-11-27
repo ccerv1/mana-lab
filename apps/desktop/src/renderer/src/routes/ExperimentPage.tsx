@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { matchupMatrix } from '@mana-lab/analytics';
 import type { CardPerformance, MatchupReport, SimulationOutcome } from '../../../shared/api';
 import { baseLayout, Chart } from '../components/Chart';
 import { DeckSwatch, ExperimentStatusBadge, OUTCOME_LABEL, OutcomeBadge } from '../components/status';
@@ -205,6 +206,71 @@ function GameLog({ experimentId, m }: { experimentId: string; m: MatchupReport }
   );
 }
 
+/** Cell fill: gray at 50%, toward blue when the row deck wins more, red when it wins less. Text carries the number. */
+function divergingFill(rate: number): string {
+  const strength = Math.round(Math.min(1, Math.abs(rate - 0.5) * 2) * 60);
+  return `color-mix(in oklab, ${rate >= 0.5 ? 'var(--div-pos)' : 'var(--div-neg)'} ${strength}%, var(--div-mid))`;
+}
+
+function MatchupMatrixCard({ matchups }: { matchups: MatchupReport[] }) {
+  const label = (d: MatchupReport['deckA']) => `${d.name} v${d.versionNumber}`;
+  const mx = matchupMatrix(
+    matchups.map((m) => ({ deckA: { id: m.deckA.versionId, name: label(m.deckA) }, deckB: { id: m.deckB.versionId, name: label(m.deckB) }, winsA: m.summary.winsA, winsB: m.summary.winsB })),
+  );
+  return (
+    <Card title="Matchup matrix" className="mb-5">
+      <div className="overflow-x-auto">
+        <table className="text-xs" aria-label="Win rate of each row deck against each column deck">
+          <thead>
+            <tr>
+              <th className="p-1.5 text-left font-normal text-ink-3">Row deck’s win rate vs →</th>
+              {mx.decks.map((d) => (
+                <th key={d.id} className="max-w-28 p-1.5 text-left font-medium text-ink-2">
+                  {d.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {mx.decks.map((row) => (
+              <tr key={row.id}>
+                <th className="max-w-40 p-1.5 text-left font-medium text-ink">{row.name}</th>
+                {mx.decks.map((col) => {
+                  const c = mx.cells[row.id]?.[col.id];
+                  if (!c || c.wins + c.losses === 0) return <td key={col.id} className="p-1.5 text-center text-ink-3">{row.id === col.id ? '' : '—'}</td>;
+                  return (
+                    <td key={col.id} className="tnum min-w-24 rounded p-1.5 text-center text-ink" style={{ background: divergingFill(c.winRate.point) }} title={`${c.wins}–${c.losses} in decisive games`}>
+                      <div className="font-semibold">{pct(c.winRate.point, 0)}</div>
+                      <div className="text-[10px] text-ink-2">{ci(c.winRate, 0)}</div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4 text-xs font-semibold text-ink-2">Standings (decisive games pooled over all matchups)</div>
+      <table className="mt-1 w-full text-sm" aria-label="Standings">
+        <tbody className="divide-y divide-line">
+          {mx.standings.map((s, i) => (
+            <tr key={s.id}>
+              <td className="tnum w-6 py-1 text-ink-3">{i + 1}</td>
+              <td className="py-1 text-ink">{s.name}</td>
+              <td className="tnum py-1 text-right text-ink">{pct(s.winRate.point, 1)}</td>
+              <td className="tnum py-1 pl-3 text-right text-xs text-ink-2">{ci(s.winRate, 1)}</td>
+              <td className="tnum py-1 pl-3 text-right text-xs text-ink-3">
+                {s.wins}–{s.losses}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[11px] text-ink-3">Blue: the row deck wins more often; red: less often; gray: even. Brackets are 95% confidence intervals. Draws, turn limits, timeouts and errors are excluded.</p>
+    </Card>
+  );
+}
+
 function MatchupResults({ experimentId, m }: { experimentId: string; m: MatchupReport }) {
   const s = m.summary;
   const [tab, setTab] = useState<0 | 1>(0);
@@ -281,6 +347,11 @@ export function ExperimentPage({ experimentId }: { experimentId: string }) {
   const cancel = useMutation({ mutationFn: () => api.experiments.cancel({ experimentId }), onError: fail });
   const resume = useMutation({ mutationFn: () => api.experiments.start({ experimentId }), onError: fail });
   const del = useMutation({ mutationFn: () => api.experiments.delete({ experimentId }), onError: fail, onSuccess: () => navigate({ name: 'lab' }) });
+  const rerun = useMutation({
+    mutationFn: () => api.experiments.rerun({ experimentId }),
+    onError: fail,
+    onSuccess: (x) => navigate({ name: 'experiment', experimentId: x.id }),
+  });
   const exportAs = useMutation({
     mutationFn: (format: 'csv' | 'json') => api.experiments.exportResults({ experimentId, format }),
     onError: fail,
@@ -320,6 +391,11 @@ export function ExperimentPage({ experimentId }: { experimentId: string }) {
             {canResume && (
               <Button variant="primary" disabled={resume.isPending} onClick={() => resume.mutate()}>
                 Resume ({num(total - recorded)} games left)
+              </Button>
+            )}
+            {!isRunning && recorded > 0 && (
+              <Button disabled={rerun.isPending} onClick={() => rerun.mutate()} title="Plays the same games again with the same deck versions, settings and seeds, then compares them game by game">
+                Re-run with the same seeds
               </Button>
             )}
             <Button disabled={recorded === 0} onClick={() => exportAs.mutate('csv')}>
@@ -367,11 +443,29 @@ export function ExperimentPage({ experimentId }: { experimentId: string }) {
         </Card>
       )}
 
+      {matchups.length > 1 && <MatchupMatrixCard matchups={matchups} />}
+
       {matchups.map((m) => (
         <MatchupResults key={m.matchupId} experimentId={experimentId} m={m} />
       ))}
 
       <Card title="Reproducibility" className="mt-5">
+        {detail.data.reproduction && (
+          <div className="mb-4 rounded-md border border-line p-3 text-sm" data-testid="reproduction">
+            <div className="text-ink">
+              Re-run of{' '}
+              <button type="button" className="text-accent hover:underline" onClick={() => navigate({ name: 'experiment', experimentId: detail.data!.reproduction!.originalId })}>
+                {detail.data.reproduction.originalName}
+              </button>
+              : of {num(detail.data.reproduction.compared)} games played in both, {num(detail.data.reproduction.identical)} were identical (outcome, winner and
+              length) and {num(detail.data.reproduction.sameWinner)} had the same result.
+            </div>
+            <div className="mt-1 text-xs text-ink-3">
+              Each game uses the same seed in both runs. Seeded games repeated exactly in Mana Lab's own measurements, but Forge's AI also works within
+              time budgets, so a slower or busier machine can make individual games diverge. The win rates and their intervals are what must agree.
+            </div>
+          </div>
+        )}
         <dl className="grid gap-x-6 gap-y-2 text-xs md:grid-cols-3">
           {matchups.map((m) => (
             <div key={m.matchupId} className="md:col-span-3">

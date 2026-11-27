@@ -19,6 +19,7 @@ export const Channels = {
   experimentsGet: 'experiments:get',
   experimentsCreate: 'experiments:create',
   experimentsStart: 'experiments:start',
+  experimentsRerun: 'experiments:rerun',
   experimentsCancel: 'experiments:cancel',
   experimentsDelete: 'experiments:delete',
   experimentsResults: 'experiments:results',

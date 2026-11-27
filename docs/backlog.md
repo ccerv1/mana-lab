@@ -94,8 +94,10 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       inspector; report of why the game ended (life over time, biggest swings with sources,
       damage by source, per-player counts), readable log export.
 - [x] Per-card statistics reconcile with the recorded events (integration test).
-- [ ] Round-robin and variant-comparison experiments with a matchup matrix.
-- [ ] Reproducibility check: re-run selected games with their seeds and compare.
+- [x] Round-robin and variant-comparison experiments with a matchup matrix (diverging scale,
+      Wilson intervals, standings).
+- [x] Reproducibility check: re-run an experiment with the same seeds and compare game by game
+      (integration test: 12/12 identical on the reference machine).
 - [ ] Card attribution beyond draw/cast (damage, life gained, counters) in the experiment report.
 
 ## Phase 5 — optimization

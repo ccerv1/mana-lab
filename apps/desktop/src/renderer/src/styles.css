@@ -20,6 +20,10 @@
   /* mana curve: creatures (slot 1) vs other spells (aqua); always labelled */
   --curve-creature: #338ced;
   --curve-other: #00a888;
+  /* diverging (win rate around 50%): blue = row deck ahead, red = behind, gray = even */
+  --div-pos: #338ced;
+  --div-neg: #eb6263;
+  --div-mid: #383838;
   /* status palette: reserved for state, always with an icon and a label */
   --good: #0aac23;
   --warning: #fbb315;
@@ -46,6 +50,9 @@
     --deck-b: #f47230;
     --curve-creature: #257de0;
     --curve-other: #00b894;
+    --div-pos: #257de0;
+    --div-neg: #ec4647;
+    --div-mid: #efefef;
     --good: #0aac23;
     --warning: #c98a00;
     --serious: #e06a33;

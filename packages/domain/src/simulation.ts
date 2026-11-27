@@ -100,5 +100,7 @@ export const ExperimentConfigSchema = z.object({
   aiProfileIds: z.array(z.string()),
   /** Games per engine batch (spec 11.3 recommends 25-100). */
   batchSize: z.number().int().min(1).max(1000).optional(),
+  /** Set on a re-run: the experiment whose deck versions and seeds this one repeats. */
+  reproduces: z.string().optional(),
 });
 export type ExperimentConfig = z.infer<typeof ExperimentConfigSchema>;

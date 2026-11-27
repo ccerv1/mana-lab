@@ -282,6 +282,26 @@ export class ExperimentRepository {
     });
   }
 
+  /**
+   * Game-by-game agreement between an experiment and its re-run (same deck versions, same seeds):
+   * games are paired by matchup position and game index.
+   */
+  compareRuns(originalId: string, rerunId: string): { compared: number; sameOutcome: number; sameWinner: number; identical: number } {
+    const r = this.db.get<{ n: number; o: number | null; w: number | null; i: number | null }>(
+      `SELECT COUNT(*) AS n,
+              SUM(a.outcome = b.outcome) AS o,
+              SUM(a.outcome = b.outcome AND COALESCE(a.winner_seat, -1) = COALESCE(b.winner_seat, -1)) AS w,
+              SUM(a.outcome = b.outcome AND COALESCE(a.winner_seat, -1) = COALESCE(b.winner_seat, -1) AND a.turns = b.turns) AS i
+         FROM simulation_results a
+         JOIN experiment_matchups ma ON ma.id = a.matchup_id
+         JOIN experiment_matchups mb ON mb.experiment_id = $rerun AND mb.position = ma.position
+         JOIN simulation_results b ON b.matchup_id = mb.id AND b.game_index = a.game_index
+        WHERE a.experiment_id = $original`,
+      { original: originalId, rerun: rerunId },
+    );
+    return { compared: r?.n ?? 0, sameOutcome: r?.o ?? 0, sameWinner: r?.w ?? 0, identical: r?.i ?? 0 };
+  }
+
   completedIndices(matchupId: string): Set<number> {
     return new Set(
       this.db.all<{ i: number }>('SELECT game_index AS i FROM simulation_results WHERE matchup_id = $matchupId', { matchupId }).map((r) => r.i),

@@ -33,6 +33,7 @@ const api: ManaLabApi = {
     get: call(Channels.experimentsGet),
     create: call(Channels.experimentsCreate),
     start: call(Channels.experimentsStart),
+    rerun: call(Channels.experimentsRerun),
     cancel: call(Channels.experimentsCancel),
     delete: call(Channels.experimentsDelete),
     results: call(Channels.experimentsResults),

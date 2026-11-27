@@ -6,12 +6,14 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cardCountsFromLog, gameReport, summarizeMatchup } from '@mana-lab/analytics';
+import { cardCountsFromLog, gameReport, matchupMatrix, summarizeMatchup } from '@mana-lab/analytics';
 import { openStore, type Store } from '@mana-lab/database';
 import { parseDck } from '@mana-lab/domain';
 import { missingArtifacts, resolveDevEnginePaths, type EngineClient } from '@mana-lab/engine-client';
 import { EnginePool, type WorkerFactory } from '../src/main/engine-pool.js';
+import { experimentPairs } from '../src/main/experiment-pairs.js';
 import { ExperimentScheduler } from '../src/main/experiment-scheduler.js';
+import { experimentDetail } from '../src/main/reports.js';
 
 const repo = path.resolve(import.meta.dirname, '../../..');
 const paths = resolveDevEnginePaths(repo);
@@ -91,6 +93,45 @@ describe.skipIf(missingArtifacts(paths).length > 0)('ExperimentScheduler (real e
     expect(compared).toBeGreaterThan(20);
     const size = store.db.get<{ n: number }>('SELECT AVG(length(events_gz) + length(snapshots_gz)) AS n FROM simulation_logs')!.n;
     console.log(`recorded log size: ${(size / 1024).toFixed(0)} KB per game`);
+  });
+
+  it('runs a round robin and summarizes it as a matrix; a re-run is compared game by game', async () => {
+    const store = openStore(path.join(work, `db-rr-${Math.random().toString(36).slice(2)}.sqlite`));
+    const ids = ['blue-tempo', 'dark-dreams', 'green-aggro'].map((n) => store.decks.create(deck(n)).version.id);
+    const pairs = experimentPairs({ mode: 'round_robin', deckVersionIds: ids });
+    const base = {
+      name: 'rr',
+      deckVersionIds: ids,
+      mode: 'round_robin' as const,
+      gamesPerMatchup: 4,
+      startingPlayer: 'alternating' as const,
+      baseSeed: '4242',
+      maxTurns: 60,
+      timeoutMs: 60_000,
+      workers: 2,
+      logging: 'summary' as const,
+      aiProfileIds: ['', ''],
+      batchSize: 4,
+    };
+    const exp = store.experiments.create(base, pairs.map(([a, b]) => ({ deckVersionAId: a, deckVersionBId: b, games: 4 })));
+    expect(await scheduler(store).run(exp.id)).toBe('completed');
+    const detail = experimentDetail(store, exp.id, null);
+    expect(detail.matchups).toHaveLength(3);
+    const mx = matchupMatrix(detail.matchups.map((m) => ({ deckA: { id: m.deckA.versionId, name: m.deckA.name }, deckB: { id: m.deckB.versionId, name: m.deckB.name }, winsA: m.summary.winsA, winsB: m.summary.winsB })));
+    expect(mx.decks).toHaveLength(3);
+    // Every decisive game counts once as a win and once as a loss across the standings.
+    const totals = mx.standings.reduce((t, s) => ({ w: t.w + s.wins, l: t.l + s.losses }), { w: 0, l: 0 });
+    expect(totals.w).toBe(totals.l);
+    expect(totals.w).toBe(detail.matchups.reduce((n, m) => n + m.summary.decisiveGames, 0));
+
+    // Re-run with the same deck versions and seeds.
+    const rerun = store.experiments.create({ ...base, name: 'rr (re-run)', reproduces: exp.id }, pairs.map(([a, b]) => ({ deckVersionAId: a, deckVersionBId: b, games: 4 })));
+    expect(await scheduler(store).run(rerun.id)).toBe('completed');
+    const r = experimentDetail(store, rerun.id, null).reproduction!;
+    expect(r.originalId).toBe(exp.id);
+    expect(r.compared).toBe(12);
+    expect(r.identical).toBeLessThanOrEqual(r.sameWinner);
+    console.log(`re-run: ${r.identical}/${r.compared} identical, ${r.sameWinner}/${r.compared} same result`);
   });
 
   it('runs an experiment across workers and persists every game once', async () => {

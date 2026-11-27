@@ -75,6 +75,9 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
   const [b, setB] = useState({ deckId: '', versionId: '' });
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
+  const [mode, setMode] = useState<'head_to_head' | 'round_robin' | 'variant_comparison'>('head_to_head');
+  const [pool, setPool] = useState<string[]>([]); // latest-version ids (round robin / variants)
+  const [opponents, setOpponents] = useState<string[]>([]);
   const [games, setGames] = useState(100);
   const [logging, setLogging] = useState<'summary' | 'sampled' | 'full'>('sampled');
   const [startingPlayer, setStartingPlayer] = useState<'alternating' | 'random'>('alternating');
@@ -106,7 +109,12 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
   }, [settings.data]);
 
   const deckName = (id: string) => decks.data?.find((d) => d.id === id)?.name ?? '';
-  const autoName = useMemo(() => (a.deckId && b.deckId ? `${deckName(a.deckId)} vs ${deckName(b.deckId)}` : ''), [a.deckId, b.deckId, decks.data]);
+  const autoName = useMemo(() => {
+    if (mode === 'round_robin') return pool.length >= 3 ? `Round robin of ${pool.length} decks` : '';
+    if (mode === 'variant_comparison') return pool.length && opponents.length ? `${pool.length} variant(s) vs ${opponents.length} opponent(s)` : '';
+    return a.deckId && b.deckId ? `${deckName(a.deckId)} vs ${deckName(b.deckId)}` : '';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.deckId, b.deckId, decks.data, mode, pool.length, opponents.length]);
   useEffect(() => {
     if (!nameTouched) setName(autoName);
   }, [autoName, nameTouched]);
@@ -115,8 +123,8 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
     mutationFn: () =>
       api.experiments.create({
         name: name.trim() || autoName,
-        deckVersionAId: a.versionId,
-        deckVersionBId: b.versionId,
+        mode,
+        ...(mode === 'head_to_head' ? { deckVersionAId: a.versionId, deckVersionBId: b.versionId } : { deckVersionIds: pool, opponentVersionIds: opponents }),
         games,
         startingPlayer,
         baseSeed: seed.trim() ? Number(seed) : undefined,
@@ -135,21 +143,71 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
   const heap = settings.data?.heapMbPerWorker ?? 1536;
   const seedValid = !seed.trim() || /^\d{1,9}$/.test(seed.trim());
   const turnsValid = !maxTurns.trim() || (Number(maxTurns) >= 4 && Number(maxTurns) <= 500);
-  const ready = a.versionId && b.versionId && games >= 1 && seedValid && turnsValid && engine.data?.state !== 'error';
+  const matchupCount =
+    mode === 'head_to_head' ? 1 : mode === 'round_robin' ? (pool.length * (pool.length - 1)) / 2 : pool.length * opponents.filter((o) => !pool.includes(o)).length;
+  const decksChosen = mode === 'head_to_head' ? !!(a.versionId && b.versionId) : mode === 'round_robin' ? pool.length >= 3 : matchupCount >= 1;
+  const ready = decksChosen && games >= 1 && seedValid && turnsValid && engine.data?.state !== 'error';
+  const toggle = (list: string[], set: (l: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const deckChecklist = (label: string, list: string[], set: (l: string[]) => void) => (
+    <fieldset>
+      <legend className="mb-1 text-xs font-semibold text-ink-2">{label}</legend>
+      <ul className="max-h-56 space-y-0.5 overflow-y-auto">
+        {(decks.data ?? []).map((d) => (
+          <li key={d.id}>
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" aria-label={`${label}: ${d.name}`} checked={list.includes(d.latestVersion.id)} onChange={() => toggle(list, set, d.latestVersion.id)} />
+              {d.name} <span className="text-xs text-ink-3">v{d.latestVersion.versionNumber}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
 
   return (
     <>
-      <PageHeader title="New experiment" subtitle="Head-to-head. Forge's AI plays both decks; every game is recorded." />
+      <PageHeader title="New experiment" subtitle="Forge's AI plays every deck; every game is recorded." />
       {error && <Banner tone="critical" onClose={() => setError(null)}>{error}</Banner>}
       {engine.data?.state === 'error' && <Banner tone="critical">The Forge engine is unavailable: {engine.data.message}</Banner>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <div className="space-y-5">
           <Card title="Decks">
-            <div className="grid gap-6 md:grid-cols-2">
-              <DeckPicker seat={0} deckId={a.deckId} versionId={a.versionId} onChange={(deckId, versionId) => setA({ deckId, versionId })} />
-              <DeckPicker seat={1} deckId={b.deckId} versionId={b.versionId} onChange={(deckId, versionId) => setB({ deckId, versionId })} />
+            <div role="radiogroup" aria-label="Experiment type" className="mb-4 flex flex-wrap gap-2">
+              {(
+                [
+                  ['head_to_head', 'Head-to-head', 'Two exact deck versions.'],
+                  ['round_robin', 'Round robin', 'Every pair among three or more decks.'],
+                  ['variant_comparison', 'Variants vs gauntlet', 'Each of your variants against each opponent.'],
+                ] as const
+              ).map(([m, label, hint]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  onClick={() => setMode(m)}
+                  title={hint}
+                  className={`rounded-md border px-3 py-1.5 text-sm ${mode === m ? 'border-accent bg-accent/10 text-ink' : 'border-line text-ink-2 hover:bg-surface-2'}`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
+            {mode === 'head_to_head' ? (
+              <div className="grid gap-6 md:grid-cols-2">
+                <DeckPicker seat={0} deckId={a.deckId} versionId={a.versionId} onChange={(deckId, versionId) => setA({ deckId, versionId })} />
+                <DeckPicker seat={1} deckId={b.deckId} versionId={b.versionId} onChange={(deckId, versionId) => setB({ deckId, versionId })} />
+              </div>
+            ) : mode === 'round_robin' ? (
+              deckChecklist('Decks (latest versions)', pool, setPool)
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {deckChecklist('Your variants', pool, setPool)}
+                {deckChecklist('Opponents', opponents, setOpponents)}
+              </div>
+            )}
+            {mode !== 'head_to_head' && <div className="mt-2 text-xs text-ink-3">{num(matchupCount)} matchup(s) × the games below. Each deck version is used exactly as saved.</div>}
           </Card>
 
           <Card title="Games">
@@ -242,7 +300,11 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
         </div>
 
         <aside className="space-y-3">
-          <Stat label="Total games" value={num(games)} detail={`${deckName(a.deckId) || 'Deck A'} vs ${deckName(b.deckId) || 'Deck B'}`} />
+          <Stat
+            label="Total games"
+            value={num(games * matchupCount)}
+            detail={mode === 'head_to_head' ? `${deckName(a.deckId) || 'Deck A'} vs ${deckName(b.deckId) || 'Deck B'}` : `${num(matchupCount)} matchups × ${num(games)} games`}
+          />
           <Stat label="Engine processes" value={num(Math.min(workers, Math.ceil(games / (settings.data?.batchSize ?? 50))))} detail={`about ${num((Math.min(workers, Math.ceil(games / (settings.data?.batchSize ?? 50))) * (heap + 300)) / 1024, 1)} GB of memory`} />
           <Button variant="primary" className="w-full" disabled={!ready || create.isPending} onClick={() => create.mutate()}>
             {create.isPending ? 'Starting…' : 'Start experiment'}

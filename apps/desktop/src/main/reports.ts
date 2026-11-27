@@ -25,7 +25,10 @@ export function experimentDetail(store: Store, experimentId: string, progress: E
       cardsB: cardPerformance(results, m.deckVersionBId),
     };
   });
-  return { experiment, matchups, engineCommits: store.experiments.engineCommits(experimentId), progress };
+  const originalId = experiment.config.reproduces;
+  const original = originalId ? store.experiments.get(originalId) : undefined;
+  const reproduction = original ? { originalId: original.id, originalName: original.name, ...store.experiments.compareRuns(original.id, experimentId) } : null;
+  return { experiment, matchups, engineCommits: store.experiments.engineCommits(experimentId), progress, reproduction };
 }
 
 const CSV_COLUMNS = [

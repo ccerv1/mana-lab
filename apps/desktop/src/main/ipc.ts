@@ -9,6 +9,7 @@ import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/
 import { collectionCsv, parseCollection } from '@mana-lab/card-data';
 import type { CatalogService } from './catalog-service.js';
 import type { DeckService } from './deck-service.js';
+import { experimentPairs } from './experiment-pairs.js';
 import type { GameService } from './game-service.js';
 import type { ImageCache } from './image-cache.js';
 import type { EnginePool } from './engine-pool.js';
@@ -221,14 +222,16 @@ export function registerIpc(d: IpcDeps): void {
   });
   handle(Channels.experimentsCreate, (input) => {
     const p = parse('experiments:create', input);
-    for (const v of [p.deckVersionAId, p.deckVersionBId]) {
+    const pairs = experimentPairs(p);
+    const versions = [...new Set(pairs.flat())];
+    for (const v of versions) {
       if (!d.store.decks.getVersion(v)) throw new Error('Deck version not found');
     }
     const experiment = d.store.experiments.create(
       {
         name: p.name,
-        deckVersionIds: [p.deckVersionAId, p.deckVersionBId],
-        mode: 'head_to_head',
+        deckVersionIds: versions,
+        mode: p.mode,
         gamesPerMatchup: p.games,
         startingPlayer: p.startingPlayer,
         baseSeed: String(p.baseSeed ?? randomInt(1, 2 ** 31 - 1)),
@@ -239,9 +242,22 @@ export function registerIpc(d: IpcDeps): void {
         aiProfileIds: [p.aiProfiles[0], p.aiProfiles[1]],
         batchSize: d.settings().batchSize,
       },
-      [{ deckVersionAId: p.deckVersionAId, deckVersionBId: p.deckVersionBId, games: p.games }],
+      pairs.map(([a, b]) => ({ deckVersionAId: a, deckVersionBId: b, games: p.games })),
     );
     if (p.start) void d.scheduler.run(experiment.id).catch(() => undefined);
+    return experiment;
+  });
+  handle(Channels.experimentsRerun, (input) => {
+    // Same deck versions, settings and seeds: shows how far Forge's results repeat (spec 22, Phase 4).
+    const { experimentId } = parse('experiments:rerun', input);
+    const original = d.store.experiments.get(experimentId);
+    if (!original) throw new Error('Experiment not found');
+    const { id: _id, ...config } = original.config;
+    const experiment = d.store.experiments.create(
+      { ...config, name: `${original.name} (re-run)`, reproduces: original.id },
+      d.store.experiments.matchups(experimentId).map((m) => ({ deckVersionAId: m.deckVersionAId, deckVersionBId: m.deckVersionBId, games: m.gamesRequested })),
+    );
+    void d.scheduler.run(experiment.id).catch(() => undefined);
     return experiment;
   });
   handle(Channels.experimentsStart, (input) => {

@@ -84,8 +84,15 @@ export const Inputs = {
   'experiments:get': z.object({ experimentId: id }),
   'experiments:create': z.object({
     name: z.string().min(1).max(200),
-    deckVersionAId: id,
-    deckVersionBId: id,
+    /**
+     * head_to_head: deck A vs deck B. round_robin: every pair of `deckVersionIds`.
+     * variant_comparison: each of `deckVersionIds` (your variants) against each of `opponentVersionIds`.
+     */
+    mode: z.enum(['head_to_head', 'round_robin', 'variant_comparison']).default('head_to_head'),
+    deckVersionAId: id.optional(),
+    deckVersionBId: id.optional(),
+    deckVersionIds: z.array(id).max(12).optional(),
+    opponentVersionIds: z.array(id).max(12).optional(),
     games: z.number().int().min(1).max(100_000),
     startingPlayer: z.enum(['alternating', 'random']),
     /** Recorded for reproducibility; generated when omitted. */
@@ -99,6 +106,7 @@ export const Inputs = {
     start: z.boolean().default(true),
   }),
   'experiments:start': z.object({ experimentId: id }),
+  'experiments:rerun': z.object({ experimentId: id }),
   'experiments:cancel': z.object({ experimentId: id }),
   'experiments:delete': z.object({ experimentId: id }),
   'experiments:results': z.object({
@@ -276,6 +284,8 @@ export interface ExperimentDetail {
   matchups: MatchupReport[];
   engineCommits: string[];
   progress: ExperimentProgress | null;
+  /** For a re-run: how many games came out the same as in the original (paired by game index). */
+  reproduction: { originalId: string; originalName: string; compared: number; sameOutcome: number; sameWinner: number; identical: number } | null;
 }
 
 export interface ExportResult {
@@ -332,6 +342,7 @@ export interface ManaLabApi {
     get(input: InputOf<'experiments:get'>): Promise<ExperimentDetail>;
     create(input: InputOf<'experiments:create'>): Promise<ExperimentRow>;
     start(input: InputOf<'experiments:start'>): Promise<void>;
+    rerun(input: InputOf<'experiments:rerun'>): Promise<ExperimentRow>;
     cancel(input: InputOf<'experiments:cancel'>): Promise<void>;
     delete(input: InputOf<'experiments:delete'>): Promise<void>;
     results(input: InputOf<'experiments:results'>): Promise<ResultRow[]>;
