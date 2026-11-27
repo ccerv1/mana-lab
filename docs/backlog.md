@@ -118,7 +118,7 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [ ] Multi-card moves per round and sideboard-aware searches.
 - [ ] Throughput-based time estimates from this machine's measured games per minute.
 
-## Phase 6 — distribution
+## Phase 6 — distribution and polish
 
 - [x] jlink runtime in every build (`pnpm engine:stage`), preferred over any installed Java;
       verified by `engine:stage --verify` and the packaged-app test with JAVA_HOME unset.
