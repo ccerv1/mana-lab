@@ -23,7 +23,8 @@ test('packaged app runs an experiment on its bundled engine', async () => {
   const app = await electron.launch({
     executablePath: exe,
     args: process.platform === 'linux' ? ['--no-sandbox'] : [],
-    env: { ...process.env, MANA_LAB_USER_DATA: userData, MANA_LAB_ENGINE_ROOT: '' },
+    // No JAVA_HOME: a build with the bundled runtime must not need an installed Java.
+    env: { ...process.env, MANA_LAB_USER_DATA: userData, MANA_LAB_ENGINE_ROOT: '', JAVA_HOME: '' },
   });
   const page = await app.firstWindow();
   await expect(page.getByRole('navigation', { name: 'Main' }).getByText('Ready')).toBeVisible({ timeout: 120_000 });
@@ -31,6 +32,9 @@ test('packaged app runs an experiment on its bundled engine', async () => {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByText('forge-2.0.16')).toBeVisible();
   await expect(page.getByText(/Missing engine files/)).toHaveCount(0);
+  if (existsSync(path.join(resources, 'engine', 'jre'))) {
+    await expect(page.getByTitle(/engine[\\/]jre[\\/]bin[\\/]java/)).toHaveText('bundled');
+  }
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Decks' }).click();
   await page.getByRole('button', { name: 'Import example decks' }).click();

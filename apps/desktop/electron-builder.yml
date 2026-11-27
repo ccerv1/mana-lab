@@ -1,4 +1,6 @@
-# Packaging (spec 19). Unsigned builds; signing/notarization and a bundled Java runtime are Phase 6.
+# Packaging (spec 19). resources/engine carries the bridge, Forge's res/ subset and a jlink'd Java
+# runtime (pnpm engine:stage). Local builds pass -c.mac.identity=null (unsigned); the release workflow
+# signs and notarizes when certificates are configured.
 appId: dev.manalab.desktop
 productName: Mana Lab
 artifactName: "mana-lab-${version}-${os}-${arch}.${ext}"
@@ -28,14 +30,16 @@ linux:
   category: Game
   executableName: mana-lab
 mac:
-  # Apple silicon and Intel builds. Unsigned until Phase 6 (signing + notarization).
+  # Apple silicon and Intel builds; each CPU's runtime is linked on that CPU (release workflow).
   target:
     - target: dmg
       arch: [arm64, x64]
     - target: zip
       arch: [arm64, x64]
   category: public.app-category.board-games
-  identity: null
+  hardenedRuntime: true
+  entitlements: build-resources/entitlements.mac.plist
+  entitlementsInherit: build-resources/entitlements.mac.plist
 win:
   target: [nsis, zip]
 nsis:
