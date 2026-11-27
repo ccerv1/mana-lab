@@ -11,6 +11,7 @@ import { HomePage } from './routes/HomePage';
 import { LaboratoryPage } from './routes/LaboratoryPage';
 import { NewExperimentPage } from './routes/NewExperimentPage';
 import { PlayPage } from './routes/PlayPage';
+import { ReplayPage } from './routes/ReplayPage';
 import { SettingsPage } from './routes/SettingsPage';
 
 function Screen() {
@@ -38,6 +39,8 @@ function Screen() {
       return <CollectionPage />;
     case 'play':
       return <PlayPage />;
+    case 'replay':
+      return <ReplayPage key={`${route.kind}:${route.id}`} kind={route.kind} id={route.id} />;
   }
 }
 

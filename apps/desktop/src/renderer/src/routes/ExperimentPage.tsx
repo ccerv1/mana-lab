@@ -163,7 +163,10 @@ function GameLog({ experimentId, m }: { experimentId: string; m: MatchupReport }
               <th className="py-2 pr-3 text-right font-medium">Life A / B</th>
               <th className="py-2 pr-3 text-right font-medium">Mulligans A / B</th>
               <th className="py-2 pr-3 text-right font-medium">Time</th>
-              <th className="py-2 font-medium">Seed</th>
+              <th className="py-2 pr-3 font-medium">Seed</th>
+              <th className="py-2 font-medium">
+                <span className="sr-only">Replay</span>
+              </th>
             </tr>
           </thead>
           <tbody className="tnum divide-y divide-line">
@@ -183,7 +186,14 @@ function GameLog({ experimentId, m }: { experimentId: string; m: MatchupReport }
                   {r.aMulligans ?? '—'} / {r.bMulligans ?? '—'}
                 </td>
                 <td className="py-1.5 pr-3 text-right text-ink-2">{(r.durationMs / 1000).toFixed(1)}s</td>
-                <td className="py-1.5 font-mono text-xs text-ink-3">{r.seed ?? '—'}</td>
+                <td className="py-1.5 pr-3 font-mono text-xs text-ink-3">{r.seed ?? '—'}</td>
+                <td className="py-1.5 text-right">
+                  {r.hasLog ? (
+                    <button type="button" className="text-xs text-accent hover:underline" onClick={() => navigate({ name: 'replay', kind: 'simulation', id: r.resultId })}>
+                      Replay
+                    </button>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>

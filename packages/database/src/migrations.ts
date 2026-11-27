@@ -298,4 +298,24 @@ CREATE TABLE game_events (
 );
 `,
   },
+  {
+    version: 4,
+    description: 'Phase 4: full logs for recorded simulation games; board snapshots for played games',
+    sql: `
+-- Events and step snapshots of a recorded simulation game, gzip-compressed JSON.
+CREATE TABLE simulation_logs (
+  result_id TEXT PRIMARY KEY REFERENCES simulation_results(id) ON DELETE CASCADE,
+  events_gz BLOB NOT NULL,
+  snapshots_gz BLOB NOT NULL,
+  event_count INTEGER NOT NULL,
+  snapshot_count INTEGER NOT NULL,
+  truncated INTEGER NOT NULL DEFAULT 0
+);
+-- Board snapshots of a played game (as seen by the recorded perspective), gzip-compressed JSON.
+ALTER TABLE games ADD COLUMN snapshots_gz BLOB;
+ALTER TABLE games ADD COLUMN snapshot_count INTEGER NOT NULL DEFAULT 0;
+-- Why each player lost, as Forge reported it (LifeReachedZero, Milled, Conceded, ...).
+ALTER TABLE game_players ADD COLUMN loss_reason TEXT;
+`,
+  },
 ];

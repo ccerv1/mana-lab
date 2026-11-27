@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { summarizeMatchup } from '@mana-lab/analytics';
+import { cardCountsFromLog, gameReport, summarizeMatchup } from '@mana-lab/analytics';
 import { openStore, type Store } from '@mana-lab/database';
 import { parseDck } from '@mana-lab/domain';
 import { missingArtifacts, resolveDevEnginePaths, type EngineClient } from '@mana-lab/engine-client';
@@ -25,7 +25,7 @@ const pool = new EnginePool({
   logDir: path.join(work, 'logs'),
 });
 
-function setup(games: number, opts: { workers?: number; timeoutMs?: number; batchSize?: number; maxTurns?: number } = {}) {
+function setup(games: number, opts: { workers?: number; timeoutMs?: number; batchSize?: number; maxTurns?: number; logging?: 'summary' | 'sampled' | 'full' } = {}) {
   const store = openStore(path.join(work, `db-${Math.random().toString(36).slice(2)}.sqlite`));
   const a = store.decks.create(deck('blue-tempo')).version.id;
   const b = store.decks.create(deck('dark-dreams')).version.id;
@@ -40,7 +40,7 @@ function setup(games: number, opts: { workers?: number; timeoutMs?: number; batc
       maxTurns: opts.maxTurns ?? 80,
       timeoutMs: opts.timeoutMs ?? 60_000,
       workers: opts.workers ?? 2,
-      logging: 'summary',
+      logging: opts.logging ?? 'summary',
       aiProfileIds: ['', ''],
       batchSize: opts.batchSize ?? 4,
     },
@@ -55,6 +55,42 @@ const scheduler = (store: Store, factory: WorkerFactory = pool) =>
 describe.skipIf(missingArtifacts(paths).length > 0)('ExperimentScheduler (real engine)', () => {
   afterAll(async () => {
     await pool.shutdown();
+  });
+
+  it('records full logs whose events reconcile with the per-card statistics', async () => {
+    const { store, exp } = setup(4, { logging: 'full', workers: 1 });
+    expect(await scheduler(store).run(exp.id)).toBe('completed');
+    const rows = store.experiments.resultRows(exp.id);
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.hasLog === 1)).toBe(true);
+    const results = store.experiments.results({ experimentId: exp.id });
+    let compared = 0;
+    for (const row of rows) {
+      const log = store.experiments.simulationLog(row.resultId)!;
+      expect(log.events.length).toBeGreaterThan(20);
+      expect(log.snapshots.length).toBeGreaterThan(5);
+      expect(log.truncated).toBe(false);
+      const result = results.find((r) => r.gameIndex === row.gameIndex)!;
+      expect(result.log).toBeUndefined(); // the log is stored separately, not in raw_json
+      const seatIds = log.snapshots[0]!.state.players.map((p) => p.id);
+      for (const seat of [0, 1] as const) {
+        const fromEvents = cardCountsFromLog(log, seatIds[seat]!);
+        const telemetry = result.players.find((p) => p.seat === seat)!.cards ?? {};
+        for (const card of new Set([...Object.keys(fromEvents), ...Object.keys(telemetry)])) {
+          const e = fromEvents[card] ?? { drawn: 0, openingHand: 0, cast: 0, landsPlayed: 0 };
+          const t = telemetry[card] ?? { drawn: 0, openingHand: 0, cast: 0, landsPlayed: 0 };
+          expect({ card, ...e }).toEqual({ card, ...t });
+          compared++;
+        }
+      }
+      // The report's final life totals agree with the result Forge reported.
+      const report = gameReport(log, seatIds);
+      const last = report.life.at(-1)!.life;
+      expect([last[seatIds[0]!], last[seatIds[1]!]]).toEqual([result.players[0]!.finalLife, result.players[1]!.finalLife]);
+    }
+    expect(compared).toBeGreaterThan(20);
+    const size = store.db.get<{ n: number }>('SELECT AVG(length(events_gz) + length(snapshots_gz)) AS n FROM simulation_logs')!.n;
+    console.log(`recorded log size: ${(size / 1024).toFixed(0)} KB per game`);
   });
 
   it('runs an experiment across workers and persists every game once', async () => {

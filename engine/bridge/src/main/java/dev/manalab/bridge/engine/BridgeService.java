@@ -324,7 +324,8 @@ public final class BridgeService {
                 p.has("baseSeed") && !p.get("baseSeed").isJsonNull() ? p.get("baseSeed").getAsLong() : null,
                 p.has("maxTurns") && !p.get("maxTurns").isJsonNull() ? p.get("maxTurns").getAsInt() : null,
                 p.has("gameTimeoutMs") ? p.get("gameTimeoutMs").getAsLong() : 120_000L,
-                !p.has("cardTelemetry") || p.get("cardTelemetry").getAsBoolean());
+                !p.has("cardTelemetry") || p.get("cardTelemetry").getAsBoolean(),
+                recordGames(p));
         final SimulationRunner runner = new SimulationRunner(cfg, rpc);
         synchronized (this) {
             sims.put(id, runner);
@@ -384,5 +385,16 @@ public final class BridgeService {
 
     private static String optString(final JsonObject p, final String key) {
         return p.has(key) && p.get(key).isJsonPrimitive() ? p.get(key).getAsString() : null;
+    }
+
+    /** Game indices whose full event log should be recorded (recordGameIndices). */
+    private static java.util.Set<Integer> recordGames(final JsonObject p) {
+        final java.util.Set<Integer> out = new java.util.HashSet<>();
+        if (p.has("recordGameIndices") && p.get("recordGameIndices").isJsonArray()) {
+            for (final com.google.gson.JsonElement e : p.getAsJsonArray("recordGameIndices")) {
+                out.add(e.getAsInt());
+            }
+        }
+        return out;
     }
 }

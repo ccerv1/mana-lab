@@ -218,7 +218,12 @@ function Setup({ onStarted, initial }: { onStarted: () => void; initial: StartIn
               <ul className="divide-y divide-line text-sm" data-testid="play-history">
                 {history.data!.slice(0, 15).map((g) => (
                   <li key={g.id} className="py-1.5">
-                    <button type="button" className="w-full text-left" onClick={() => setLogOf(g)}>
+                    <button
+                      type="button"
+                      className="w-full text-left"
+                      title={g.snapshotCount > 0 ? 'Replay this game' : 'Read the game log'}
+                      onClick={() => (g.snapshotCount > 0 ? navigate({ name: 'replay', kind: 'played', id: g.id }) : setLogOf(g))}
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-ink">{g.players.map((p) => p.deckName).join(' vs ')}</span>
                         <Badge tone={resultText(g) === 'Won' ? 'good' : resultText(g) === 'Engine error' ? 'critical' : 'neutral'}>{resultText(g)}</Badge>
@@ -228,7 +233,9 @@ function Setup({ onStarted, initial }: { onStarted: () => void; initial: StartIn
                         {g.totalTurns ? ` · ${g.totalTurns} turns` : ''}
                         {g.durationMs ? ` · ${duration(g.durationMs / 1000)}` : ''}
                         {g.mode === 'hotseat' ? ' · hot-seat' : g.mode === 'ai_vs_ai' ? ' · watched' : ''}
-                        {g.status === 'completed' && g.outcome === 'win' ? ` · ${lossReasonText(g.outcomeReason) ?? ''}` : ''}
+                        {g.status === 'completed' && g.outcome === 'win' && g.players.some((p) => p.lossReason)
+                          ? ` · ${g.players.find((p) => p.lossReason)!.name}: ${lossReasonText(g.players.find((p) => p.lossReason)!.lossReason)}`
+                          : ''}
                       </div>
                     </button>
                   </li>

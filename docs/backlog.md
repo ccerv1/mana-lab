@@ -86,11 +86,17 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 
 ## Phase 4 — spectator mode and telemetry
 
-- [ ] Spectator controls on `game.setPlayback` (pause/step/delay exist in the bridge).
-- [ ] Event log persistence and replay viewer (events + optional snapshots).
-- [ ] Card attribution beyond draw/cast (damage, life gained, counters), recorded as unknown when
-      not attributable.
-- [ ] Verify seed reproducibility on target machines; flip `seededRandomness` if it holds.
+- [x] AI-versus-AI live viewing with pause, step, speed and fast-forward (Play → Watch AI vs AI).
+- [x] Full logs for selected simulation games (`recordGameIndices`; every tenth game by default):
+      events plus a board snapshot at each step, gzip-compressed (~0.1 MB per game).
+- [x] Played games record board snapshots for replay (the player's view).
+- [x] Replay viewer for played and simulated games: step, play, scrub, jump to turn, log, stack,
+      inspector; report of why the game ended (life over time, biggest swings with sources,
+      damage by source, per-player counts), readable log export.
+- [x] Per-card statistics reconcile with the recorded events (integration test).
+- [ ] Round-robin and variant-comparison experiments with a matchup matrix.
+- [ ] Reproducibility check: re-run selected games with their seeds and compare.
+- [ ] Card attribution beyond draw/cast (damage, life gained, counters) in the experiment report.
 
 ## Phase 5 — optimization
 

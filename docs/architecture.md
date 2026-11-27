@@ -73,7 +73,7 @@ asking thread waits on. Cancellation releases both kinds of wait.
 | `packages/engine-client` | engine process client, Forge CLI wrapper, real-engine integration tests |
 | `packages/analytics` | statistics, deck analysis and house rules, unit tests |
 | `packages/card-data` | role classification, collection CSV/text formats, Scryfall image URLs, unit tests |
-| `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats, played games with event logs), unit tests |
+| `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats, played games with event logs and snapshots, recorded simulation logs), unit tests |
 | `apps/desktop` | Electron app: main-process services, typed preload API, React renderer; real-engine scheduler tests and a Playwright e2e |
 | `packages/optimizer`, `ui` | not started (Phase 5) |
 

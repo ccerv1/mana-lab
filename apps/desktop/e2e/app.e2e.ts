@@ -96,6 +96,14 @@ test('import decks, run 100 games, cancel, export, and keep results across resta
   await expect(page.getByRole('img', { name: /Distribution of game length/ })).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'experiment-results.png'), fullPage: true });
 
+  // Every tenth game keeps a full log: replay one from the game log.
+  await page.getByRole('button', { name: 'Replay' }).first().click();
+  await expect(page.getByTestId('replay')).toBeVisible();
+  await expect(page.getByText('both hands shown')).toBeVisible();
+  await expect(page.getByTestId('replay-report')).toContainText(/won|Result/);
+  await page.getByRole('button', { name: '← Back' }).click();
+  await expect(page.getByTestId('experiment-status')).toHaveAttribute('data-status', 'completed');
+
   // 4. Export CSV and JSON (the save dialog is answered by the test).
   const csvPath = path.join(userData, 'results.csv');
   const jsonPath = path.join(userData, 'results.json');

@@ -27,11 +27,12 @@ import type {
 import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@mana-lab/domain';
 import { AppSettingsSchema, type AppSettings } from './settings.js';
 import type { PlayEvent, PlaySnapshot } from './play.js';
+import type { ReplayData } from './replay.js';
 import type { PlayedGameRow } from '@mana-lab/database';
 import type { GameEvent } from '@mana-lab/domain';
 
 export type { AppSettings };
-export type { PlayEvent, PlaySnapshot, PlayedGameRow };
+export type { PlayEvent, PlaySnapshot, PlayedGameRow, ReplayData };
 export type { PlayMessage, PlaySeat, GameMode } from './play.js';
 export type { AllocationConflict, CardDetail, CardSummary, CatalogCardRow, CatalogStatus, CollectionEntryRow, CollectionSummary, DeckAvailabilityLine, ImportOutcome };
 export type { CardPerformance, MatchupSummary, DeckCardRow, DeckRow, DeckSummary, DeckVersionRow, ExperimentListRow, ExperimentRow, ResultRow, DeckValidation, EngineCapabilities, SimulationOutcome };
@@ -93,6 +94,8 @@ export const Inputs = {
     gameTimeoutMs: z.number().int().min(5_000).max(3_600_000),
     workers: z.number().int().min(1).max(32),
     aiProfiles: z.tuple([z.string().max(60), z.string().max(60)]),
+    /** Full logs for replay: none, every tenth game, or every game. */
+    logging: z.enum(['summary', 'sampled', 'full']).default('sampled'),
     start: z.boolean().default(true),
   }),
   'experiments:start': z.object({ experimentId: id }),
@@ -188,6 +191,8 @@ export const Inputs = {
   }),
   'play:setPlayback': z.object({ paused: z.boolean().optional(), delayMs: z.number().int().min(0).max(10_000).optional(), step: z.boolean().optional() }),
   'play:gameLog': z.object({ gameId: id }),
+  'replay:get': z.object({ kind: z.enum(['played', 'simulation']), id }),
+  'replay:export': z.object({ fileName: z.string().min(1).max(200), text: z.string().max(5_000_000) }),
   'settings:update': AppSettingsSchema.partial(),
 } as const;
 
@@ -365,6 +370,10 @@ export interface ManaLabApi {
     setPlayback(input: InputOf<'play:setPlayback'>): Promise<{ paused: boolean; delayMs: number }>;
     history(): Promise<PlayedGameRow[]>;
     gameLog(input: InputOf<'play:gameLog'>): Promise<GameEvent[]>;
+  };
+  replay: {
+    get(input: InputOf<'replay:get'>): Promise<ReplayData | null>;
+    exportText(input: InputOf<'replay:export'>): Promise<ExportResult>;
   };
   settings: { get(): Promise<AppSettings>; update(input: InputOf<'settings:update'>): Promise<AppSettings> };
   onEvent(listener: (event: AppEvent) => void): () => void;

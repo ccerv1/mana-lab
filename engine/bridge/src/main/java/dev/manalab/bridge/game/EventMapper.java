@@ -40,11 +40,11 @@ import forge.game.zone.ZoneType;
  * from the session's perspective at the moment of the event, so the event stream cannot leak
  * hidden information (an opponent's draw is reported without the card's identity).</p>
  */
-final class EventMapper {
+public final class EventMapper {
     private EventMapper() {}
 
     /** Returns the normalized event, or null for events Mana Lab does not track. */
-    static JsonObject map(final GameEvent ev, final GameView gv, final Perspective who) {
+    public static JsonObject map(final GameEvent ev, final GameView gv, final Perspective who) {
         final JsonObject payload = new JsonObject();
         String type;
         String playerId = null;

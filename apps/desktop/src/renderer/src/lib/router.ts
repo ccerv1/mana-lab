@@ -8,6 +8,7 @@ export type Route =
   | { name: 'deck-edit'; deckId?: string; versionId?: string; notice?: string }
   | { name: 'deck-compare'; versionA?: string; versionB?: string }
   | { name: 'play' }
+  | { name: 'replay'; kind: 'played' | 'simulation'; id: string }
   | { name: 'lab' }
   | { name: 'new-experiment'; deckAId?: string; deckVersionAId?: string }
   | { name: 'experiment'; experimentId: string }

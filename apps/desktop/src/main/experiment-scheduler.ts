@@ -257,6 +257,7 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
           gameTimeoutMs: cfg.timeoutMs,
           aiProfiles: [cfg.aiProfileIds[0] || null, cfg.aiProfileIds[1] || null],
           cardTelemetry: true,
+          recordGameIndices: recordedIndices(cfg.logging, batch.start, batch.count),
         },
         (r) => this.record(run, matchup, runId, r, commit),
       );
@@ -352,4 +353,15 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
     for (const run of pending) this.cancel(run.experimentId, true);
     await Promise.allSettled(pending.map((r) => r.done));
   }
+}
+
+/**
+ * Which games keep a full log (events and step snapshots) for replay (spec 9.5): every game,
+ * every tenth game ("sampled"), or none ("summary").
+ */
+export function recordedIndices(logging: 'summary' | 'sampled' | 'full', start: number, count: number): number[] {
+  if (logging === 'summary') return [];
+  const out: number[] = [];
+  for (let i = start; i < start + count; i++) if (logging === 'full' || i % 10 === 0) out.push(i);
+  return out;
 }

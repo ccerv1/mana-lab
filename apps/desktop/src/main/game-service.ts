@@ -22,6 +22,10 @@ interface Active {
   dispose: () => void;
   pendingEvents: GameEvent[];
   unsavedEvents: GameEvent[];
+  /** A board snapshot whenever the turn or step changes, for replays. */
+  snapshots: Array<{ afterSequence: number; state: GameState }>;
+  lastSequence: number;
+  snapshotsSaved?: number;
   flushTimer: NodeJS.Timeout | null;
   finished: boolean;
 }
@@ -134,7 +138,7 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
           forgePlayerId: s.playerId,
         })),
       });
-      this.active = { snapshot, client, dispose: () => undefined, pendingEvents: [], unsavedEvents: [], flushTimer: null, finished: false };
+      this.active = { snapshot, client, dispose: () => undefined, pendingEvents: [], unsavedEvents: [], flushTimer: null, finished: false, snapshots: [], lastSequence: 0 };
       this.wire(this.active);
       this.emit('event', { type: 'play.started', snapshot: structuredClone(snapshot) });
       await client.startGame(gameId);
@@ -160,6 +164,10 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
     const onState = (s: { gameId: string; state: GameState }) => {
       if (s.gameId !== id) return;
       a.snapshot.state = s.state;
+      const prev = a.snapshots.at(-1)?.state;
+      if (!prev || prev.turn !== s.state.turn || prev.step !== s.state.step || prev.phase !== s.state.phase || s.state.status === 'completed') {
+        if (a.snapshots.length < 5_000) a.snapshots.push({ afterSequence: a.lastSequence, state: s.state });
+      }
       this.emit('event', { type: 'play.state', gameId: id, state: s.state });
     };
     const onDecision = (d: DecisionRequest) => {
@@ -169,6 +177,7 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
     };
     const onEvent = (e: GameEvent) => {
       if (e.gameId !== id) return;
+      a.lastSequence = e.sequence;
       a.snapshot.events.push(e);
       if (a.snapshot.events.length > MAX_EVENTS_IN_MEMORY) a.snapshot.events.splice(0, a.snapshot.events.length - MAX_EVENTS_IN_MEMORY);
       a.pendingEvents.push(e);
@@ -197,6 +206,7 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
       a.snapshot.completed = c;
       a.snapshot.decision = null;
       this.deps.store.games.complete(id, c);
+      this.saveSnapshots(a);
       this.emit('event', { type: 'play.completed', gameId: id, completed: c });
       void this.deps.stopEngine(client).catch(() => client.kill());
     };
@@ -245,8 +255,22 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
     }
   }
 
+  private saveSnapshots(a: Active): void {
+    if (a.snapshotsSaved === a.snapshots.length) return;
+    try {
+      // The final board, even if Forge sent no further state after the last event.
+      const last = a.snapshot.state;
+      if (last && a.snapshots.at(-1)?.state !== last) a.snapshots.push({ afterSequence: a.lastSequence, state: last });
+      this.deps.store.games.saveSnapshots(a.snapshot.gameId, a.snapshots);
+      a.snapshotsSaved = a.snapshots.length;
+    } catch (e) {
+      a.snapshot.messages.push({ playerId: null, title: 'Could not save the replay', message: (e as Error).message, level: 'error', at: Date.now() });
+    }
+  }
+
   private fail(a: Active, error: string): void {
     this.flushEvents(a);
+    this.saveSnapshots(a);
     a.finished = true;
     a.snapshot.error = error;
     a.snapshot.decision = null;
@@ -317,6 +341,7 @@ export class GameService extends EventEmitter<{ event: [PlayEvent] }> {
     if (!a) return;
     if (!a.finished) {
       this.flushEvents(a);
+      this.saveSnapshots(a);
       a.finished = true;
       this.deps.store.games.fail(a.snapshot.gameId, 'interrupted', 'Mana Lab was closed during the game');
       await a.client.cancelGame(a.snapshot.gameId).catch(() => undefined);

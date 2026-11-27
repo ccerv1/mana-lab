@@ -1,4 +1,5 @@
-import type { GameCompleted, GameEvent } from '@mana-lab/domain';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import type { GameCompleted, GameEvent, GameLog } from '@mana-lab/domain';
 import { nowIso, type Database } from './db.js';
 
 export type GameMode = 'human_vs_ai' | 'ai_vs_ai' | 'hotseat';
@@ -49,8 +50,10 @@ export interface PlayedGameRow {
     forgePlayerId: string | null;
     finalLife: number | null;
     mulligans: number | null;
+    lossReason: string | null;
   }>;
   eventCount: number;
+  snapshotCount: number;
 }
 
 interface GameDb {
@@ -70,6 +73,7 @@ interface GameDb {
   started_at: string;
   completed_at: string | null;
   event_count: number;
+  snapshot_count: number;
 }
 
 /**
@@ -129,11 +133,12 @@ export class GameRepository {
         },
       );
       for (const p of c.players) {
-        this.db.run('UPDATE game_players SET final_life = $life, mulligans = $mull WHERE game_id = $g AND seat = $seat', {
+        this.db.run('UPDATE game_players SET final_life = $life, mulligans = $mull, loss_reason = $loss WHERE game_id = $g AND seat = $seat', {
           g: gameId,
           seat: p.seat,
           life: p.life,
           mull: p.mulligans,
+          loss: p.lossReason,
         });
       }
     });
@@ -169,6 +174,26 @@ export class GameRepository {
       .map((r) => this.toRow(r));
   }
 
+  /** Board snapshots for replays (as the recorded perspective saw them), gzip-compressed. */
+  saveSnapshots(gameId: string, snapshots: GameLog['snapshots']): void {
+    this.db.run('UPDATE games SET snapshots_gz = $gz, snapshot_count = $n WHERE id = $id', {
+      id: gameId,
+      gz: gzipSync(JSON.stringify(snapshots)),
+      n: snapshots.length,
+    });
+  }
+
+  /** Events and snapshots of a played game, for the replay viewer. */
+  log(gameId: string): GameLog | null {
+    const r = this.db.get<{ snapshots_gz: Uint8Array | null }>('SELECT snapshots_gz FROM games WHERE id = $id', { id: gameId });
+    if (!r) return null;
+    return {
+      events: this.events(gameId),
+      snapshots: r.snapshots_gz ? (JSON.parse(gunzipSync(r.snapshots_gz).toString('utf8')) as GameLog['snapshots']) : [],
+      truncated: false,
+    };
+  }
+
   events(gameId: string): GameEvent[] {
     return this.db
       .all<{ event_json: string }>('SELECT event_json FROM game_events WHERE game_id = $g ORDER BY sequence', { g: gameId })
@@ -188,9 +213,10 @@ export class GameRepository {
       forge_player_id: string | null;
       final_life: number | null;
       mulligans: number | null;
+      loss_reason: string | null;
     }>(
       `SELECT p.seat, p.name, p.controller, p.ai_profile, p.deck_version_id, v.deck_id, d.name AS deck_name, v.version_number,
-              p.forge_player_id, p.final_life, p.mulligans
+              p.forge_player_id, p.final_life, p.mulligans, p.loss_reason
          FROM game_players p JOIN deck_versions v ON v.id = p.deck_version_id JOIN decks d ON d.id = v.deck_id
         WHERE p.game_id = $g ORDER BY p.seat`,
       { g: r.id },
@@ -212,6 +238,7 @@ export class GameRepository {
       startedAt: r.started_at,
       completedAt: r.completed_at,
       eventCount: r.event_count,
+      snapshotCount: r.snapshot_count ?? 0,
       players: players.map((p) => ({
         seat: p.seat,
         name: p.name,
@@ -224,6 +251,7 @@ export class GameRepository {
         forgePlayerId: p.forge_player_id,
         finalLife: p.final_life,
         mulligans: p.mulligans,
+        lossReason: p.loss_reason,
       })),
     };
   }

@@ -61,6 +61,7 @@ describe('played games', () => {
       ['Red', 1, 'ai', 0, 1],
     ]);
     expect(g.players[0]?.deckVersionId).toBe(a.version.id);
+    expect(g.players.map((p) => p.lossReason)).toEqual([null, 'LifeReachedZero']);
     expect(s.games.events('g1').map((e) => e.sequence)).toEqual([1, 2, 3]);
     expect(s.games.list().map((x) => x.id)).toEqual(['g1']);
   });

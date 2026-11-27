@@ -1,8 +1,10 @@
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { randomUUID } from 'node:crypto';
 import {
   ExperimentConfigSchema,
   SimulationGameResultSchema,
   type ExperimentConfig,
+  type GameLog,
   type SimulationGameResult,
   type SimulationOutcome,
 } from '@mana-lab/domain';
@@ -42,6 +44,7 @@ export interface ExperimentListRow extends ExperimentRow {
 }
 
 export interface ResultRow {
+  resultId: string;
   gameIndex: number;
   matchupId: string;
   seed: string | null;
@@ -57,6 +60,8 @@ export interface ResultRow {
   aMulligans: number | null;
   bMulligans: number | null;
   engineCommit: string;
+  /** 1 when the full log (events and snapshots) was recorded for this game. */
+  hasLog: number;
 }
 
 interface ExperimentDb {
@@ -245,11 +250,25 @@ export class ExperimentRepository {
           aMull: a?.mulligans ?? null,
           bMull: b?.mulligans ?? null,
           engineCommit,
-          raw: JSON.stringify(result),
+          raw: JSON.stringify({ ...result, log: undefined }),
           now: nowIso(),
         },
       );
       if (r.changes === 0) return false;
+      if (result.log) {
+        this.db.run(
+          `INSERT INTO simulation_logs (result_id, events_gz, snapshots_gz, event_count, snapshot_count, truncated)
+           VALUES ($id, $events, $snapshots, $ne, $ns, $truncated)`,
+          {
+            id,
+            events: gzipSync(JSON.stringify(result.log.events)),
+            snapshots: gzipSync(JSON.stringify(result.log.snapshots)),
+            ne: result.log.events.length,
+            ns: result.log.snapshots.length,
+            truncated: result.log.truncated ? 1 : 0,
+          },
+        );
+      }
       for (const p of result.players) {
         for (const [card, s] of Object.entries(p.cards ?? {})) {
           this.db.run(
@@ -280,12 +299,44 @@ export class ExperimentRepository {
     return rows.map((r) => SimulationGameResultSchema.parse(JSON.parse(r.raw_json)));
   }
 
+  /** The recorded log of one simulation game, if it was recorded. */
+  simulationLog(resultId: string): GameLog | null {
+    const r = this.db.get<{ events_gz: Uint8Array; snapshots_gz: Uint8Array; truncated: number }>(
+      'SELECT events_gz, snapshots_gz, truncated FROM simulation_logs WHERE result_id = $id',
+      { id: resultId },
+    );
+    if (!r) return null;
+    return {
+      events: JSON.parse(gunzipSync(r.events_gz).toString('utf8')) as GameLog['events'],
+      snapshots: JSON.parse(gunzipSync(r.snapshots_gz).toString('utf8')) as GameLog['snapshots'],
+      truncated: r.truncated === 1,
+    };
+  }
+
+  /** The stored result (with deck and experiment context) for a recorded game. */
+  resultById(resultId: string): { result: SimulationGameResult; experimentId: string; matchupId: string; deckVersionIds: [string, string]; engineCommit: string } | null {
+    const r = this.db.get<{ raw_json: string; experiment_id: string; matchup_id: string; a: string; b: string; engine_commit: string }>(
+      `SELECT r.raw_json, r.experiment_id, r.matchup_id, m.deck_version_a_id AS a, m.deck_version_b_id AS b, r.engine_commit
+         FROM simulation_results r JOIN experiment_matchups m ON m.id = r.matchup_id WHERE r.id = $id`,
+      { id: resultId },
+    );
+    if (!r) return null;
+    return {
+      result: SimulationGameResultSchema.parse(JSON.parse(r.raw_json)),
+      experimentId: r.experiment_id,
+      matchupId: r.matchup_id,
+      deckVersionIds: [r.a, r.b],
+      engineCommit: r.engine_commit,
+    };
+  }
+
   resultRows(experimentId: string, opts: { limit?: number; offset?: number; outcome?: SimulationOutcome } = {}): ResultRow[] {
     return this.db.all<ResultRow>(
-      `SELECT game_index AS gameIndex, matchup_id AS matchupId, seed, outcome, winner_seat AS winnerSeat,
+      `SELECT id AS resultId, game_index AS gameIndex, matchup_id AS matchupId, seed, outcome, winner_seat AS winnerSeat,
               starting_seat AS startingSeat, turns, duration_ms AS durationMs, win_condition AS winCondition, error,
               a_final_life AS aFinalLife, b_final_life AS bFinalLife, a_mulligans AS aMulligans, b_mulligans AS bMulligans,
-              engine_commit AS engineCommit
+              engine_commit AS engineCommit,
+              EXISTS (SELECT 1 FROM simulation_logs l WHERE l.result_id = simulation_results.id) AS hasLog
          FROM simulation_results
         WHERE experiment_id = $experimentId AND ($outcome IS NULL OR outcome = $outcome)
         ORDER BY matchup_id, game_index

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GameEventSchema, GameStateSchema } from './game.js';
 
 /** Batch simulation contracts (spec 11). */
 
@@ -23,6 +24,17 @@ export const SimulationPlayerResultSchema = z.object({
   cards: z.record(z.string(), CardGameStatSchema).optional(),
 });
 
+/**
+ * Full log of a recorded game (spec 9.5): the normalized engine events and a board snapshot at each
+ * step. Recorded simulation games show both hands (AI-versus-AI analysis).
+ */
+export const GameLogSchema = z.object({
+  events: z.array(GameEventSchema),
+  snapshots: z.array(z.object({ afterSequence: z.number().int(), state: GameStateSchema })),
+  truncated: z.boolean(),
+});
+export type GameLog = z.infer<typeof GameLogSchema>;
+
 export const SimulationGameResultSchema = z.object({
   simulationId: z.string(),
   gameIndex: z.number().int(),
@@ -36,6 +48,8 @@ export const SimulationGameResultSchema = z.object({
   winCondition: z.string().nullable(),
   error: z.string().nullable(),
   players: z.array(SimulationPlayerResultSchema).length(2),
+  /** Present only for games listed in recordGameIndices. */
+  log: GameLogSchema.optional(),
 });
 export type SimulationGameResult = z.infer<typeof SimulationGameResultSchema>;
 
@@ -64,6 +78,8 @@ export const SimulationBatchInputSchema = z.object({
   gameTimeoutMs: z.number().int().positive().optional(),
   aiProfiles: z.tuple([z.string().nullable(), z.string().nullable()]).optional(),
   cardTelemetry: z.boolean().optional(),
+  /** Absolute game indices whose full log (events + step snapshots) is returned. */
+  recordGameIndices: z.array(z.number().int().min(0)).max(100_000).optional(),
 });
 export type SimulationBatchInput = z.infer<typeof SimulationBatchInputSchema>;
 

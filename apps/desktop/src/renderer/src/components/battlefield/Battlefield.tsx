@@ -25,7 +25,7 @@ const PHASE_LABEL: Record<string, string> = {
   END_OF_TURN: 'End step',
 };
 
-function TurnBar({ state, name }: { state: GameState | null; name: (id: string | null | undefined) => string }) {
+export function TurnBar({ state, name }: { state: GameState | null; name: (id: string | null | undefined) => string }) {
   const current = currentStepKey(state);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line bg-surface px-3 py-1.5 text-xs" data-testid="turn-bar">
@@ -48,7 +48,7 @@ function TurnBar({ state, name }: { state: GameState | null; name: (id: string |
   );
 }
 
-function StackPanel({ state, h, name }: { state: GameState | null; h: BoardHandlers; name: (id: string | null | undefined) => string }) {
+export function StackPanel({ state, h, name }: { state: GameState | null; h: BoardHandlers; name: (id: string | null | undefined) => string }) {
   const items = state?.stack ?? [];
   return (
     <section aria-label="Stack" id="stack-panel" tabIndex={-1}>
@@ -86,7 +86,7 @@ function StackPanel({ state, h, name }: { state: GameState | null; h: BoardHandl
   );
 }
 
-function Inspector({ card, owner }: { card: CardInstanceView | null; owner: (id: string | null | undefined) => string }) {
+export function Inspector({ card, owner }: { card: CardInstanceView | null; owner: (id: string | null | undefined) => string }) {
   if (!card) return <div className="text-xs text-ink-3">Point at a card to inspect it.</div>;
   if (!card.visible) return <div className="text-xs text-ink-3">A hidden card.</div>;
   return (

@@ -87,3 +87,12 @@ and every game result.
 
 Default workers (half the CPU threads, at most four), memory per worker (1,536 MB), games per batch
 (50), default time and turn limits, default number of games, and the Java executable.
+
+## Replaying simulated games
+
+**Replays** in the experiment form chooses which games keep a full log: every tenth game (the
+default), every game, or none. A full log (every engine event and the board at each step) takes
+about 0.1 MB per game. In the experiment's game log, games with a log have a **Replay** link: the
+replay shows both hands, the life totals over the game, the biggest swings and their sources, and
+the per-player counts, all from the engine's events. The per-card statistics of the experiment
+are counted from the same events; an integration test checks that they reconcile game by game.

@@ -171,8 +171,15 @@ interface SimulationBatchInput {
   gameTimeoutMs?: number;                   // exceeded => outcome "timeout" (never a draw)
   aiProfiles?: [string | null, string | null];
   cardTelemetry?: boolean;                  // default true: per-card drawn/openingHand/cast/landsPlayed
+  recordGameIndices?: number[];             // these games also return `log` (below)
 }
 ```
+
+A recorded game's `simulation.gameCompleted` result carries
+`log: {events: GameEvent[], snapshots: [{afterSequence, state: GameState}], truncated}`: every
+normalized engine event (sequence numbers from 1) and a board snapshot at each step change and at
+the end. Recorded simulation games are AI-versus-AI, so both hands are shown. Capped at 20,000
+events and 2,000 snapshots (`truncated`).
 
 Outcomes: `win`, `draw`, `turn_limit`, `timeout`, `error`, `cancelled`. If a game thread cannot be
 stopped after a timeout, the batch ends with `workerHealthy: false` and the process must be replaced.

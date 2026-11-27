@@ -10,7 +10,7 @@ const NAV: Array<{ label: string; route: Route; match: Route['name'][]; disabled
   { label: 'Home', route: { name: 'home' }, match: ['home'] },
   { label: 'Collection', route: { name: 'collection' }, match: ['collection'] },
   { label: 'Decks', route: { name: 'decks' }, match: ['decks', 'deck', 'deck-edit', 'deck-compare'] },
-  { label: 'Play', route: { name: 'play' }, match: ['play'] },
+  { label: 'Play', route: { name: 'play' }, match: ['play', 'replay'] },
   { label: 'Laboratory', route: { name: 'lab' }, match: ['lab', 'new-experiment', 'experiment'] },
   { label: 'Settings', route: { name: 'settings' }, match: ['settings'] },
 ];
@@ -56,7 +56,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useRouter((s) => s.navigate);
   const game = usePlay((s) => s.snapshot);
   const gameLive = !!game && !game.completed && !game.error;
-  const fullBleed = route.name === 'play' && !!game;
+  const fullBleed = (route.name === 'play' && !!game) || route.name === 'replay';
   return (
     <div className="flex h-full">
       <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-surface" aria-label="Main">

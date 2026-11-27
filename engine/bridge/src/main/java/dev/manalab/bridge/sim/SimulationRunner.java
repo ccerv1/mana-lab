@@ -61,7 +61,7 @@ public final class SimulationRunner implements Runnable {
 
     public record Config(String simulationId, List<SeatConfig> seats, int games, int gameIndexOffset,
                          String startingPlayer, Long baseSeed, Integer maxTurns, long gameTimeoutMs,
-                         boolean cardTelemetry) {}
+                         boolean cardTelemetry, java.util.Set<Integer> recordGames) {}
 
     private final Config config;
     private final JsonRpcServer rpc;
@@ -181,6 +181,11 @@ public final class SimulationRunner implements Runnable {
 
         final GameTelemetry telemetry = new GameTelemetry(game, seated, config.maxTurns(), config.cardTelemetry());
         game.subscribeToEvents(telemetry);
+        final GameRecorder recorder = config.recordGames().contains(gameIndex)
+                ? new GameRecorder(game, config.simulationId() + ":" + gameIndex) : null;
+        if (recorder != null) {
+            game.subscribeToEvents(recorder);
+        }
 
         final long start = System.nanoTime();
         String outcome;
@@ -249,6 +254,9 @@ public final class SimulationRunner implements Runnable {
         r.addProperty("durationMs", durationMs);
         r.addProperty("winCondition", go != null && go.getWinCondition() != null ? go.getWinCondition().name() : null);
         r.addProperty("error", error);
+        if (recorder != null) {
+            r.add("log", recorder.toJson());
+        }
 
         final JsonArray players = new JsonArray();
         for (int seat = 0; seat < 2; seat++) {
@@ -277,6 +285,68 @@ public final class SimulationRunner implements Runnable {
         }
         r.add("players", players);
         return r;
+    }
+
+    /**
+     * Full log of one recorded game (spec 9.5: full logs for selected simulation games): Forge's
+     * events, normalized as for interactive games, and a board snapshot at every step. Both hands
+     * are visible: these are AI-versus-AI games recorded for analysis. Runs on the game thread.
+     */
+    static final class GameRecorder {
+        private static final int MAX_EVENTS = 20_000;
+        private static final int MAX_SNAPSHOTS = 2_000;
+        private final forge.game.Game game;
+        private final String gameId;
+        private final dev.manalab.bridge.game.StateProjector.Perspective who = dev.manalab.bridge.game.StateProjector.Perspective.spectator(true);
+        private final JsonArray events = new JsonArray();
+        private final JsonArray snapshots = new JsonArray();
+        private long sequence;
+        private boolean truncated;
+
+        GameRecorder(final forge.game.Game game, final String gameId) {
+            this.game = game;
+            this.gameId = gameId;
+        }
+
+        @com.google.common.eventbus.Subscribe
+        public void receive(final forge.game.event.GameEvent ev) {
+            if (events.size() >= MAX_EVENTS) {
+                truncated = true;
+                return;
+            }
+            final JsonObject m;
+            try {
+                m = dev.manalab.bridge.game.EventMapper.map(ev, game.getView(), who);
+            } catch (final RuntimeException e) {
+                return;
+            }
+            if (m == null) {
+                return;
+            }
+            m.addProperty("gameId", gameId);
+            m.addProperty("sequence", ++sequence);
+            events.add(m);
+            final String type = m.get("type").getAsString();
+            if ((type.equals("phase_changed") || type.equals("game_completed")) && snapshots.size() < MAX_SNAPSHOTS) {
+                try {
+                    final JsonObject snap = new JsonObject();
+                    snap.addProperty("afterSequence", sequence);
+                    snap.add("state", dev.manalab.bridge.game.StateProjector.project(game.getView(), gameId, sequence,
+                            type.equals("game_completed") ? "completed" : "running", who));
+                    snapshots.add(snap);
+                } catch (final RuntimeException e) {
+                    // a missing snapshot only makes the replay coarser
+                }
+            }
+        }
+
+        JsonObject toJson() {
+            final JsonObject o = new JsonObject();
+            o.add("events", events);
+            o.add("snapshots", snapshots);
+            o.addProperty("truncated", truncated);
+            return o;
+        }
     }
 
     /** After a timeout, waits briefly for the game thread to unwind. */

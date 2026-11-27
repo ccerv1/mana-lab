@@ -76,6 +76,7 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [games, setGames] = useState(100);
+  const [logging, setLogging] = useState<'summary' | 'sampled' | 'full'>('sampled');
   const [startingPlayer, setStartingPlayer] = useState<'alternating' | 'random'>('alternating');
   const [workers, setWorkers] = useState(2);
   const [seed, setSeed] = useState('');
@@ -123,6 +124,7 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
         gameTimeoutMs: timeoutS * 1000,
         workers,
         aiProfiles: profiles,
+        logging,
         start: true,
       }),
     onSuccess: (e) => navigate({ name: 'experiment', experimentId: e.id }),
@@ -206,6 +208,13 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
               </Field>
               <Field label="Turn limit" hint={turnsValid ? 'Games reaching it are reported separately, not as draws. Blank = none.' : 'Between 4 and 500.'}>
                 <input className={inputClass} value={maxTurns} onChange={(e) => setMaxTurns(e.target.value)} placeholder="none" inputMode="numeric" />
+              </Field>
+              <Field label="Replays" hint="A full log (every event and the board at each step) takes about 0.1 MB per game.">
+                <select aria-label="Replays" className={inputClass} value={logging} onChange={(e) => setLogging(e.target.value as typeof logging)}>
+                  <option value="sampled">Keep every tenth game for replay</option>
+                  <option value="full">Keep every game for replay</option>
+                  <option value="summary">Results only (no replays)</option>
+                </select>
               </Field>
               <Field label="Time limit per game (seconds)" hint="Exceeding it records a timeout, never a loss.">
                 <input type="number" min={5} max={3600} className={inputClass} value={timeoutS} onChange={(e) => setTimeoutS(Math.max(5, Math.min(3600, Number(e.target.value) || 120)))} />

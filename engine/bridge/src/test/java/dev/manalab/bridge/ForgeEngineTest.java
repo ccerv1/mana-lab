@@ -75,7 +75,7 @@ class ForgeEngineTest {
         final JsonRpcServer rpc = new JsonRpcServer(new ByteArrayInputStream(new byte[0]), new PrintStream(bytes, true, StandardCharsets.UTF_8));
         final SimulationRunner runner = new SimulationRunner(new SimulationRunner.Config("junit",
                 List.of(new SimulationRunner.SeatConfig("a", a, null), new SimulationRunner.SeatConfig("b", b, null)),
-                4, 0, "alternating", 99L, 50, 60_000L, true), rpc);
+                4, 0, "alternating", 99L, 50, 60_000L, true, java.util.Set.of(1)), rpc);
         final Thread t = new Thread(runner);
         t.start();
         t.join(TimeUnit.MINUTES.toMillis(4));
@@ -104,7 +104,17 @@ class ForgeEngineTest {
             assertTrue(List.of("win", "draw", "turn_limit").contains(g.get("outcome").getAsString()), g.toString());
             assertEquals(2, g.getAsJsonArray("players").size());
             assertTrue(g.getAsJsonArray("players").get(0).getAsJsonObject().has("cards"));
+            // Only the requested game carries a full log.
+            assertEquals(i == 1, g.has("log"), "log only for recorded games");
         }
+        final JsonObject log = games.get(1).getAsJsonObject("log");
+        assertTrue(log.getAsJsonArray("events").size() > 20, "events recorded");
+        assertTrue(log.getAsJsonArray("snapshots").size() > 5, "snapshots recorded");
+        final JsonObject first = log.getAsJsonArray("events").get(0).getAsJsonObject();
+        assertEquals(1, first.get("sequence").getAsInt());
+        assertEquals("junit:1", first.get("gameId").getAsString());
+        final JsonObject lastSnap = log.getAsJsonArray("snapshots").get(log.getAsJsonArray("snapshots").size() - 1).getAsJsonObject();
+        assertEquals("completed", lastSnap.getAsJsonObject("state").get("status").getAsString());
     }
 
     @Test

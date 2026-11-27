@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomInt } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { Store } from '@mana-lab/database';
-import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult } from '../shared/api.js';
+import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult, type ReplayData } from '../shared/api.js';
 import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings.js';
 import { collectionCsv, parseCollection } from '@mana-lab/card-data';
 import type { CatalogService } from './catalog-service.js';
@@ -50,6 +50,61 @@ function handle<T>(channel: string, fn: (input: unknown, e: IpcMainInvokeEvent) 
 
 function parse<C extends keyof typeof Inputs>(channel: C, input: unknown) {
   return Inputs[channel].parse(input) as ReturnType<(typeof Inputs)[C]['parse']>;
+}
+
+function playedReplay(store: Store, id: string): ReplayData | null {
+  const g = store.games.get(id);
+  const log = g ? store.games.log(id) : null;
+  if (!g || !log) return null;
+  return {
+    kind: 'played',
+    id,
+    title: g.players.map((p) => p.deckName).join(' vs '),
+    perspective: g.mode === 'ai_vs_ai' ? 'both_hands' : 'player',
+    engineCommit: g.engineCommit,
+    seats: g.players.map((p) => ({
+      seat: p.seat,
+      playerId: p.forgePlayerId ?? `seat${p.seat}`,
+      name: p.name,
+      deckName: p.deckName,
+      versionNumber: p.versionNumber,
+      deckId: p.deckId,
+      controller: p.controller,
+    })),
+    // The loser's own reason (e.g. life reached 0), not the game-level "all opponents lost".
+    outcome: { outcome: g.outcome ?? g.status, winnerSeat: g.winnerSeat, reason: g.players.find((p) => p.lossReason)?.lossReason ?? null, turns: g.totalTurns },
+    log,
+  };
+}
+
+function simulationReplay(store: Store, resultId: string): ReplayData | null {
+  const r = store.experiments.resultById(resultId);
+  const log = r ? store.experiments.simulationLog(resultId) : null;
+  if (!r || !log) return null;
+  const ids = log.snapshots[0]?.state.players.map((p) => p.id) ?? ['p0', 'p1'];
+  const seats = r.deckVersionIds.map((versionId, seat) => {
+    const v = store.decks.getVersion(versionId);
+    const deck = v ? store.decks.getDeck(v.deckId) : null;
+    return {
+      seat,
+      playerId: ids[seat] ?? `p${seat}`,
+      name: deck ? `${deck.name} (AI)` : `Deck ${seat === 0 ? 'A' : 'B'}`,
+      deckName: deck?.name ?? '?',
+      versionNumber: v?.versionNumber ?? 0,
+      deckId: v?.deckId ?? '',
+      controller: 'ai' as const,
+    };
+  });
+  return {
+    kind: 'simulation',
+    id: resultId,
+    title: `${seats.map((s) => s.deckName).join(' vs ')} · game ${r.result.gameIndex + 1}`,
+    perspective: 'both_hands',
+    engineCommit: r.engineCommit,
+    seats,
+    outcome: { outcome: r.result.outcome, winnerSeat: r.result.winnerSeat, reason: r.result.players.find((p) => p.lossReason)?.lossReason ?? null, turns: r.result.turns },
+    log,
+  };
 }
 
 async function saveText(e: IpcMainInvokeEvent, defaultName: string, filters: Electron.FileFilter[], content: () => string): Promise<ExportResult> {
@@ -180,7 +235,7 @@ export function registerIpc(d: IpcDeps): void {
         maxTurns: p.maxTurns ?? undefined,
         timeoutMs: p.gameTimeoutMs,
         workers: p.workers,
-        logging: 'summary',
+        logging: p.logging,
         aiProfileIds: [p.aiProfiles[0], p.aiProfiles[1]],
         batchSize: d.settings().batchSize,
       },
@@ -304,6 +359,17 @@ export function registerIpc(d: IpcDeps): void {
   handle(Channels.playSetPlayback, (input) => d.games.setPlayback(parse('play:setPlayback', input)));
   handle(Channels.playHistory, () => d.store.games.list(100));
   handle(Channels.playGameLog, (input) => d.store.games.events(parse('play:gameLog', input).gameId));
+
+  // ------------------------------------------------------------ replays
+  handle(Channels.replayGet, (input) => {
+    const { kind, id } = parse('replay:get', input);
+    return kind === 'played' ? playedReplay(d.store, id) : simulationReplay(d.store, id);
+  });
+  handle(Channels.replayExport, (input, e) => {
+    const p = parse('replay:export', input);
+    const safe = p.fileName.replace(/[^\w .()-]+/g, '_');
+    return saveText(e, safe.endsWith('.txt') ? safe : `${safe}.txt`, [{ name: 'Text', extensions: ['txt'] }], () => p.text);
+  });
 
   // ------------------------------------------------------------ settings
   handle(Channels.settingsGet, () => d.settings());

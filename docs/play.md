@@ -83,7 +83,22 @@ opponent's beginning of combat, attackers, blockers and end step).
 * If the Forge process stops unexpectedly, the game is marked as an engine error, not a loss.
 
 **Recent games** on the Play screen lists every game with its decks, result and length; click one
-to read its log.
+to replay it.
+
+## Replays
+
+A replay shows the board at every recorded step (each time the turn or step changed), as the
+recorded player saw it: in a game against the AI, the AI's hand stays hidden in the replay too.
+Step with ◀ ▶ (or the arrow keys), play or pause (Space), drag the position bar, jump to a turn, or
+click any log line to jump there.
+
+**Why it ended this way** summarizes the game from its event log only: the winner and the loser's
+reason (for example "life reached 0"), who played first, life totals over the game, the biggest
+life swings with the cards that dealt the damage, damage taken by source, and spells cast, lands
+played, cards drawn and mulligans per player. It never guesses the AI's reasoning. **Export log…**
+saves a readable text log.
+
+Simulated games can be replayed too (see the laboratory guide); they show both hands.
 
 ## What is recorded
 

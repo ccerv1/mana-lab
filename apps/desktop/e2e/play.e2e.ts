@@ -155,5 +155,28 @@ test('play a complete game against Forge AI through the battlefield', async () =
   await expect(page.getByTestId('game-over')).toHaveAttribute('data-outcome', 'cancelled', { timeout: 30_000 });
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.getByTestId('play-history').getByText('Abandoned')).toBeVisible();
+
+  // Replay the finished game: the board at each recorded step, and a report built from its events.
+  await page.getByTestId('play-history').getByRole('button', { name: /Blue Tempo vs Green Aggro.*(Won|Lost)/ }).first().click();
+  await expect(page.getByTestId('replay')).toBeVisible();
+  const position = page.getByTestId('replay-position');
+  const before = await position.textContent();
+  await page.getByTestId('replay-next').click();
+  await expect(position).not.toHaveText(before ?? '');
+  await expect(page.getByTestId('replay-report')).toContainText(/won/);
+  await page.keyboard.press('End');
+  await page.getByRole('button', { name: 'Last step' }).click();
+  await page.screenshot({ path: path.join(shots, 'replay.png') });
+  await page.getByRole('tab', { name: 'Log' }).click();
+  await expect(page.getByTestId('replay-log')).toContainText('Turn 1');
+  // The recorded view is the player's: the AI's hand is never in the replay either.
+  const leaked = await page.evaluate(async () => {
+    const h = await window.manaLab.play.history();
+    const g = h.find((x) => x.status === 'completed');
+    const r = g ? await window.manaLab.replay.get({ kind: 'played', id: g.id }) : null;
+    const ai = r?.seats.find((x) => x.controller === 'ai')?.playerId;
+    return r ? r.log.snapshots.some((s) => s.state.players.find((p) => p.id === ai)?.hand !== undefined) : true;
+  });
+  expect(leaked).toBe(false);
   await app.close();
 });
