@@ -53,18 +53,33 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [ ] Collection by location views, bulk edit, and undo for deletions.
 - [ ] Prices, Oracle IDs and rulings as optional Scryfall enrichment (not needed so far).
 
-## Phase 3 — interactive gameplay
+## Phase 3 — interactive gameplay (done)
 
-- [ ] Battlefield UI on `GameState` + `DecisionRequest`; unsupported decision kinds fail visibly.
+- [x] Battlefield on `GameState` + `DecisionRequest` (ADR 0007): life, hand, library, graveyard,
+      exile, lands, creatures, other permanents, attachments, tapped state, counters, damage,
+      summoning sickness, combat, phase/step, active player and priority, stack, inspector, log.
+- [x] Every decision kind that comes up in games with the owner's decks is answerable: mulligan,
+      play/draw, priority, costs (auto or manual), targets (cards, players, stack), attackers,
+      blockers, card choices, ordering, X, yes/no, text, damage division. Unknown dialog kinds fail
+      visibly.
+- [x] Keyboard shortcuts (spec 7.4), priority-stop configuration, concede, abandon.
+- [x] Modes: human vs AI, hot-seat with a hand-off screen, AI vs AI with pause/step/speed.
+- [x] `GameService` with a dedicated engine per game; games recorded with deck versions, Forge
+      commit, outcome and full event log; history with readable logs.
+- [x] Full-game tests: a seeded robot completes games with Blue Tempo and Dark Dreams on the human
+      side (and Blue Tempo vs Green Aggro for blocks); Playwright plays a complete game through the
+      UI. Hidden information checked in states, events, reveals, API snapshots and the DOM.
 - [ ] Card regression scenarios (spec 20.2) driven through the bridge: Psychic Venom + Twiddle,
       Howling Mine + Icy Manipulator, Underworld Dreams + Wheel of Fortune, Counterspell + Fork,
       Mirror Universe, Control Magic, Unstable Mutation, Ray of Command, Recall, Copy Artifact,
       Pirate Ship + Phantasmal Terrain, Flood, Maze of Ith, Bazaar of Baghdad. Needs a bridge
-      method to set up a board state (Forge's `GameState` puzzle format is a candidate).
-- [ ] Exercise `choose_cards`, `order_items` and `input_text` with scenarios.
-- [ ] Manual combat damage division using Forge-side validation.
-- [ ] Priority-stop configuration UI (`game.setPriorityStops`), keyboard shortcuts.
-- [ ] Evaluate Forge's `UndoManager` for live undo (currently disabled).
+      method to set up a board state (Forge's `forge.ai.GameState` format is the candidate).
+- [ ] Manual combat damage division among several blockers, validated by Forge (today: Forge's
+      recommended assignment).
+- [ ] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) at deck level and in
+      experiment setup, instead of the in-game notice that is now disabled.
+- [ ] Choose an alternative printing's artwork on the battlefield; drag-and-drop.
+- [ ] Evaluate Forge's `UndoManager` for live undo (currently disabled; spec 15.2).
 
 ## Phase 4 — spectator mode and telemetry
 

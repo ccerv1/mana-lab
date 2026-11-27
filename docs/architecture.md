@@ -5,11 +5,12 @@ TypeScript code displays, schedules, stores and analyses, but never decides lega
 
 ```
 ┌─────────────────────── Electron renderer (React) ───────────────────────────┐
-│ home · collection · decks · deck editor · laboratory · settings  (play: P3) │
+│ home · collection · decks · deck editor · play (battlefield) · lab · settings│
 └───────────────▲──────────── typed IPC (preload / contextBridge) ────────────┘
                 │
 ┌───────────────┴─────────────── Electron main process ───────────────────────┐
-│ EnginePool · ExperimentScheduler · DeckService · CatalogService · ImageCache │
+│ EnginePool · ExperimentScheduler · GameService · DeckService · CatalogService│
+│ ImageCache                                                                   │
 │ reports/exports · IPC                                                        │
 │   @mana-lab/database        SQLite via node:sqlite, migrations, repositories │
 │   @mana-lab/card-data       roles, collection import/export, image URLs      │
@@ -33,7 +34,8 @@ TypeScript code displays, schedules, stores and analyses, but never decides lega
 
 * **One Forge runtime per JVM.** Forge keeps static state (card database, preferences,
   `MyRandom`), so a bridge process runs at most one game *or* one simulation at a time.
-* **Interactive game:** one dedicated bridge process.
+* **Interactive game:** one dedicated bridge process per game, started and stopped by
+  `GameService` (ADR 0007).
 * **Simulation workers:** N long-lived bridge processes, each running sequential games. The JVM and
   card database load once (~2–4 s); a game then costs ~1.4 s.
 * The main process spawns workers with argument arrays (no shell), gives each a private
@@ -71,7 +73,7 @@ asking thread waits on. Cancellation releases both kinds of wait.
 | `packages/engine-client` | engine process client, Forge CLI wrapper, real-engine integration tests |
 | `packages/analytics` | statistics, deck analysis and house rules, unit tests |
 | `packages/card-data` | role classification, collection CSV/text formats, Scryfall image URLs, unit tests |
-| `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats), unit tests |
+| `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats, played games with event logs), unit tests |
 | `apps/desktop` | Electron app: main-process services, typed preload API, React renderer; real-engine scheduler tests and a Playwright e2e |
 | `packages/optimizer`, `ui` | not started (Phase 5) |
 
@@ -85,14 +87,19 @@ asking thread waits on. Cancellation releases both kinds of wait.
   games once), and supports cancel/resume. On quit, runs are interrupted (resumable) and all JVMs
   are stopped. `CatalogService` builds the local card catalog from a dedicated eager-loading engine
   on first start or when the Forge commit changes; `ImageCache` serves card images through the
-  `manalab-img:` scheme from disk, downloading from Scryfall only when allowed.
+  `manalab-img:` scheme from disk, downloading from Scryfall only when allowed. `GameService` runs
+  interactive games (human vs AI, hot-seat, watched AI games) on a dedicated engine: it relays the
+  bridge's perspective-filtered states, decisions and events to the renderer, forwards answers,
+  and records each game (`games`, `game_players`, `game_events`: deck versions, Forge commit,
+  outcome, full event log). Unfinished games are marked interrupted or failed, never lost.
 * **Preload** exposes one object, `window.manaLab`, with a fixed set of invoke channels and one
   event channel. No filesystem, shell or process access reaches the renderer.
 * **IPC** inputs are validated with Zod in main (`src/shared/api.ts`); only the app's own frame may
   call. File dialogs and file writes happen in main.
 * **Renderer**: React 19, TanStack Query for data, Zustand for live progress and routing,
   Tailwind CSS with semantic color tokens (dark and light), Plotly for charts (game length, mana
-  curves). Deck analysis and house-rule checks run in the renderer from `@mana-lab/analytics` on
+  curves). The battlefield renders Forge's prompts generically (message, buttons, clickable
+  options) and one control per dialog shape; unknown dialog kinds are shown as unsupported. Deck analysis and house-rule checks run in the renderer from `@mana-lab/analytics` on
   catalog metadata; they are counts, never rules decisions.
   `contextIsolation`, `sandbox`, no `nodeIntegration`, strict CSP, navigation and new windows blocked,
   permission requests denied.

@@ -4,18 +4,26 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: Phase 2 (collection and deck builder) complete.** The Electron app keeps your physical
+**Status: Phase 3 (interactive gameplay) complete.** Play your decks against Forge's AI, hot-seat
+against a friend, or watch the AI play itself, on a battlefield that shows exactly what Forge
+offers. The Electron app also keeps your physical
 collection, builds and edits decks against it with live analysis and house rules, flags cards your
 decks compete for, versions every change, validates decks with Forge, runs head-to-head experiments
 on parallel Forge workers, and reports win rates with confidence intervals, game lengths, excluded
 games and per-card statistics. Phase 0 evidence: [`docs/forge-integration.md`](docs/forge-integration.md).
-Using the app: [`docs/collection.md`](docs/collection.md) (collection and deck builder) and
+Using the app: [`docs/play.md`](docs/play.md) (playing games),
+[`docs/collection.md`](docs/collection.md) (collection and deck builder) and
 [`docs/laboratory.md`](docs/laboratory.md) (experiments). First target platform: macOS.
 
 ## What works today
 
-- **Desktop app** (Electron, React): Home, Collection, Decks (with editor and comparison),
-  Laboratory and Settings screens. Play is a stub for Phase 3.
+- **Desktop app** (Electron, React): Home, Collection, Decks (with editor and comparison), Play,
+  Laboratory and Settings screens.
+- **Play**: human vs Forge AI, hot-seat with hidden hands, or AI vs AI with playback controls. The
+  battlefield shows life, zones, permanents, attachments, combat, the stack and a game log built
+  from engine events; every legal action Forge offers is highlighted and listed; keyboard
+  shortcuts, priority stops, concede and abandon. Games are recorded with exact deck versions,
+  the Forge commit and the full event log; the opponent's hidden cards never reach the app.
 - **Card catalog** built from Forge itself (every card Forge can play, every printing and set),
   searchable offline by name, rules text, color, type, set and ownership. Card images come from
   Scryfall on first view and are cached; nothing else touches the network.
