@@ -1,7 +1,9 @@
 /**
  * Phase 3 acceptance, through the real Electron app and the real Forge engine: play a complete
- * game of Blue Tempo against Forge's AI playing Dark Dreams, answering every decision in the UI
- * (keyboard shortcuts for passing and confirming), with the opponent's hand hidden throughout.
+ * game of Blue Tempo against Forge's AI (playing Green Aggro, which keeps the game short),
+ * answering every decision in the UI (keyboard shortcuts for passing and confirming), with the
+ * opponent's hand hidden throughout. The owner's decks against each other are exercised at length
+ * by packages/engine-client/test/full-game.integration.test.ts.
  * Run with: pnpm --filter @mana-lab/desktop build && xvfb-run -a pnpm --filter @mana-lab/desktop test:e2e
  */
 import { mkdtempSync } from 'node:fs';
@@ -57,6 +59,7 @@ test('play a complete game against Forge AI through the battlefield', async () =
   await nav(page, 'Play');
   await expect(page.getByTestId('play-deck-a').locator('option:checked')).toHaveText('Blue Tempo', { timeout: 60_000 });
   await expect(page.getByTestId('play-deck-b').locator('option:checked')).toHaveText('Dark Dreams');
+  await page.getByTestId('play-deck-b').selectOption({ label: 'Green Aggro' });
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('battlefield')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('decision')).toBeVisible({ timeout: 60_000 });
@@ -112,8 +115,9 @@ test('play a complete game against Forge AI through the battlefield', async () =
       // Keep, Auto-pay, confirm attackers/blockers, play first, ...
       await page.keyboard.press('Enter');
     } else {
-      // Forge wants a selection first (e.g. cards to choose), or the action cannot be completed.
-      const choice = page.getByTestId('prompt-choices').getByRole('button').first();
+      // Forge wants a selection first (e.g. cards to discard), or the action cannot be completed.
+      // Pick something not selected yet (Forge labels selected cards "unselect ...").
+      const choice = page.getByTestId('prompt-choices').getByRole('button').filter({ hasNotText: /unselect|✓/ }).first();
       if (await choice.count()) await choice.click();
       else if (await enabled('prompt-cancel')) await page.getByTestId('prompt-cancel').click();
       else throw new Error(`no way to answer ${interaction}:${kind}: ${await page.getByTestId('decision-prompt').textContent()}`);
@@ -140,7 +144,7 @@ test('play a complete game against Forge AI through the battlefield', async () =
   // The game is in the history with its result; the deck versions and Forge commit are recorded.
   const history = await page.evaluate(() => window.manaLab.play.history());
   expect(history[0]).toMatchObject({ mode: 'human_vs_ai', status: 'completed' });
-  expect(history[0]!.players.map((p) => p.deckName)).toEqual(['Blue Tempo', 'Dark Dreams']);
+  expect(history[0]!.players.map((p) => p.deckName)).toEqual(['Blue Tempo', 'Green Aggro']);
   expect(history[0]!.eventCount).toBeGreaterThan(20);
 
   // Play again, then abandon: an abandoned game is not a result.
