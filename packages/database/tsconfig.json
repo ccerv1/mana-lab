@@ -4,6 +4,18 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src"],
-  "references": [{ "path": "../domain" }, { "path": "../analytics" }]
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../domain"
+    },
+    {
+      "path": "../analytics"
+    },
+    {
+      "path": "../card-data"
+    }
+  ]
 }

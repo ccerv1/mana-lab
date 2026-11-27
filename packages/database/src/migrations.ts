@@ -178,4 +178,75 @@ CREATE TABLE card_game_stats (
 );
 `,
   },
+  {
+    version: 2,
+    description: 'Phase 2: Forge card catalog, full-text search, physical collection, card roles',
+    sql: `
+CREATE TABLE card_sets (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  release_date TEXT,
+  type TEXT,
+  scryfall_code TEXT
+);
+
+ALTER TABLE cards ADD COLUMN layout TEXT;
+ALTER TABLE cards ADD COLUMN color_identity TEXT;
+ALTER TABLE cards ADD COLUMN power TEXT;
+ALTER TABLE cards ADD COLUMN toughness TEXT;
+ALTER TABLE cards ADD COLUMN is_land INTEGER;
+ALTER TABLE cards ADD COLUMN is_basic_land INTEGER;
+ALTER TABLE cards ADD COLUMN is_creature INTEGER;
+ALTER TABLE cards ADD COLUMN faces TEXT;
+ALTER TABLE cards ADD COLUMN apis TEXT;
+ALTER TABLE cards ADD COLUMN keywords TEXT;
+ALTER TABLE cards ADD COLUMN mana_produces TEXT;
+ALTER TABLE cards ADD COLUMN mana_tap INTEGER;
+ALTER TABLE cards ADD COLUMN mana_ritual INTEGER;
+ALTER TABLE cards ADD COLUMN mana_conditional INTEGER;
+ALTER TABLE cards ADD COLUMN copy_limit TEXT;
+ALTER TABLE cards ADD COLUMN in_catalog INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX cards_in_catalog ON cards(in_catalog, name);
+
+ALTER TABLE card_printings ADD COLUMN artist TEXT;
+ALTER TABLE card_printings ADD COLUMN in_catalog INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX card_printings_by_card ON card_printings(card_id);
+CREATE INDEX card_printings_by_set ON card_printings(set_code);
+
+-- Search over names, type lines and rules text (diacritics-insensitive: "lim-dul" finds Lim-Dûl).
+CREATE VIRTUAL TABLE cards_fts USING fts5(
+  name, type_line, oracle_text,
+  content='cards', content_rowid='rowid',
+  tokenize = "unicode61 remove_diacritics 2"
+);
+
+-- Physical inventory (spec 9.2). Several entries per printing are allowed (locations, conditions).
+-- A printing whose set_code is '*' stands for "printing not recorded".
+CREATE TABLE collection_entries (
+  id TEXT PRIMARY KEY,
+  printing_id TEXT NOT NULL REFERENCES card_printings(id),
+  quantity INTEGER NOT NULL CHECK (quantity >= 0),
+  condition TEXT,
+  location TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX collection_by_printing ON collection_entries(printing_id);
+
+-- Role tags (spec 10.4): rules-derived and curated, plus the user's overrides.
+CREATE TABLE card_roles (
+  card_id TEXT NOT NULL REFERENCES cards(id),
+  role TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('rules', 'curated')),
+  PRIMARY KEY (card_id, role, source)
+);
+CREATE TABLE card_role_overrides (
+  card_id TEXT NOT NULL REFERENCES cards(id),
+  role TEXT NOT NULL,
+  present INTEGER NOT NULL CHECK (present IN (0, 1)),
+  PRIMARY KEY (card_id, role)
+);
+`,
+  },
 ];

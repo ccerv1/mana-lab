@@ -12,6 +12,9 @@
     },
     {
       "path": "packages/database"
+    },
+    {
+      "path": "packages/card-data"
     }
   ]
 }

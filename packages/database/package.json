@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@mana-lab/analytics": "workspace:*",
+    "@mana-lab/card-data": "workspace:*",
     "@mana-lab/domain": "workspace:*",
     "zod": "4.6.7"
   }

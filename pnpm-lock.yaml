@@ -35,6 +35,9 @@ importers:
       '@mana-lab/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
+      '@mana-lab/card-data':
+        specifier: workspace:*
+        version: link:../../packages/card-data
       '@mana-lab/database':
         specifier: workspace:*
         version: link:../../packages/database
@@ -102,11 +105,23 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
+  packages/card-data:
+    dependencies:
+      '@mana-lab/domain':
+        specifier: workspace:*
+        version: link:../domain
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   packages/database:
     dependencies:
       '@mana-lab/analytics':
         specifier: workspace:*
         version: link:../analytics
+      '@mana-lab/card-data':
+        specifier: workspace:*
+        version: link:../card-data
       '@mana-lab/domain':
         specifier: workspace:*
         version: link:../domain

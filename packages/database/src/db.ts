@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { MIGRATIONS } from './migrations.js';
 
 export type Params = Record<string, SQLInputValue | undefined | boolean>;
@@ -23,6 +23,7 @@ function bind(params?: Params): Record<string, SQLInputValue> {
 export class Database {
   readonly raw: DatabaseSync;
   private depth = 0;
+  private readonly statements = new Map<string, StatementSync>();
 
   private constructor(readonly file: string) {
     if (file !== ':memory:') {
@@ -59,17 +60,27 @@ export class Database {
     }
   }
 
+  /** Prepared statements are cached per SQL text (bulk imports run the same statement 100k times). */
+  private stmt(sql: string): StatementSync {
+    let s = this.statements.get(sql);
+    if (!s) {
+      s = this.raw.prepare(sql);
+      this.statements.set(sql, s);
+    }
+    return s;
+  }
+
   run(sql: string, params?: Params): { changes: number } {
-    const r = this.raw.prepare(sql).run(bind(params));
+    const r = this.stmt(sql).run(bind(params));
     return { changes: Number(r.changes) };
   }
 
   get<T>(sql: string, params?: Params): T | undefined {
-    return this.raw.prepare(sql).get(bind(params)) as T | undefined;
+    return this.stmt(sql).get(bind(params)) as T | undefined;
   }
 
   all<T>(sql: string, params?: Params): T[] {
-    return this.raw.prepare(sql).all(bind(params)) as T[];
+    return this.stmt(sql).all(bind(params)) as T[];
   }
 
   /** Runs fn atomically. Nested calls join the outer transaction. */
