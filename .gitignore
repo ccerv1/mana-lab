@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.DS_Store
+
+# Java / Maven
+engine/bridge/target/
+target/
+
+# Local runtime data
+.forge-home/
+.mana-lab/
+*.log
+!fixtures/**/*.log

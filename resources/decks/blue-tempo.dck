@@ -1,0 +1,18 @@
+[metadata]
+Name=Blue Tempo
+Description=Mono-blue tempo and disruption. PLACEHOLDER list built from the spec's key cards; reconcile with the owner's real deck file and physical collection before treating as authoritative.
+[Main]
+4 Prodigal Sorcerer|LEA
+4 Psychic Venom|LEA
+4 Power Sink|LEA
+4 Unsummon|LEA
+3 Unstable Mutation|ARN
+2 Pirate Ship|LEA
+2 Phantasmal Terrain|LEA
+3 Twiddle|LEA
+2 Flood|DRK
+4 Counterspell|LEA
+3 Phantom Monster|LEA
+3 Merfolk of the Pearl Trident|LEA
+22 Island|LEA
+[Sideboard]

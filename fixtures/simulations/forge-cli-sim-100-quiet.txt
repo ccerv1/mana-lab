@@ -1,0 +1,862 @@
+Error handling registered!
+05:12:11 [INFO ] GuiBase: ##########################################
+05:12:11 [INFO ] GuiBase: APP: Forge v.2.0.16-SNAPSHOT-11.27
+05:12:11 [INFO ] GuiBase: Java: 21.0.13.1 (Ubuntu)
+05:12:11 [INFO ] GuiBase: OS: Linux 6.18.44-fc-v880 amd64
+05:12:11 [INFO ] GuiBase: RAM: 2048 MB max, 4 CPUs
+05:12:11 [INFO ] GuiBase: ##########################################
+Language 'en-US' loaded successfully.
+(ThreadUtil first call): Running with priority 5
+Simulation mode
+Ai(1)-Blue Tempo vs Ai(2)-Dark Dreams - 100 games of Constructed
+Correcting zone for Phantom Monster (13)
+Game Outcome: Match Duration 0m : 04s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 0 Ai(2)-Dark Dreams: 1 
+
+Game Result: Game 1 ended in 5941 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 1 Ai(2)-Dark Dreams: 1 
+
+Game Result: Game 2 ended in 2661 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Pirate Ship (5)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 1 Ai(2)-Dark Dreams: 2 
+
+Game Result: Game 3 ended in 1869 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 17
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 2 Ai(2)-Dark Dreams: 2 
+
+Game Result: Game 4 ended in 2182 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Phantom Monster (13)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 3 Ai(2)-Dark Dreams: 2 
+
+Game Result: Game 5 ended in 1005 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 4 Ai(2)-Dark Dreams: 2 
+
+Game Result: Game 6 ended in 1170 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (42)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 4 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 7 ended in 1501 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Phantom Monster (11)
+Correcting zone for Phantom Monster (11)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 5 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 8 ended in 1308 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 21
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 6 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 9 ended in 1905 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Merfolk of the Pearl Trident (15)
+Correcting zone for Pirate Ship (5)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 15
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 7 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 10 ended in 1896 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 8 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 11 ended in 829 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (42)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 15
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 9 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 12 ended in 2112 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Merfolk of the Pearl Trident (15)
+Correcting zone for Merfolk of the Pearl Trident (15)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 6
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 10 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 13 ended in 832 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 3 
+
+Game Result: Game 14 ended in 1997 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Phantom Monster (12)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 17
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 4 
+
+Game Result: Game 15 ended in 1797 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Pirate Ship (4)
+Game Outcome: Match Duration 0m : 03s
+Game Outcome: Turn 32
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 5 
+
+Game Result: Game 16 ended in 4176 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 6 
+
+Game Result: Game 17 ended in 1308 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 7 
+
+Game Result: Game 18 ended in 2323 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Phantom Monster (11)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 8 
+
+Game Result: Game 19 ended in 1917 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 9 
+
+Game Result: Game 20 ended in 1153 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Phantom Monster (13)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 11 Ai(2)-Dark Dreams: 10 
+
+Game Result: Game 21 ended in 1462 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 12 Ai(2)-Dark Dreams: 10 
+
+Game Result: Game 22 ended in 2364 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 13 Ai(2)-Dark Dreams: 10 
+
+Game Result: Game 23 ended in 2028 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 13 Ai(2)-Dark Dreams: 11 
+
+Game Result: Game 24 ended in 1147 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 17
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 14 Ai(2)-Dark Dreams: 11 
+
+Game Result: Game 25 ended in 2432 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 14 Ai(2)-Dark Dreams: 12 
+
+Game Result: Game 26 ended in 1407 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 14 Ai(2)-Dark Dreams: 13 
+
+Game Result: Game 27 ended in 727 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Prodigal Sorcerer (44)
+Correcting zone for Prodigal Sorcerer (44)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 15 Ai(2)-Dark Dreams: 13 
+
+Game Result: Game 28 ended in 738 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 16 Ai(2)-Dark Dreams: 13 
+
+Game Result: Game 29 ended in 1074 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 17
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 16 Ai(2)-Dark Dreams: 14 
+
+Game Result: Game 30 ended in 3112 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 17 Ai(2)-Dark Dreams: 14 
+
+Game Result: Game 31 ended in 1727 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 18 Ai(2)-Dark Dreams: 14 
+
+Game Result: Game 32 ended in 701 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Phantom Monster (13)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 18 Ai(2)-Dark Dreams: 15 
+
+Game Result: Game 33 ended in 1286 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Prodigal Sorcerer (41)
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 25
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 18 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 34 ended in 3043 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 19 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 35 ended in 1841 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 20 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 36 ended in 1919 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 17
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 21 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 37 ended in 2051 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Phantom Monster (11)
+Correcting zone for Merfolk of the Pearl Trident (15)
+Correcting zone for Phantom Monster (11)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 22 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 38 ended in 1566 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 23 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 39 ended in 803 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 24 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 40 ended in 986 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 6
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 25 Ai(2)-Dark Dreams: 16 
+
+Game Result: Game 41 ended in 880 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 19
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 25 Ai(2)-Dark Dreams: 17 
+
+Game Result: Game 42 ended in 1969 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 25 Ai(2)-Dark Dreams: 18 
+
+Game Result: Game 43 ended in 1196 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Prodigal Sorcerer (41)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 25 Ai(2)-Dark Dreams: 19 
+
+Game Result: Game 44 ended in 1308 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 26 Ai(2)-Dark Dreams: 19 
+
+Game Result: Game 45 ended in 822 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 26 Ai(2)-Dark Dreams: 20 
+
+Game Result: Game 46 ended in 1258 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 26 Ai(2)-Dark Dreams: 21 
+
+Game Result: Game 47 ended in 1358 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Pirate Ship (4)
+Correcting zone for Phantom Monster (12)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 26 Ai(2)-Dark Dreams: 22 
+
+Game Result: Game 48 ended in 2133 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Phantom Monster (12)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 14
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 26 Ai(2)-Dark Dreams: 23 
+
+Game Result: Game 49 ended in 1569 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Merfolk of the Pearl Trident (14)
+Correcting zone for Merfolk of the Pearl Trident (14)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 27 Ai(2)-Dark Dreams: 23 
+
+Game Result: Game 50 ended in 1435 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 27 Ai(2)-Dark Dreams: 24 
+
+Game Result: Game 51 ended in 1355 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 28 Ai(2)-Dark Dreams: 24 
+
+Game Result: Game 52 ended in 1494 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 29 Ai(2)-Dark Dreams: 24 
+
+Game Result: Game 53 ended in 1413 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 30 Ai(2)-Dark Dreams: 24 
+
+Game Result: Game 54 ended in 1353 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (43)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 31 Ai(2)-Dark Dreams: 24 
+
+Game Result: Game 55 ended in 1150 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (43)
+Game Outcome: Match Duration 0m : 03s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 31 Ai(2)-Dark Dreams: 25 
+
+Game Result: Game 56 ended in 4341 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 32 Ai(2)-Dark Dreams: 25 
+
+Game Result: Game 57 ended in 1249 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Merfolk of the Pearl Trident (14)
+Correcting zone for Merfolk of the Pearl Trident (14)
+Correcting zone for Pirate Ship (5)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 18
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 32 Ai(2)-Dark Dreams: 26 
+
+Game Result: Game 58 ended in 2082 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 33 Ai(2)-Dark Dreams: 26 
+
+Game Result: Game 59 ended in 971 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (42)
+Correcting zone for Phantom Monster (11)
+Correcting zone for Phantom Monster (11)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 33 Ai(2)-Dark Dreams: 27 
+
+Game Result: Game 60 ended in 2272 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 33 Ai(2)-Dark Dreams: 28 
+
+Game Result: Game 61 ended in 1375 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Prodigal Sorcerer (42)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 13
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 34 Ai(2)-Dark Dreams: 28 
+
+Game Result: Game 62 ended in 1335 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 34 Ai(2)-Dark Dreams: 29 
+
+Game Result: Game 63 ended in 1392 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 35 Ai(2)-Dark Dreams: 29 
+
+Game Result: Game 64 ended in 1497 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 35 Ai(2)-Dark Dreams: 30 
+
+Game Result: Game 65 ended in 1308 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 35 Ai(2)-Dark Dreams: 31 
+
+Game Result: Game 66 ended in 1115 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 16
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 35 Ai(2)-Dark Dreams: 32 
+
+Game Result: Game 67 ended in 1334 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 36 Ai(2)-Dark Dreams: 32 
+
+Game Result: Game 68 ended in 912 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 37 Ai(2)-Dark Dreams: 32 
+
+Game Result: Game 69 ended in 804 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Merfolk of the Pearl Trident (14)
+Correcting zone for Merfolk of the Pearl Trident (14)
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 15
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 37 Ai(2)-Dark Dreams: 33 
+
+Game Result: Game 70 ended in 1749 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Merfolk of the Pearl Trident (14)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 38 Ai(2)-Dark Dreams: 33 
+
+Game Result: Game 71 ended in 1001 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 18
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 38 Ai(2)-Dark Dreams: 34 
+
+Game Result: Game 72 ended in 2152 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Phantom Monster (12)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 39 Ai(2)-Dark Dreams: 34 
+
+Game Result: Game 73 ended in 1375 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 39 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 74 ended in 1992 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 40 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 75 ended in 2249 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 41 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 76 ended in 1213 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 42 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 77 ended in 915 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 43 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 78 ended in 1071 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 44 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 79 ended in 1555 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (44)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 45 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 80 ended in 1327 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 46 Ai(2)-Dark Dreams: 35 
+
+Game Result: Game 81 ended in 1660 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 20
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 46 Ai(2)-Dark Dreams: 36 
+
+Game Result: Game 82 ended in 2169 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Pirate Ship (5)
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 25
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 46 Ai(2)-Dark Dreams: 37 
+
+Game Result: Game 83 ended in 3182 ms. Ai(2)-Dark Dreams has won!
+
+Correcting zone for Merfolk of the Pearl Trident (14)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 7
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 46 Ai(2)-Dark Dreams: 38 
+
+Game Result: Game 84 ended in 657 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 47 Ai(2)-Dark Dreams: 38 
+
+Game Result: Game 85 ended in 1064 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 48 Ai(2)-Dark Dreams: 38 
+
+Game Result: Game 86 ended in 1397 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 48 Ai(2)-Dark Dreams: 39 
+
+Game Result: Game 87 ended in 1002 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 49 Ai(2)-Dark Dreams: 39 
+
+Game Result: Game 88 ended in 1362 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 49 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 89 ended in 1135 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 23
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 50 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 90 ended in 1916 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Pirate Ship (4)
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 10
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 51 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 91 ended in 2763 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Prodigal Sorcerer (43)
+Game Outcome: Match Duration 0m : 02s
+Game Outcome: Turn 21
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 52 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 92 ended in 3021 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Merfolk of the Pearl Trident (15)
+Correcting zone for Phantom Monster (13)
+Correcting zone for Phantom Monster (13)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 53 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 93 ended in 1248 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 15
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 54 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 94 ended in 2293 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 55 Ai(2)-Dark Dreams: 40 
+
+Game Result: Game 95 ended in 796 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 9
+Game Outcome: Ai(1)-Blue Tempo has lost because life total reached 0
+Game Outcome: Ai(2)-Dark Dreams has won because all opponents have lost
+Match Result: Ai(1)-Blue Tempo: 55 Ai(2)-Dark Dreams: 41 
+
+Game Result: Game 96 ended in 1183 ms. Ai(2)-Dark Dreams has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 56 Ai(2)-Dark Dreams: 41 
+
+Game Result: Game 97 ended in 1615 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 8
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 57 Ai(2)-Dark Dreams: 41 
+
+Game Result: Game 98 ended in 989 ms. Ai(1)-Blue Tempo has won!
+
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 11
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 58 Ai(2)-Dark Dreams: 41 
+
+Game Result: Game 99 ended in 1184 ms. Ai(1)-Blue Tempo has won!
+
+Correcting zone for Pirate Ship (4)
+Correcting zone for Pirate Ship (4)
+Game Outcome: Match Duration 0m : 00s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-Blue Tempo has won because all opponents have lost
+Game Outcome: Ai(2)-Dark Dreams has lost because life total reached 0
+Match Result: Ai(1)-Blue Tempo: 59 Ai(2)-Dark Dreams: 41 
+
+Game Result: Game 100 ended in 1316 ms. Ai(1)-Blue Tempo has won!
+
