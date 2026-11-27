@@ -41,5 +41,5 @@ if (needForge) {
   console.log(`Forge ${pin.version} already installed; use --force to rebuild.`);
 }
 
-run('mvn', ['-B', '-q', '-f', path.join(repoRoot, 'engine', 'bridge', 'pom.xml'), 'package', '-DskipTests', `-Dforge.commit=${pin.commit}`]);
+run('mvn', ['-B', '-q', '-f', 'pom.xml', 'package', '-DskipTests', `-Dforge.commit=${pin.commit}`], { cwd: path.join(repoRoot, 'engine', 'bridge') });
 console.log(`Bridge ready: ${path.join('engine', 'bridge', 'target', 'mana-lab-bridge.jar')} (Forge ${pin.tag} @ ${pin.commit.slice(0, 10)})`);
