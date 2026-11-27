@@ -94,6 +94,8 @@ export const EngineCapabilitiesSchema = z.object({
     liveUndo: z.boolean(),
     cardSearch: z.boolean(),
     cardCatalog: z.boolean().optional(),
+    /** game.setupState: Forge game-state setup for regression scenarios. */
+    stateSetup: z.boolean().optional(),
   }),
   /** Kinds this engine may emit; the UI must fail visibly on anything else. */
   decisionKinds: z.array(z.string()),

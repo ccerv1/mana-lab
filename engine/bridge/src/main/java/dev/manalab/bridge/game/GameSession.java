@@ -258,7 +258,9 @@ public final class GameSession {
         if (seed != null) {
             MyRandom.setRandom(new Random(seed));
         }
-        gameThread = new Thread(this::runGame, "game-" + id);
+        // Forge treats threads named "Game..." as its game thread (ThreadUtil.isGameThread); the
+        // match runs on one in Forge's own clients, so name ours the same way.
+        gameThread = new Thread(this::runGame, "Game-session-" + id);
         gameThread.setDaemon(true);
         status = "running";
         startedAt = System.currentTimeMillis();
@@ -362,6 +364,58 @@ public final class GameSession {
         } else {
             status = "cancelled";
         }
+    }
+
+    /**
+     * Replaces the board with a Forge game state (Forge's puzzle / developer-mode format, e.g.
+     * {@code humanbattlefield=Island|Id:10;Psychic Venom|AttachedTo:10}; "human" is seat 0, "ai"
+     * seat 1). Like Forge's developer mode it is only allowed while a human player holds priority,
+     * i.e. while the game thread is parked waiting for them. For regression scenarios and tests.
+     */
+    public JsonObject setupState(final String text) throws RpcException {
+        final PendingDecision open;
+        synchronized (this) {
+            if (terminated || !"running".equals(status)) {
+                throw new RpcException(RpcException.INVALID_DECISION, "The game is not running");
+            }
+            open = pending.values().stream()
+                    .filter(d -> d.type == PendingDecision.Type.INPUT && "priority".equals(d.kind))
+                    .findFirst().orElse(null);
+            if (open == null) {
+                throw new RpcException(RpcException.INVALID_DECISION, "A state can only be set up while a human player holds priority");
+            }
+        }
+        final forge.game.GameState state = new forge.game.GameState();
+        state.parse(java.util.Arrays.asList(text.split("\\r?\\n")));
+        final java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+        // Runs on one of Forge's game threads, as in Forge's own developer mode.
+        forge.util.ThreadUtil.invokeInGameThread(() -> {
+            try {
+                state.applyToGame(game);
+                done.complete(null);
+            } catch (final RuntimeException | Error e) {
+                done.completeExceptionally(e);
+            }
+        });
+        try {
+            done.get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (final java.util.concurrent.ExecutionException e) {
+            throw new RpcException(RpcException.INVALID_PARAMS, "Forge could not apply the state: " + e.getCause());
+        } catch (final Exception e) {
+            throw new RpcException(RpcException.INTERNAL_ERROR, "Applying the state failed: " + e);
+        }
+        // The open prompt still shows the old board; let Forge redraw it (republished if it changed).
+        final BridgeGuiGame gui = open.gui;
+        edt.execute(() -> {
+            final forge.gamemodes.match.input.Input input = gui.controller().getInputProxy().getInput();
+            if (input != null) {
+                input.showMessageInitial();
+            }
+        });
+        emitState(true);
+        final JsonObject r = new JsonObject();
+        r.addProperty("applied", true);
+        return r;
     }
 
     public void concede(final String playerId) throws RpcException {

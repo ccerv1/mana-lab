@@ -86,6 +86,7 @@ public final class BridgeService {
             }
             return game(p).submit(p.getAsJsonObject("response"));
         });
+        rpc.register("game.setupState", p -> game(p).setupState(string(p, "state")));
         rpc.register("game.concede", p -> {
             game(p).concede(string(p, "playerId"));
             return new JsonObject();
@@ -162,6 +163,7 @@ public final class BridgeService {
         f.addProperty("manualDamageAssignment", false);
         f.addProperty("liveUndo", false);
         f.addProperty("cardSearch", false);
+        f.addProperty("stateSetup", true);
         // Full catalog export needs an engine started with lazyCardScripts=false.
         f.addProperty("cardCatalog", !lazyCards);
         c.add("features", f);

@@ -31,6 +31,7 @@ Null-valued fields are always present on the wire (`"winnerSeat": null`), never 
 | `game.describe` | `{gameId}` | `GameDescription` |
 | `game.getState` | `{gameId, viewer?}` | `GameState` for the session perspective (or an allowed `viewer`) |
 | `game.submitDecision` | `{gameId, response: DecisionResponse}` | `{accepted, decisionId}` |
+| `game.setupState` | `{gameId, state}` | `{applied}` — replaces the board with a Forge game state (Forge's puzzle / developer-mode format: `humanhand=...`, `aibattlefield=Island\|Id:10;...`, `activephase=MAIN1`; "human" is seat 0, "ai" seat 1). Allowed only while a human player holds priority, like Forge's developer mode. Used by the card-interaction regression scenarios (capability `stateSetup`); not exposed in the desktop app. Forge's list of highlighted actionable cards is not refreshed after a setup; clicking a card still works. |
 | `game.concede` | `{gameId, playerId}` | `{}` (human seats only) |
 | `game.cancel` | `{gameId}` | `{}` |
 | `game.setPlayback` | `{gameId, paused?, delayMs?, step?}` | `{paused, delayMs}` (spectated games) |

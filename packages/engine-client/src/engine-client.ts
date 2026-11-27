@@ -330,6 +330,14 @@ export class EngineClient extends EventEmitter<EngineEvents> {
     return this.request('game.cancel', { gameId }, z.unknown());
   }
 
+  /**
+   * Replaces the board with a Forge game state (Forge's puzzle format; "human" = seat 0, "ai" =
+   * seat 1). Only while a human player holds priority. For regression scenarios and tests.
+   */
+  setupState(gameId: string, state: string): Promise<{ applied: boolean }> {
+    return this.request('game.setupState', { gameId, state }, z.object({ applied: z.boolean() }), 60_000);
+  }
+
   /** Phases in which Forge gives this human player priority (Forge PhaseType names, e.g. MAIN1). */
   setPriorityStops(gameId: string, playerId: string, ownTurn: string[], opponentTurn: string[]): Promise<GameDescription> {
     return this.request('game.setPriorityStops', { gameId, playerId, ownTurn, opponentTurn }, GameDescriptionSchema);

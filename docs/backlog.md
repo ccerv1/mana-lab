@@ -69,11 +69,14 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Full-game tests: a seeded robot completes games with Blue Tempo and Dark Dreams on the human
       side (and Blue Tempo vs Green Aggro for blocks); Playwright plays a complete game through the
       UI. Hidden information checked in states, events, reveals, API snapshots and the DOM.
-- [ ] Card regression scenarios (spec 20.2) driven through the bridge: Psychic Venom + Twiddle,
-      Howling Mine + Icy Manipulator, Underworld Dreams + Wheel of Fortune, Counterspell + Fork,
-      Mirror Universe, Control Magic, Unstable Mutation, Ray of Command, Recall, Copy Artifact,
-      Pirate Ship + Phantasmal Terrain, Flood, Maze of Ith, Bazaar of Baghdad. Needs a bridge
-      method to set up a board state (Forge's `forge.ai.GameState` format is the candidate).
+- [x] Card regression scenarios (spec 20.2) through the bridge with `game.setupState` (Forge's own
+      game-state format): Psychic Venom + Twiddle, Psychic Venom + Power Sink, Howling Mine + Icy
+      Manipulator (and without), Underworld Dreams + Wheel of Fortune, Fork copying Lightning Bolt,
+      Counterspell, Mirror Universe, Control Magic, Unstable Mutation, Ray of Command, Recall, Copy
+      Artifact, Pirate Ship with and without Phantasmal Terrain, Flood's targets, Maze of Ith,
+      Bazaar of Baghdad (`packages/engine-client/test/scenarios.integration.test.ts`).
+- [ ] Fork copying a Counterspell (needs the AI to cast into two open counters; Fork's copy and
+      retarget is covered with Lightning Bolt).
 - [ ] Manual combat damage division among several blockers, validated by Forge (today: Forge's
       recommended assignment).
 - [ ] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) at deck level and in

@@ -73,7 +73,7 @@ public final class SimulationRunner implements Runnable {
     private final Map<String, Integer> outcomeCounts = new HashMap<>();
     private volatile boolean workerHealthy = true;
     private final ExecutorService gameThread = Executors.newSingleThreadExecutor(r -> {
-        final Thread t = new Thread(r, "sim-game");
+        final Thread t = new Thread(r, "Game-sim"); // Forge's game-thread naming (ThreadUtil.isGameThread)
         t.setDaemon(true);
         return t;
     });
