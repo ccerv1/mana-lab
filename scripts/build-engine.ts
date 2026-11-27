@@ -34,7 +34,9 @@ const desktopJar = path.join(forgeDir, 'forge-gui-desktop', 'target', `forge-gui
 const needForge = args.has('--force') || !mavenRepoHas(pin) || (!args.has('--skip-cli') && !existsSync(desktopJar));
 if (needForge) {
   const module = args.has('--skip-cli') ? 'forge-gui' : 'forge-gui-desktop';
-  run('mvn', ['-B', '-q', '-f', path.join(forgeDir, 'pom.xml'), '-pl', module, '-am', 'install', '-DskipTests', '-Dcheckstyle.skip', '-Dmaven.javadoc.skip=true']);
+  // Run from inside engine/forge: Forge's .mvn/maven.config passes `--settings ./.mvn/local-settings.xml`,
+  // a path Maven resolves against the working directory.
+  run('mvn', ['-B', '-q', '-f', 'pom.xml', '-pl', module, '-am', 'install', '-DskipTests', '-Dcheckstyle.skip', '-Dmaven.javadoc.skip=true'], { cwd: forgeDir });
 } else {
   console.log(`Forge ${pin.version} already installed; use --force to rebuild.`);
 }
