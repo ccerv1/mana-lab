@@ -32,9 +32,14 @@
 | `pnpm test:engine` | bridge JUnit tests (real card database) |
 | `pnpm test:integration` | TypeScript ↔ real engine tests (~30 s) |
 | `pnpm spike` | benchmarks and evidence, refreshes protocol fixtures |
+| `pnpm dev` | desktop app with hot reload |
+| `pnpm test:e2e` | build the app and run the Playwright acceptance test (real engine; needs a display, `xvfb-run -a` on Linux) |
+| `pnpm engine:stage [--verify]` | copy the engine subset a packaged app needs into `apps/desktop/build/engine` |
+| `pnpm package` / `pnpm package:dir` | stage the engine and build installers / an unpacked app for the current OS |
 
 Run `pnpm typecheck && pnpm test` before every commit; run `pnpm test:engine && pnpm test:integration`
-after any change under `engine/bridge` or `packages/engine-client`.
+after any change under `engine/bridge`, `packages/engine-client` or `apps/desktop/src/main`, and
+`pnpm test:e2e` after UI or IPC changes.
 
 ## Bridge internals you must respect
 
@@ -45,6 +50,17 @@ after any change under `engine/bridge` or `packages/engine-client`.
   and never while `InputPayMana.isActivatingManaAbility()` is true.
 * `game.getPlayers()` drops players who lost — use the seating captured at game creation.
 * Stdout of the bridge is protocol-only; Forge's `System.out` is redirected to stderr in `Main`.
+
+## Desktop app rules
+
+* The renderer never gets Node, filesystem or process access. Add capabilities as new preload
+  methods with a channel in `src/shared/channels.ts` and a Zod input schema in `src/shared/api.ts`;
+  validate in `src/main/ipc.ts`. File dialogs and writes happen in main.
+* Main-process services (`engine-pool.ts`, `experiment-scheduler.ts`, `deck-service.ts`,
+  `reports.ts`) must not import `electron`, so they stay testable under Vitest with the real engine.
+* Statistics shown in the UI come from `@mana-lab/analytics` over persisted engine results only.
+* Status colors (good/warning/critical) are reserved for state and always carry an icon and label;
+  deck A/B use the validated categorical pair (`--deck-a`, `--deck-b`).
 
 ## Conventions
 

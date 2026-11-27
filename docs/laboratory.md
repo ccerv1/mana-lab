@@ -1,0 +1,88 @@
+# Using the Laboratory (Phase 1)
+
+Mana Lab's first release is a simulation laboratory: import decks, pit two exact versions against
+each other for hundreds or thousands of Forge AI-versus-AI games, and read the results.
+
+## Running the app
+
+From a development checkout (after `pnpm install` and `pnpm bootstrap`):
+
+```bash
+pnpm dev
+```
+
+Or build an app for your OS and launch it like any other program (no terminal needed afterwards):
+
+```bash
+pnpm package
+```
+
+The result is in `apps/desktop/release/` (AppImage/tar.gz on Linux, dmg/zip on macOS, installer/zip
+on Windows; builds are unsigned for now). Java 17+ must be installed until the bundled runtime lands
+(Phase 6); if `java` is not on the PATH, set its location under **Settings → Engine**.
+
+User data lives in the platform's application-data folder (shown under **Settings → Data**):
+`database/mana-lab.sqlite`, `logs/engine-*.log` (one per engine process), and `forge-home/` (Forge's
+private profile directories). Updating the app never touches it.
+
+## Decks
+
+* **Import files…** accepts Forge `.dck` files and plain lists (`4 Counterspell`, one card per line;
+  a line `Sideboard` starts the sideboard). **Paste a list…** does the same from the clipboard.
+  **Import example decks** loads the bundled Blue Tempo, Dark Dreams, Azorius Control and Green Aggro.
+* Every import and every edit is checked by **Forge** (`Forge-valid` / `Problems`). Forge decides
+  whether a card exists and is implemented and whether the deck meets Constructed rules (60 cards
+  minimum, four copies). Card types and mana costs on the deck page come from Forge too.
+* **Edit list** opens the deck as Forge text. Saving creates a **new version** with an optional
+  note; earlier versions — and every result recorded with them — never change. Identical content
+  does not create a version.
+* **Duplicate** branches a version into a new deck (e.g. "Dark Dreams — no Howling Mine").
+* **Export .dck** writes the exact version Forge plays.
+
+## Experiments
+
+**Laboratory → New experiment**:
+
+| Setting | Meaning |
+|---|---|
+| Deck A / Deck B, version | The exact versions that will play. Deck A always sits in seat 0. |
+| Games | 100 / 500 / 1,000 / 5,000 or any number up to 100,000. |
+| Starting player | *Alternating* (default) puts each deck on the play in exactly half the games. *Random* flips a (seeded) coin. |
+| Parallel workers | Forge processes running at once. Each uses about the configured heap plus ~300 MB. |
+| Random seed | Blank picks one. It is always recorded; game *i* uses seed + *i*. |
+| Turn limit | Games reaching it end as **turn limit** — reported separately, never as a draw or a result. |
+| Time limit per game | Exceeding it records a **timeout** — never a loss. |
+| AI profiles | Profiles that exist in the pinned Forge build (Default, Cautious, Reckless, Experimental, …). |
+
+While it runs you see games recorded, games per minute, an ETA and the live results. **Cancel**
+stops the workers; recorded games are kept and **Resume** plays only the missing ones (the same
+game index always gets the same seed and starting seat). Closing the app interrupts a run the same
+way; it shows as *Interrupted* and can be resumed.
+
+## Reading the results
+
+* **Win rate** = wins ÷ decisive games, with a **95% Wilson confidence interval**. With 100 games
+  the interval is roughly ±10 points; with 1,000, about ±3.
+* **Outcomes** lists draws, turn limits, timeouts and engine errors separately. They are excluded
+  from win rates and never counted as losses.
+* **On the play / on the draw** splits deck A's win rate by who took the first turn.
+* **Game length** shows decisive games by final turn, stacked by winner (Forge counts both players'
+  turns: turn 20 is about ten turns each).
+* **Card performance** per deck: how often a card was drawn, in the opening hand, cast (or played,
+  for lands), copies used per copy drawn, and win rate when drawn vs not drawn. These are
+  **correlations**, not causal effects — see `simulation-methodology.md`. A "per copy drawn" of
+  0.00 is highlighted: Forge's AI drew the card but never cast it, which usually says more about
+  the AI than about the card.
+* **Games** is the per-game log (seed, who was on the play, outcome, turns, final life,
+  mulligans), filterable by outcome.
+* **Reproducibility** lists the deck versions, Forge version and commit, seed, limits and AI
+  profiles behind the numbers.
+
+**Export CSV** writes one row per recorded game. **Export JSON** writes a self-contained file: the
+experiment configuration, the exact `.dck` text of both versions, the Forge commit(s), the summaries
+and every game result.
+
+## Settings
+
+Default workers (half the CPU threads, at most four), memory per worker (1,536 MB), games per batch
+(50), default time and turn limits, default number of games, and the Java executable.

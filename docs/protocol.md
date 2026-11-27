@@ -22,7 +22,7 @@ Null-valued fields are always present on the wire (`"winnerSeat": null`), never 
 | `engine.capabilities` | – | `EngineCapabilities` |
 | `engine.health` | – | `{ready, heapUsedMb, heapMaxMb, activeGames, activeSimulations}` |
 | `engine.shutdown` | – | `{}` |
-| `cards.resolve` | `{names: string[]}` | `CardResolution[]` (Forge name, supported, default set, cost, type, Oracle text) |
+| `cards.resolve` | `{names: string[]}` | `CardResolution[]` (Forge name, supported, default set, mana cost — `null` for lands —, mana value, colors in WUBRG order, type line, Oracle text). Descriptive only. |
 | `decks.validate` | `{deck: dckText}` | `DeckValidation` (Forge's verdict: unsupported cards, Constructed conformance) |
 | `game.create` | `CreateGameInput` | `GameDescription` (seat → playerId) |
 | `game.start` | `{gameId}` | `GameDescription` |

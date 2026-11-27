@@ -7,9 +7,10 @@ Status: **Phase 0 acceptance criteria met.** Evidence is reproducible with `pnpm
 All numbers below were measured on a 4-vCPU Linux container (OpenJDK 21, 15 GB RAM). They are
 measurements of this environment, not promises for user hardware.
 
-> The Blue Tempo and Dark Dreams lists in `resources/decks/` are **placeholders** assembled from the
-> key cards named in the specification. Win rates below describe engine behaviour with those lists,
-> not the owner's real decks. Azorius Control and Green Aggro are representative opponents.
+> The Phase 0 measurements below were taken with **placeholder** Blue Tempo and Dark Dreams lists
+> assembled from the key cards named in the specification. The owner's real lists replaced them in
+> Phase 1 (`resources/decks/`); the win rates here therefore describe engine behaviour, not the real
+> decks. Azorius Control and Green Aggro are representative opponents.
 
 ## 1. Pinned upstream
 

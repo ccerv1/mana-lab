@@ -4,12 +4,28 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: Phase 0 (Forge integration spike) complete.** The engine bridge, protocol, TypeScript
-engine client and analytics are in place and tested against the real engine. The Electron
-application (Phase 1) has not been started. Read [`docs/forge-integration.md`](docs/forge-integration.md)
-for the evidence and findings.
+**Status: Phase 1 (simulation desktop application) complete.** The Electron app imports and
+versions decks, validates them with Forge, runs head-to-head experiments on parallel Forge workers,
+and reports win rates with confidence intervals, game lengths, excluded games and per-card
+statistics, with CSV/JSON export. Phase 0 evidence: [`docs/forge-integration.md`](docs/forge-integration.md).
+Using the app: [`docs/laboratory.md`](docs/laboratory.md).
 
 ## What works today
+
+- **Desktop app** (Electron, React): Home, Decks, Laboratory and Settings screens. Collection and
+  Play are stubs for Phases 2–3.
+- **Decks**: import Forge `.dck` files or plain lists (file picker, paste, or the bundled examples),
+  immutable versions with history and notes ("23 Islands, cut Twiddle"), Forge validation, card
+  types and costs from Forge, duplicate/branch, `.dck` export.
+- **Experiments**: pick two exact deck versions, number of games, starting-player policy, seed,
+  turn and time limits, AI profiles and worker count. Games are spread over parallel Forge
+  processes, persisted one by one in SQLite, and can be cancelled and resumed. Results: win rate
+  with 95% Wilson interval, on the play/on the draw, game-length distribution by winner, outcome
+  breakdown (draws, turn limits, timeouts and engine errors shown separately and never counted as
+  losses), mulligan rates, per-card draw/cast/win-when-drawn tables, a paged game log, and CSV/JSON
+  export that includes the exact deck lists and Forge commit.
+
+Engine (Phase 0):
 
 - Forge `forge-2.0.16` built from a pinned submodule, unmodified.
 - **Batch simulation** of AI-vs-AI games through a long-lived Java bridge: balanced starting seats,
@@ -55,9 +71,21 @@ pnpm test:integration # real-engine tests: simulation, a genuine human decision,
 pnpm spike            # benchmark + evidence run; writes docs/spike/phase0-results.json
 ```
 
+```bash
+pnpm dev              # run the desktop app with hot reload
+```
+
+```bash
+pnpm test:e2e         # build the app and drive it with Playwright (needs a display; use xvfb-run on Linux servers)
+```
+
+```bash
+pnpm package          # stage engine files and build installers for the current OS into apps/desktop/release
+```
+
 `pnpm engine:build` rebuilds only what is missing (`--force` to rebuild Forge, `--skip-cli` to skip
-the Forge desktop jar used by the CLI cross-check). `pnpm dev`, `pnpm build` and `pnpm package`
-arrive with the Electron app in Phase 1.
+the Forge desktop jar used by the CLI cross-check). The packaged app still needs Java 17+ installed
+(a bundled runtime is Phase 6); the Java path can be changed in Settings.
 
 ## Repository layout
 
@@ -65,21 +93,24 @@ arrive with the Electron app in Phase 1.
 engine/forge/           pinned upstream Forge (git submodule) — never modified
 engine/forge.pin.json   tag + commit the build verifies
 engine/bridge/          Java bridge: JSON-RPC server, headless GUI adapter, simulation runner
+apps/desktop/           Electron app: main (engine pool, scheduler, IPC), preload, React renderer, e2e
 packages/domain/        shared schemas (protocol, game state, decisions, simulations) and deck formats
+packages/database/      SQLite (node:sqlite) schema, migrations and repositories
 packages/engine-client/ engine process client and Forge CLI wrapper
 packages/analytics/     statistics: Wilson intervals, hypergeometric, matchup and card reports
-resources/decks/        example decks (Blue Tempo and Dark Dreams are placeholders, see below)
+resources/decks/        example decks: the owner's Blue Tempo and Dark Dreams, plus two opponents
 fixtures/               recorded engine output used by tests
 docs/                   architecture, protocol, methodology, spike report, ADRs, backlog
-scripts/                bootstrap, engine build, spike report
+scripts/                bootstrap, engine build/stage, spike report
 ```
 
 ## Example decks
 
-`resources/decks/` holds four 60-card decks built around the cards named in the specification.
-**Blue Tempo and Dark Dreams are placeholders** until the real deck files are supplied and reconciled
-with the physical collection; **Azorius Control and Green Aggro are representative opponents**, not
-copies of anyone's actual decks.
+`resources/decks/` holds four 60-card decks. **Blue Tempo and Dark Dreams are the owner's lists**
+(supplied 2026-11-27). Printings default to each card's earliest set, and the quantities of Ray of
+Command, Dark Ritual and the dual lands are still to be checked against the physical decks.
+**Azorius Control and Green Aggro are representative opponents**, not copies of anyone's actual
+decks. Archetypes and provenance live in `resources/decks/decks.json`.
 
 ## Principles
 

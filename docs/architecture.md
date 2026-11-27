@@ -4,12 +4,13 @@ Mana Lab is a local-first desktop application. Forge is the sole authority on Ma
 TypeScript code displays, schedules, stores and analyses, but never decides legality or resolution.
 
 ```
-┌─────────────── Electron renderer (React) ── planned, Phase 1+ ───────────────┐
-│ collection · deck builder · battlefield · laboratory · replay · settings    │
+┌─────────────────────── Electron renderer (React) ───────────────────────────┐
+│ home · decks · laboratory · settings   (collection, play: later phases)     │
 └───────────────▲──────────── typed IPC (preload / contextBridge) ────────────┘
                 │
-┌───────────────┴─────────── Electron main process ── planned ────────────────┐
-│ engine lifecycle · simulation scheduler · persistence (SQLite) · images      │
+┌───────────────┴─────────────── Electron main process ───────────────────────┐
+│ EnginePool · ExperimentScheduler · DeckService · reports/exports · IPC       │
+│   @mana-lab/database        SQLite via node:sqlite, migrations, repositories │
 │                                                                              │
 │   @mana-lab/engine-client   EngineClient (JSON-RPC over stdio, Zod-validated)│
 │   @mana-lab/analytics       Wilson CIs, hypergeometric, matchup & card stats │
@@ -67,4 +68,24 @@ asking thread waits on. Cancellation releases both kinds of wait.
 | `packages/domain` | schemas and deck formats, unit + contract tests |
 | `packages/engine-client` | engine process client, Forge CLI wrapper, real-engine integration tests |
 | `packages/analytics` | statistics, unit tests |
-| `packages/database`, `card-data`, `optimizer`, `ui`, `apps/desktop` | not started (Phase 1+) |
+| `packages/database` | SQLite schema (immutable deck versions, experiments, per-game results, per-card stats), unit tests |
+| `apps/desktop` | Electron app: main-process services, typed preload API, React renderer; real-engine scheduler tests and a Playwright e2e |
+| `packages/card-data`, `optimizer`, `ui` | not started (Phases 2, 5) |
+
+## Desktop app
+
+* **Main process** (`apps/desktop/src/main`) owns the database and every engine process.
+  `EnginePool` keeps a *utility* engine (deck validation, card metadata) and starts simulation
+  workers on demand, each with its own Forge home and log file. `ExperimentScheduler` splits an
+  experiment into batches of contiguous game indices, runs them on N workers, persists each game in
+  its own transaction as it arrives, replaces crashed or unhealthy workers (retrying their missing
+  games once), and supports cancel/resume. On quit, runs are interrupted (resumable) and all JVMs
+  are stopped.
+* **Preload** exposes one object, `window.manaLab`, with a fixed set of invoke channels and one
+  event channel. No filesystem, shell or process access reaches the renderer.
+* **IPC** inputs are validated with Zod in main (`src/shared/api.ts`); only the app's own frame may
+  call. File dialogs and file writes happen in main.
+* **Renderer**: React 19, TanStack Query for data, Zustand for live progress and routing,
+  Tailwind CSS with semantic color tokens (dark and light), Plotly for the game-length chart.
+  `contextIsolation`, `sandbox`, no `nodeIntegration`, strict CSP, navigation and new windows blocked,
+  permission requests denied.

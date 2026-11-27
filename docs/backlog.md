@@ -4,26 +4,30 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 
 ## Needs input from the owner
 
-- [ ] **Real deck files.** Replace the placeholder Blue Tempo and Dark Dreams lists in
-      `resources/decks/` with the actual `.dck` files and reconcile them with the physical
-      collection before treating any result as meaningful.
-- [ ] Confirm target OS for the first desktop build (spec 19.1: developer's own OS first).
+- [x] Real deck files for Blue Tempo and Dark Dreams (supplied 2026-11-27, in `resources/decks/`).
+- [ ] Check the quantities of Ray of Command, Dark Ritual and the dual lands against the physical
+      decks, and the specific printings owned (files default to each card's earliest set).
+- [ ] Confirm target OS for the first installer (spec 19.1). Linux builds are verified here;
+      macOS and Windows builds must be produced on those systems (or in CI).
 
-## Phase 1 — simulation desktop application
+## Phase 1 — simulation desktop application (done)
 
-- [ ] `apps/desktop`: Electron + electron-vite + React + Tailwind shell with `contextIsolation`,
-      `sandbox`, no `nodeIntegration`; narrow typed preload API (spec 17.2).
-- [ ] `packages/database`: better-sqlite3, migrations, WAL, foreign keys; tables from spec 9.1
-      (decks, deck_versions with `deckContentKey` hash, games with `engine_commit`, experiments,
-      simulation_runs, simulation_results incl. per-card telemetry).
-- [ ] Engine process manager in main: spawn/health/restart, kill on quit, orphan prevention, JVM
-      heap and worker settings, bundled-JRE detection.
-- [ ] Simulation scheduler: expand experiments into `{decks, games, gameIndexOffset}` batches
-      (25–100 games), distribute over workers, persist each `simulation.gameCompleted`
-      transactionally, resume incomplete experiments, replace workers with `workerHealthy: false`.
-- [ ] Laboratory screens: head-to-head config, live progress, cancel, results (win rate + Wilson
-      CI, play/draw split, game-length histogram via Plotly, excluded-game counts), CSV/JSON export.
-- [ ] Deck import (.dck and plain text via `@mana-lab/domain`), immutable versions, Forge validation.
+- [x] Electron shell (electron-vite, React, Tailwind) with hardened `BrowserWindow`, typed preload
+      API, Zod-validated IPC.
+- [x] `packages/database` on `node:sqlite` (ADR 0005): migrations, WAL, foreign keys, immutable
+      deck versions with content hashes, experiments, runs, per-game results, per-card stats.
+- [x] Card metadata from Forge (`cards.resolve`: cost, mana value, colors, type, text).
+- [x] Deck import (.dck, plain text, paste, bundled examples), versioning, duplication, export,
+      Forge validation.
+- [x] Engine pool (utility engine + workers), crash handling, no orphaned JVMs on quit.
+- [x] Simulation scheduler: batches, parallel workers, per-game persistence, cancel, resume,
+      worker replacement with retry.
+- [x] Head-to-head experiments with win rate (Wilson CI), play/draw split, game-length chart,
+      outcome breakdown, card performance, game log, history, CSV/JSON export.
+- [x] Packaging config (electron-builder) and engine staging (`pnpm engine:stage`).
+- [ ] Round-robin and variant-comparison modes in the UI (the scheduler and schema already handle
+      several matchups per experiment).
+- [ ] Bundle a Java runtime (Phase 6) — today the app needs Java 17+ installed.
 
 ## Phase 2 — collection and deck builder
 
