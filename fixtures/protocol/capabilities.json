@@ -5,7 +5,7 @@
   "forgeCommit": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
   "javaVersion": "21.0.13.1",
   "initialized": true,
-  "initMillis": 2163,
+  "initMillis": 2344,
   "features": {
     "batchSimulation": true,
     "interactivePlay": true,
@@ -17,7 +17,8 @@
     "cardTelemetry": true,
     "manualDamageAssignment": false,
     "liveUndo": false,
-    "cardSearch": false
+    "cardSearch": false,
+    "cardCatalog": false
   },
   "decisionKinds": [
     "priority",

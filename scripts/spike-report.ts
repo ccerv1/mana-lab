@@ -100,6 +100,7 @@ function key(r: SimulationGameResult) {
 
 async function interactiveProof() {
   const client = await start(2048);
+  writeFileSync(path.join(fixtures, 'capabilities.json'), `${JSON.stringify(client.capabilities, null, 2)}\n`);
   const created = await client.createGame({
     players: [
       { name: 'Human', controller: 'human', deck: deck('blue-tempo') },

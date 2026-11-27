@@ -1,7 +1,7 @@
 {
-  "decisionId": "d7",
-  "gameId": "g-b0a4341c-00e8-4b68-8543-34a268784739",
-  "stateRevision": 30,
+  "decisionId": "d5",
+  "gameId": "g-227fc63e-f2d4-4164-b3a0-8251da26a09a",
+  "stateRevision": 27,
   "playerId": "p0",
   "kind": "priority",
   "prompt": "Priority: Human\nTurn: 2 (Human)\nPhase: Main phase, precombat\nStack: Empty",
@@ -18,6 +18,11 @@
       "id": "card:c33",
       "label": "play land: Island",
       "cardInstanceId": "c33"
+    },
+    {
+      "id": "card:c34",
+      "label": "play land: Island",
+      "cardInstanceId": "c34"
     },
     {
       "id": "card:c37",

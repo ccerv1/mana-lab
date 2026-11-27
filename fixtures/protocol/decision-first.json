@@ -1,7 +1,7 @@
 {
   "decisionId": "d1",
-  "gameId": "g-b0a4341c-00e8-4b68-8543-34a268784739",
-  "stateRevision": 5,
+  "gameId": "g-227fc63e-f2d4-4164-b3a0-8251da26a09a",
+  "stateRevision": 4,
   "playerId": "p0",
   "kind": "mulligan",
   "prompt": "Forge AI is going first.\nHuman, you are going 2nd.\n\nDo you want to keep your hand?",

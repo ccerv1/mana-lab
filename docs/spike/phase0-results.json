@@ -559,9 +559,9 @@
     }
   ],
   "interactive": {
-    "decisionsBeforeLand": 8,
+    "decisionsBeforeLand": 6,
     "landPlayed": true,
-    "decisionRoundTripMs": 32,
+    "decisionRoundTripMs": 29,
     "kinds": [
       "mulligan",
       "priority"
