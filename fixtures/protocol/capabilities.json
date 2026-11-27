@@ -1,0 +1,45 @@
+{
+  "protocolVersion": "0.1.0",
+  "bridgeVersion": "0.1.0-SNAPSHOT",
+  "forgeVersion": "2.0.16",
+  "forgeCommit": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
+  "javaVersion": "21.0.13.1",
+  "initialized": true,
+  "initMillis": 2163,
+  "features": {
+    "batchSimulation": true,
+    "interactivePlay": true,
+    "spectatorMode": true,
+    "structuredEvents": true,
+    "seededRandomness": false,
+    "decisionExplanations": false,
+    "gameStateSnapshots": true,
+    "cardTelemetry": true,
+    "manualDamageAssignment": false,
+    "liveUndo": false,
+    "cardSearch": false
+  },
+  "decisionKinds": [
+    "priority",
+    "mulligan",
+    "choose_cards",
+    "choose_targets",
+    "choose_number",
+    "choose_option",
+    "choose_attackers",
+    "choose_blockers",
+    "assign_damage",
+    "order_items",
+    "pay_cost",
+    "confirm",
+    "input_text"
+  ],
+  "aiProfiles": [
+    "Default",
+    "Cautious",
+    "Hardest",
+    "Reckless",
+    "Hard",
+    "Experimental"
+  ]
+}

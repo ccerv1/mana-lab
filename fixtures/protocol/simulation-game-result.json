@@ -1,0 +1,167 @@
+{
+  "simulationId": "sim-1795758466634-zcztvg",
+  "gameIndex": 0,
+  "seed": "1994",
+  "outcome": "win",
+  "winnerSeat": 1,
+  "winnerDeckId": "dark-dreams",
+  "startingSeat": 0,
+  "turns": 27,
+  "durationMs": 3794,
+  "winCondition": "AllOpponentsLost",
+  "error": null,
+  "players": [
+    {
+      "seat": 0,
+      "deckId": "blue-tempo",
+      "finalLife": 0,
+      "poison": 0,
+      "mulligans": 0,
+      "lossReason": "LifeReachedZero",
+      "cards": {
+        "Phantom Monster": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 2,
+          "landsPlayed": 0
+        },
+        "Counterspell": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Psychic Venom": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Unstable Mutation": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 2,
+          "landsPlayed": 0
+        },
+        "Unsummon": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0
+        },
+        "Island": {
+          "drawn": 8,
+          "openingHand": 3,
+          "cast": 0,
+          "landsPlayed": 8
+        },
+        "Twiddle": {
+          "drawn": 2,
+          "openingHand": 2,
+          "cast": 0,
+          "landsPlayed": 0
+        },
+        "Merfolk of the Pearl Trident": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Prodigal Sorcerer": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0
+        }
+      }
+    },
+    {
+      "seat": 1,
+      "deckId": "dark-dreams",
+      "finalLife": 8,
+      "poison": 0,
+      "mulligans": 0,
+      "lossReason": null,
+      "cards": {
+        "Fork": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0
+        },
+        "Underground Sea": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 1
+        },
+        "Hymn to Tourach": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Mirror Universe": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Volcanic Island": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 0,
+          "landsPlayed": 1
+        },
+        "Swamp": {
+          "drawn": 3,
+          "openingHand": 1,
+          "cast": 0,
+          "landsPlayed": 3
+        },
+        "Island": {
+          "drawn": 3,
+          "openingHand": 1,
+          "cast": 0,
+          "landsPlayed": 3
+        },
+        "Dark Ritual": {
+          "drawn": 2,
+          "openingHand": 1,
+          "cast": 2,
+          "landsPlayed": 0
+        },
+        "Mountain": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 2
+        },
+        "Icy Manipulator": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0
+        },
+        "Underworld Dreams": {
+          "drawn": 2,
+          "openingHand": 1,
+          "cast": 2,
+          "landsPlayed": 0
+        },
+        "Maze of Ith": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 1
+        },
+        "Lightning Bolt": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0
+        }
+      }
+    }
+  ]
+}

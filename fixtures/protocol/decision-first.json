@@ -1,0 +1,24 @@
+{
+  "decisionId": "d1",
+  "gameId": "g-b0a4341c-00e8-4b68-8543-34a268784739",
+  "stateRevision": 5,
+  "playerId": "p0",
+  "kind": "mulligan",
+  "prompt": "Forge AI is going first.\nHuman, you are going 2nd.\n\nDo you want to keep your hand?",
+  "options": [
+    {
+      "id": "button:ok",
+      "label": "Keep"
+    },
+    {
+      "id": "button:cancel",
+      "label": "Mulligan"
+    }
+  ],
+  "cancellable": false,
+  "interaction": "prompt",
+  "metadata": {
+    "forgeInput": "InputConfirmMulligan",
+    "chosenIds": []
+  }
+}

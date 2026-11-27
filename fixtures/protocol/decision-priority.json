@@ -1,0 +1,35 @@
+{
+  "decisionId": "d7",
+  "gameId": "g-b0a4341c-00e8-4b68-8543-34a268784739",
+  "stateRevision": 30,
+  "playerId": "p0",
+  "kind": "priority",
+  "prompt": "Priority: Human\nTurn: 2 (Human)\nPhase: Main phase, precombat\nStack: Empty",
+  "options": [
+    {
+      "id": "button:ok",
+      "label": "OK"
+    },
+    {
+      "id": "button:cancel",
+      "label": "End Turn"
+    },
+    {
+      "id": "card:c33",
+      "label": "play land: Island",
+      "cardInstanceId": "c33"
+    },
+    {
+      "id": "card:c37",
+      "label": "play land: Island",
+      "cardInstanceId": "c37"
+    }
+  ],
+  "cancellable": false,
+  "interaction": "prompt",
+  "metadata": {
+    "forgeInput": "InputPassPriority",
+    "acceptsAnyVisibleCard": true,
+    "chosenIds": []
+  }
+}

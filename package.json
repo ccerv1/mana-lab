@@ -1,0 +1,36 @@
+{
+  "name": "mana-lab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first laboratory for playing, simulating and optimizing Magic: The Gathering decks with the Forge rules engine.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "bootstrap": "tsx scripts/bootstrap.ts",
+    "engine:build": "tsx scripts/build-engine.ts",
+    "spike": "tsx scripts/spike-report.ts",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:engine": "tsx scripts/test-engine.ts",
+    "lint:types": "tsc -b --pretty"
+  },
+  "devDependencies": {
+    "@mana-lab/analytics": "workspace:*",
+    "@mana-lab/domain": "workspace:*",
+    "@mana-lab/engine-client": "workspace:*",
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
