@@ -4,7 +4,11 @@ import type { AppSettings } from '../../../shared/api';
 import { Banner, Button, Card, Field, inputClass, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num } from '../lib/format';
-import { keys, queryClient, useAppInfo, useEngine, useSettings } from '../lib/queries';
+import { keys, queryClient, useAppInfo, useCatalog, useEngine, useSettings } from '../lib/queries';
+
+/** Sets of the 1993–94 "Old School" community format (Forge set codes). */
+const OLD_SCHOOL_SETS = ['LEA', 'LEB', '2ED', 'ARN', 'ATQ', 'LEG', 'DRK', 'FEM'];
+const lines = (v: string) => v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 export function SettingsPage() {
   const settings = useSettings();
@@ -19,15 +23,24 @@ export function SettingsPage() {
     mutationFn: (s: AppSettings) => api.settings.update(s),
     onSuccess: (s) => {
       queryClient.setQueryData(keys.settings, s);
-      setMessage({ tone: 'good', text: 'Settings saved. They apply to experiments started from now on.' });
+      setMessage({ tone: 'good', text: 'Settings saved. Simulation settings apply to experiments started from now on.' });
     },
     onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
   });
   const restart = useMutation({ mutationFn: () => api.engine.start() });
+  const clearImages = useMutation({
+    mutationFn: () => api.images.clear(),
+    onSuccess: () => setMessage({ tone: 'good', text: 'Image cache cleared.' }),
+    onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
+  });
+  const catalog = useCatalog();
+  const rebuild = useMutation({ mutationFn: () => api.catalog.rebuild(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
   if (!draft) return null;
   const set = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => setDraft({ ...draft, [k]: v });
   const int = (v: string, fallback: number) => (Number.isFinite(Number.parseInt(v, 10)) ? Number.parseInt(v, 10) : fallback);
   const caps = engine.data?.capabilities;
+  const rules = draft.deckRules;
+  const setRules = (patch: Partial<AppSettings['deckRules']>) => set('deckRules', { ...rules, ...patch });
 
   return (
     <>
@@ -86,6 +99,90 @@ export function SettingsPage() {
             </dl>
             <Button size="sm" disabled={restart.isPending} onClick={() => restart.mutate()}>
               Start engine
+            </Button>
+          </div>
+        </Card>
+        <Card
+          title="House rules"
+          actions={
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setRules({ minMainDeck: 60, maxMainDeck: null, maxSideboard: 15, maxCopies: 4, banned: [], restricted: [], allowedSets: null })}>
+                Standard 60
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setRules({ allowedSets: OLD_SCHOOL_SETS })} title={OLD_SCHOOL_SETS.join(' ')}>
+                Old School sets
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <p className="text-xs text-ink-2">
+              Checked in the deck editor on top of Forge's own Constructed validation. Basic lands and cards that allow any number of copies are exempt from the copy limit (from Forge's card data).
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Minimum main deck">
+                <input type="number" min={1} max={500} className={inputClass} value={rules.minMainDeck} onChange={(e) => setRules({ minMainDeck: int(e.target.value, rules.minMainDeck) })} />
+              </Field>
+              <Field label="Maximum main deck" hint="Blank for no limit.">
+                <input className={inputClass} inputMode="numeric" value={rules.maxMainDeck ?? ''} onChange={(e) => setRules({ maxMainDeck: e.target.value.trim() ? int(e.target.value, 60) : null })} />
+              </Field>
+              <Field label="Copies of a card">
+                <input type="number" min={1} max={100} className={inputClass} value={rules.maxCopies} onChange={(e) => setRules({ maxCopies: int(e.target.value, rules.maxCopies) })} />
+              </Field>
+              <Field label="Maximum sideboard" hint="Blank for no limit.">
+                <input className={inputClass} inputMode="numeric" value={rules.maxSideboard ?? ''} onChange={(e) => setRules({ maxSideboard: e.target.value.trim() ? int(e.target.value, 15) : null })} />
+              </Field>
+              <Field label="Banned cards" hint="One per line.">
+                <textarea className={`${inputClass} h-24 py-2 text-xs`} value={rules.banned.join('\n')} onChange={(e) => setRules({ banned: lines(e.target.value) })} />
+              </Field>
+              <Field label="Restricted cards (one copy)" hint="One per line.">
+                <textarea className={`${inputClass} h-24 py-2 text-xs`} value={rules.restricted.join('\n')} onChange={(e) => setRules({ restricted: lines(e.target.value) })} />
+              </Field>
+            </div>
+            <Field label="Allowed sets" hint="Forge set codes separated by spaces; blank allows every set.">
+              <input
+                className={inputClass}
+                value={rules.allowedSets?.join(' ') ?? ''}
+                onChange={(e) => {
+                  const sets = e.target.value.toUpperCase().split(/[\s,]+/).filter(Boolean);
+                  setRules({ allowedSets: sets.length ? sets : null });
+                }}
+                spellCheck={false}
+              />
+            </Field>
+          </div>
+        </Card>
+        <Card title="Cards and images">
+          <div className="space-y-4">
+            <label className="flex items-start gap-2 text-sm text-ink">
+              <input type="checkbox" className="mt-1" checked={draft.downloadImages} onChange={(e) => set('downloadImages', e.target.checked)} />
+              <span>
+                Download card images from Scryfall when first shown
+                <span className="block text-xs text-ink-2">The only network access Mana Lab makes. Images are kept on this computer; with downloads off, cached images still show.</span>
+              </span>
+            </label>
+            <Field label="Image cache size (MB)">
+              <input type="number" min={50} max={20000} step={50} className={inputClass} value={draft.imageCacheMb} onChange={(e) => set('imageCacheMb', int(e.target.value, draft.imageCacheMb))} />
+            </Field>
+            <Button size="sm" disabled={clearImages.isPending} onClick={() => clearImages.mutate()}>
+              Clear image cache
+            </Button>
+            <dl className="space-y-1.5 border-t border-line pt-3 text-xs">
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-3">Card catalog</dt>
+                <dd className="text-ink">
+                  {catalog.data?.state === 'ready'
+                    ? `${num(catalog.data.catalog.cards)} cards · ${num(catalog.data.catalog.printings)} printings · ${num(catalog.data.catalog.sets)} sets`
+                    : (catalog.data?.state ?? '—')}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-3">Built from Forge</dt>
+                <dd className="font-mono text-ink">{catalog.data?.catalog.engineCommit?.slice(0, 12) ?? '—'}</dd>
+              </div>
+            </dl>
+            <Button size="sm" variant="ghost" disabled={rebuild.isPending || catalog.data?.state === 'building'} onClick={() => rebuild.mutate()}>
+              Rebuild catalog from Forge
             </Button>
           </div>
         </Card>

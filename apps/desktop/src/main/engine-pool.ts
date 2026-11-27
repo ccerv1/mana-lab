@@ -47,7 +47,7 @@ export class EnginePool implements WorkerFactory {
     return missingArtifacts(this.options.paths);
   }
 
-  private async spawn(name: string, heapMb: number): Promise<EngineClient> {
+  private async spawn(name: string, heapMb: number, lazyCardScripts = true): Promise<EngineClient> {
     const missing = this.missing();
     if (missing.length > 0) {
       throw new Error(`Engine files not found: ${missing.join(', ')}. Run "pnpm engine:build".`);
@@ -61,6 +61,7 @@ export class EnginePool implements WorkerFactory {
         forgeAssetsDir: this.options.paths.forgeAssetsDir,
         forgeHome: path.join(this.options.forgeHomeRoot, name),
         heapMb,
+        lazyCardScripts,
         onLog: (line) => log.write(`${line}\n`),
       });
       this.logs.set(client, log);
@@ -114,6 +115,12 @@ export class EnginePool implements WorkerFactory {
     this.options.onStatus?.(this.status);
     if (this.current.capabilities === null) this.setStatus({ capabilities: client.capabilities });
     return client;
+  }
+
+  /** A short-lived engine with the full card database loaded, for exporting the catalog. */
+  async startCatalogEngine(): Promise<EngineClient> {
+    if (this.closing) throw new Error('Mana Lab is shutting down');
+    return this.spawn('catalog', 1536, false);
   }
 
   async stopWorker(client: EngineClient): Promise<void> {

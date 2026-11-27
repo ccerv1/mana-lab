@@ -1,7 +1,10 @@
 import { Layout } from './components/Layout';
 import { useAppEvents } from './lib/events';
 import { useRouter } from './lib/router';
+import { CollectionPage } from './routes/CollectionPage';
+import { DeckComparePage } from './routes/DeckComparePage';
 import { DeckDetailPage } from './routes/DeckDetailPage';
+import { DeckEditorPage } from './routes/DeckEditorPage';
 import { DecksPage } from './routes/DecksPage';
 import { ExperimentPage } from './routes/ExperimentPage';
 import { HomePage } from './routes/HomePage';
@@ -19,6 +22,10 @@ function Screen() {
       return <DecksPage />;
     case 'deck':
       return <DeckDetailPage key={route.deckId} deckId={route.deckId} versionId={route.versionId} />;
+    case 'deck-edit':
+      return <DeckEditorPage key={route.deckId ?? 'new'} deckId={route.deckId} versionId={route.versionId} notice={route.notice} />;
+    case 'deck-compare':
+      return <DeckComparePage versionA={route.versionA} versionB={route.versionB} />;
     case 'lab':
       return <LaboratoryPage />;
     case 'new-experiment':
@@ -28,11 +35,7 @@ function Screen() {
     case 'settings':
       return <SettingsPage />;
     case 'collection':
-      return (
-        <PlaceholderPage title="Collection" phase="Phase 2">
-          Record the physical cards you own, then build and optimize decks only from cards you actually have.
-        </PlaceholderPage>
-      );
+      return <CollectionPage />;
     case 'play':
       return (
         <PlaceholderPage title="Play" phase="Phase 3">

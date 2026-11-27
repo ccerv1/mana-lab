@@ -19,7 +19,7 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
     // --no-sandbox only because CI containers run as root; the renderer keeps contextIsolation + sandbox.
     args: ['--no-sandbox', '.'],
     cwd: appDir,
-    env: { ...process.env, MANA_LAB_USER_DATA: userData },
+    env: { ...process.env, MANA_LAB_USER_DATA: userData, MANA_LAB_NO_IMAGE_DOWNLOADS: '1' },
   });
   const page = await app.firstWindow();
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -66,8 +66,8 @@ test('import decks, run 100 games, cancel, export, and keep results across resta
 
   // 2. Edit Blue Tempo: a new immutable version (23 Islands, no Twiddle).
   await page.getByRole('cell', { name: /Blue Tempo/ }).click();
-  await expect(page.getByText('Psychic Venom')).toBeVisible();
-  await page.getByRole('button', { name: 'Edit list' }).click();
+  await expect(page.getByRole('button', { name: 'Psychic Venom' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit as text' }).click();
   const editor = page.getByRole('dialog').locator('textarea');
   const text = (await editor.inputValue()).replace('22 Island|LEA', '23 Island|LEA').replace(/^1 Twiddle\|LEA\n/m, '');
   await editor.fill(text);

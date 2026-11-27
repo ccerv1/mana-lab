@@ -5,6 +5,8 @@ export type Route =
   | { name: 'collection' }
   | { name: 'decks' }
   | { name: 'deck'; deckId: string; versionId?: string }
+  | { name: 'deck-edit'; deckId?: string; versionId?: string; notice?: string }
+  | { name: 'deck-compare'; versionA?: string; versionB?: string }
   | { name: 'play' }
   | { name: 'lab' }
   | { name: 'new-experiment'; deckAId?: string; deckVersionAId?: string }
@@ -15,6 +17,8 @@ interface RouterState {
   route: Route;
   history: Route[];
   navigate(route: Route): void;
+  /** Replaces the current screen without adding a history entry. */
+  replace(route: Route): void;
   back(): void;
 }
 
@@ -23,6 +27,7 @@ export const useRouter = create<RouterState>((set) => ({
   route: { name: 'home' },
   history: [],
   navigate: (route) => set((s) => ({ route, history: [...s.history.slice(-30), s.route] })),
+  replace: (route) => set({ route }),
   back: () =>
     set((s) => {
       const prev = s.history.at(-1);

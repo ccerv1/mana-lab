@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@mana-lab/analytics": "workspace:*",
+    "@mana-lab/card-data": "workspace:*",
     "@mana-lab/database": "workspace:*",
     "@mana-lab/domain": "workspace:*",
     "@mana-lab/engine-client": "workspace:*",

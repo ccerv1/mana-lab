@@ -15,6 +15,15 @@ export const keys = {
   experiments: ['experiments'] as const,
   experiment: (id: string) => ['experiment', id] as const,
   results: (id: string, page: number, outcome?: string) => ['results', id, page, outcome ?? 'all'] as const,
+  catalog: ['catalog'] as const,
+  card: (name: string) => ['card', name] as const,
+  lookup: (names: string[]) => ['lookup', ...names] as const,
+  search: (q: unknown) => ['search', JSON.stringify(q)] as const,
+  collection: (q: unknown) => ['collection', JSON.stringify(q)] as const,
+  collectionSummary: ['collection-summary'] as const,
+  conflicts: ['conflicts'] as const,
+  availability: (versionId: string) => ['availability', versionId] as const,
+  sets: ['sets'] as const,
 };
 
 export const useAppInfo = () => useQuery({ queryKey: keys.info, queryFn: () => api.app.info(), staleTime: Infinity });
@@ -24,6 +33,16 @@ export const useDecks = () => useQuery({ queryKey: keys.decks, queryFn: () => ap
 export const useDeck = (deckId: string) => useQuery({ queryKey: keys.deck(deckId), queryFn: () => api.decks.get({ deckId }) });
 export const useVersion = (versionId: string | undefined) =>
   useQuery({ queryKey: keys.version(versionId ?? ''), queryFn: () => api.decks.version({ versionId: versionId! }), enabled: !!versionId });
+export const useCatalog = () => useQuery({ queryKey: keys.catalog, queryFn: () => api.catalog.status() });
+export const useCard = (name: string | null) =>
+  useQuery({ queryKey: keys.card(name ?? ''), queryFn: () => api.cards.get({ name: name! }), enabled: !!name });
+export const useLookup = (names: string[]) => {
+  const sorted = [...new Set(names)].sort();
+  return useQuery({ queryKey: keys.lookup(sorted), queryFn: () => api.cards.lookup({ names: sorted }), enabled: sorted.length > 0, placeholderData: (prev) => prev });
+};
+export const useCollectionSummary = () => useQuery({ queryKey: keys.collectionSummary, queryFn: () => api.collection.summary() });
+export const useConflicts = () => useQuery({ queryKey: keys.conflicts, queryFn: () => api.collection.conflicts() });
+export const useSets = () => useQuery({ queryKey: keys.sets, queryFn: () => api.cards.sets(), staleTime: Infinity });
 export const useExperiments = () => useQuery({ queryKey: keys.experiments, queryFn: () => api.experiments.list() });
 export const useExperiment = (experimentId: string, live: boolean) =>
   useQuery({

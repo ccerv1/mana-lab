@@ -85,6 +85,9 @@ export function DecksPage() {
             <Button disabled={busy} onClick={() => setPasteOpen(true)}>
               Paste a list…
             </Button>
+            <Button disabled={busy} onClick={() => navigate({ name: 'deck-edit' })}>
+              New deck
+            </Button>
             <Button variant="primary" disabled={busy} onClick={() => importFiles.mutate()}>
               {busy ? 'Importing…' : 'Import files…'}
             </Button>
@@ -95,7 +98,7 @@ export function DecksPage() {
       {result && <ImportReport result={result} onClose={() => setResult(null)} />}
 
       {decks.data && decks.data.length === 0 ? (
-        <EmptyState title="No decks yet">Import Forge .dck files, plain text lists ("4 Lightning Bolt"), or paste a list.</EmptyState>
+        <EmptyState title="No decks yet">Import Forge .dck files, plain text lists ("4 Lightning Bolt"), paste a list, or build one with New deck.</EmptyState>
       ) : (
         <div className="overflow-hidden rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">

@@ -38,6 +38,28 @@ const api: ManaLabApi = {
     results: call(Channels.experimentsResults),
     exportResults: call(Channels.experimentsExport),
   },
+  catalog: { status: call(Channels.catalogStatus), rebuild: call(Channels.catalogRebuild) },
+  cards: {
+    search: call(Channels.cardsSearch),
+    get: call(Channels.cardsGet),
+    lookup: call(Channels.cardsLookup),
+    setRole: call(Channels.cardsSetRole),
+    sets: call(Channels.cardsSets),
+  },
+  collection: {
+    entries: call(Channels.collectionEntries),
+    summary: call(Channels.collectionSummary),
+    add: call(Channels.collectionAdd),
+    update: call(Channels.collectionUpdate),
+    remove: call(Channels.collectionRemove),
+    importFile: call(Channels.collectionImportFile),
+    importText: call(Channels.collectionImportText),
+    exportCsv: call(Channels.collectionExport),
+    conflicts: call(Channels.collectionConflicts),
+    deckAvailability: call(Channels.collectionDeckAvailability),
+    draftAvailability: call(Channels.collectionDraftAvailability),
+  },
+  images: { clear: call(Channels.imagesClear) },
   settings: { get: call(Channels.settingsGet), update: call(Channels.settingsUpdate) },
   onEvent(listener: (event: AppEvent) => void) {
     const wrapped = (_e: Electron.IpcRendererEvent, event: AppEvent) => listener(event);

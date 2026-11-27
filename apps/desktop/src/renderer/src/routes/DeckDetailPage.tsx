@@ -1,32 +1,22 @@
-import { useMutation } from '@tanstack/react-query';
+import { analyzeDeck, checkDeckRules, DEFAULT_DECK_RULES } from '@mana-lab/analytics';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import type { DeckCardRow } from '../../../shared/api';
-import { Badge, Banner, Button, Card, Field, inputClass, Modal, PageHeader, Spinner, Stat } from '../components/ui';
+import { CardDrawer } from '../components/CardDrawer';
+import { DeckAnalysisPanel } from '../components/DeckAnalysis';
+import { Badge, Banner, Button, Card, Field, inputClass, Modal, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
-import { errorMessage, num, when } from '../lib/format';
-import { useDeck, useVersion } from '../lib/queries';
+import { deckInfo, GROUP_ORDER, groupOf, linesFromVersion } from '../lib/deck';
+import { errorMessage, when } from '../lib/format';
+import { keys, useDeck, useLookup, useSettings, useVersion } from '../lib/queries';
 import { navigate } from '../lib/router';
+import { AvailabilityTable, RuleProblems } from './DeckEditorPage';
 import { ValidationBadge } from './DecksPage';
 
-/** Grouping for display only; based on Forge's type line. */
-function groupOf(c: DeckCardRow): string {
-  if (c.zone === 'sideboard') return 'Sideboard';
-  const t = c.typeLine ?? '';
-  if (!t) return 'Cards';
-  if (/\bLand\b/.test(t)) return 'Lands';
-  if (/\bCreature\b/.test(t)) return 'Creatures';
-  if (/\bArtifact\b/.test(t)) return 'Artifacts';
-  if (/\bEnchantment\b/.test(t)) return 'Enchantments';
-  if (/\b(Instant|Sorcery)\b/.test(t)) return 'Instants and sorceries';
-  return 'Other';
-}
-
-const GROUP_ORDER = ['Creatures', 'Instants and sorceries', 'Enchantments', 'Artifacts', 'Other', 'Cards', 'Lands', 'Sideboard'];
-
-function CardGroups({ cards }: { cards: DeckCardRow[] }) {
+function CardGroups({ cards, onOpen }: { cards: DeckCardRow[]; onOpen: (name: string) => void }) {
   const groups = useMemo(() => {
     const m = new Map<string, DeckCardRow[]>();
-    for (const c of cards) m.set(groupOf(c), [...(m.get(groupOf(c)) ?? []), c]);
+    for (const c of cards) m.set(groupOf(c.typeLine, c.zone), [...(m.get(groupOf(c.typeLine, c.zone)) ?? []), c]);
     return [...m.entries()].sort((a, b) => GROUP_ORDER.indexOf(a[0]) - GROUP_ORDER.indexOf(b[0]));
   }, [cards]);
   return (
@@ -41,7 +31,9 @@ function CardGroups({ cards }: { cards: DeckCardRow[] }) {
             {list.map((c) => (
               <li key={`${c.zone}-${c.name}-${c.setCode}`} className="flex items-baseline gap-2 text-sm" title={c.typeLine ?? undefined}>
                 <span className="tnum w-5 text-right text-ink-2">{c.quantity}</span>
-                <span className="min-w-0 flex-1 truncate text-ink">{c.name}</span>
+                <button type="button" className="min-w-0 flex-1 truncate text-left text-ink hover:underline" onClick={() => onOpen(c.name)}>
+                  {c.name}
+                </button>
                 <span className="font-mono text-xs text-ink-3">{c.manaCost?.replace(/[{}]/g, '').replace(/\s/g, '') || ''}</span>
                 <span className="w-10 text-right text-[11px] text-ink-3">{c.setCode ?? ''}</span>
               </li>
@@ -66,6 +58,17 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
   const [notes, setNotes] = useState('');
   const [meta, setMeta] = useState({ name: '', description: '', archetype: '' });
   const [dupName, setDupName] = useState('');
+  const [drawer, setDrawer] = useState<string | null>(null);
+  const settings = useSettings();
+  const lookup = useLookup((version.data?.cards ?? []).map((c) => c.name));
+  const info = useMemo(() => deckInfo(linesFromVersion(version.data?.cards ?? []), lookup.data), [version.data, lookup.data]);
+  const analysis = useMemo(() => analyzeDeck(info), [info]);
+  const problems = useMemo(() => checkDeckRules(info, settings.data?.deckRules ?? DEFAULT_DECK_RULES), [info, settings.data]);
+  const availability = useQuery({
+    queryKey: keys.availability(selectedId ?? ''),
+    queryFn: () => api.collection.deckAvailability({ versionId: selectedId! }),
+    enabled: !!selectedId,
+  });
 
   useEffect(() => {
     if (deck.data) setMeta({ name: deck.data.deck.name, description: deck.data.deck.description ?? '', archetype: deck.data.deck.archetype ?? '' });
@@ -109,14 +112,8 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
   const d = deck.data.deck;
   const v = version.data?.version;
   const cards = version.data?.cards ?? [];
-  const main = cards.filter((c) => c.zone === 'main');
-  const lands = main.filter((c) => /\bLand\b/.test(c.typeLine ?? '')).reduce((n, c) => n + c.quantity, 0);
-  const known = main.filter((c) => c.typeLine);
-  const nonland = known.filter((c) => !/\bLand\b/.test(c.typeLine ?? ''));
-  const nonlandCount = nonland.reduce((n, c) => n + c.quantity, 0);
-  const withMv = nonland.filter((c) => c.manaValue !== null);
-  const withMvCount = withMv.reduce((n, c) => n + c.quantity, 0);
-  const avgMv = withMvCount ? withMv.reduce((n, c) => n + (c.manaValue ?? 0) * c.quantity, 0) / withMvCount : null;
+  const versionIndex = deck.data.versions.findIndex((x) => x.id === selectedId);
+  const previous = versionIndex >= 0 ? deck.data.versions[versionIndex + 1] : undefined;
 
   return (
     <>
@@ -147,6 +144,7 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
               Duplicate
             </Button>
             <Button
+              variant="ghost"
               disabled={!v}
               onClick={() => {
                 setText(v?.dckText ?? '');
@@ -154,7 +152,13 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
                 setEditOpen(true);
               }}
             >
-              Edit list
+              Edit as text
+            </Button>
+            <Button disabled={!v} onClick={() => navigate({ name: 'deck-compare', versionA: previous?.id ?? v!.id, versionB: v!.id })}>
+              Compare…
+            </Button>
+            <Button disabled={!v} onClick={() => navigate({ name: 'deck-edit', deckId, versionId: v!.id })}>
+              Open in editor
             </Button>
             <Button variant="primary" disabled={!v} onClick={() => navigate({ name: 'new-experiment', deckAId: deckId, deckVersionAId: v?.id })}>
               Simulate…
@@ -168,18 +172,22 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Main deck" value={v ? num(v.mainCount) : '—'} detail={v && v.sideboardCount > 0 ? `+ ${v.sideboardCount} sideboard` : 'no sideboard'} />
-            <Stat label="Lands" value={known.length ? num(lands) : '—'} detail="by Forge type line" />
-            <Stat label="Nonland cards" value={known.length ? num(nonlandCount) : '—'} />
-            <Stat label="Avg. mana value" value={avgMv === null ? '—' : num(avgMv, 2)} detail="nonland cards" />
-          </div>
           <Card title={v ? `Version ${v.versionNumber}` : 'Cards'} actions={v && <ValidationBadge valid={v.validation?.valid ?? null} />}>
-            {version.isLoading ? <Spinner /> : <CardGroups cards={cards} />}
+            {version.isLoading ? <Spinner /> : <CardGroups cards={cards} onOpen={setDrawer} />}
             {cards.some((c) => !c.typeLine) && (
               <div className="mt-4 text-xs text-ink-3">Card types and costs appear once the Forge engine has described these cards.</div>
             )}
           </Card>
+          {v && (
+            <Card title="Analysis">
+              <DeckAnalysisPanel analysis={analysis} />
+            </Card>
+          )}
+          {v && (
+            <Card title="Collection">
+              {availability.data ? <AvailabilityTable lines={availability.data} lookup={lookup.data} /> : <Spinner />}
+            </Card>
+          )}
           {v?.validation && !v.validation.valid && (
             <Card title="Forge validation">
               <ul className="list-inside list-disc text-sm text-ink">
@@ -209,6 +217,9 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
               <div className="text-xs text-ink-2">Not checked by Forge yet.</div>
             )}
           </Card>
+          <Card title="House rules">
+            <RuleProblems problems={problems} />
+          </Card>
           <Card title="History">
             <ol className="space-y-1">
               {deck.data.versions.map((x) => (
@@ -235,6 +246,8 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
           </Card>
         </aside>
       </div>
+
+      <CardDrawer name={drawer} onClose={() => setDrawer(null)} />
 
       <Modal open={editOpen} onOpenChange={setEditOpen} title="Edit deck list" description="Saving creates a new version; existing versions and their results never change." wide>
         <div className="space-y-3">

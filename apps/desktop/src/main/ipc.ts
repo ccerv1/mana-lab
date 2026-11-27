@@ -6,7 +6,10 @@ import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'el
 import type { Store } from '@mana-lab/database';
 import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult } from '../shared/api.js';
 import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings.js';
+import { collectionCsv, parseCollection } from '@mana-lab/card-data';
+import type { CatalogService } from './catalog-service.js';
 import type { DeckService } from './deck-service.js';
+import type { ImageCache } from './image-cache.js';
 import type { EnginePool } from './engine-pool.js';
 import type { ExperimentScheduler } from './experiment-scheduler.js';
 import { bundledDeckFiles, type AppPaths } from './paths.js';
@@ -18,8 +21,12 @@ export interface IpcDeps {
   pool: EnginePool;
   decks: DeckService;
   scheduler: ExperimentScheduler;
+  catalog: CatalogService;
+  images: ImageCache;
   settings: () => AppSettings;
   saveSettings: (s: AppSettings) => void;
+  /** Tells windows that collection data changed (counts, conflicts). */
+  collectionChanged: () => void;
 }
 
 const MAX_IMPORT_BYTES = 1_000_000;
@@ -202,6 +209,83 @@ export function registerIpc(d: IpcDeps): void {
     return format === 'csv'
       ? saveText(e, `${base}.csv`, [{ name: 'CSV', extensions: ['csv'] }], () => resultsCsv(d.store, experimentId))
       : saveText(e, `${base}.json`, [{ name: 'JSON', extensions: ['json'] }], () => JSON.stringify(experimentJson(d.store, experimentId), null, 2));
+  });
+
+  // ------------------------------------------------------------ catalog and cards
+  handle(Channels.catalogStatus, () => d.catalog.status);
+  handle(Channels.catalogRebuild, async () => {
+    void d.catalog.build().catch(() => undefined);
+    return d.catalog.status;
+  });
+  handle(Channels.cardsSearch, (input) => d.store.catalog.search(parse('cards:search', input)));
+  handle(Channels.cardsGet, (input) => d.store.catalog.card(parse('cards:get', input).name) ?? null);
+  handle(Channels.cardsLookup, (input) => d.store.catalog.lookup(parse('cards:lookup', input).names));
+  handle(Channels.cardsSetRole, (input) => {
+    const { name, role, present } = parse('cards:setRole', input);
+    d.store.catalog.setRoleOverride(name, role, present);
+    return d.store.catalog.card(name) ?? null;
+  });
+  handle(Channels.cardsSets, () => d.store.catalog.sets());
+
+  // ------------------------------------------------------------ collection
+  handle(Channels.collectionEntries, (input) => d.store.collection.entries(parse('collection:entries', input)));
+  handle(Channels.collectionSummary, () => d.store.collection.summary());
+  handle(Channels.collectionAdd, (input) => {
+    const p = parse('collection:add', input);
+    const resolved = d.store.collection.resolvePrinting(p.name, p.setCode, p.collectorNumber);
+    if ('error' in resolved) throw new Error(resolved.error);
+    const id = d.store.collection.add({ printingId: resolved.printingId, quantity: p.quantity, condition: p.condition, location: p.location, notes: p.notes });
+    d.collectionChanged();
+    return { id };
+  });
+  handle(Channels.collectionUpdate, (input) => {
+    const { id, ...patch } = parse('collection:update', input);
+    d.store.collection.update(id, patch);
+    d.collectionChanged();
+  });
+  handle(Channels.collectionRemove, (input) => {
+    d.store.collection.remove(parse('collection:remove', input).id);
+    d.collectionChanged();
+  });
+  const importCollection = (text: string, fileName: string | undefined, defaults: { location?: string; condition?: string }) => {
+    if (!d.store.catalog.status().ready) throw new Error('The card catalog is still being built. Try again in a moment.');
+    const parsed = parseCollection(text, fileName);
+    const out = d.store.collection.importRows(parsed.rows, defaults);
+    d.collectionChanged();
+    return { ...out, cancelled: false, format: parsed.format, parseErrors: parsed.errors };
+  };
+  handle(Channels.collectionImportFile, async (_input, e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined;
+    const options: Electron.OpenDialogOptions = {
+      title: 'Import collection',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Collection (CSV or text)', extensions: ['csv', 'txt'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    };
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    const file = r.filePaths[0];
+    if (r.canceled || !file) return { added: 0, cards: 0, errors: [], cancelled: true, format: null, parseErrors: [] };
+    if (statSync(file).size > 20_000_000) throw new Error('File is too large for a collection export');
+    return importCollection(readFileSync(file, 'utf8'), file, {});
+  });
+  handle(Channels.collectionImportText, (input) => {
+    const p = parse('collection:importText', input);
+    return importCollection(p.text, p.fileName, { location: p.location, condition: p.condition });
+  });
+  handle(Channels.collectionExport, (_input, e) =>
+    saveText(e, 'Mana Lab collection.csv', [{ name: 'CSV', extensions: ['csv'] }], () => collectionCsv(d.store.collection.exportRows())),
+  );
+  handle(Channels.collectionConflicts, () => d.store.collection.conflicts());
+  handle(Channels.collectionDeckAvailability, (input) => d.store.collection.deckAvailability(parse('collection:deckAvailability', input).versionId));
+  handle(Channels.collectionDraftAvailability, (input) => {
+    const { deckId, cards } = parse('collection:draftAvailability', input);
+    return d.store.collection.availability(cards, deckId);
+  });
+  handle(Channels.imagesClear, () => {
+    d.images.clear();
+    return d.images.usage();
   });
 
   // ------------------------------------------------------------ settings

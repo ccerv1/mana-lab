@@ -41,10 +41,27 @@ export function useAppEvents(): void {
             void queryClient.invalidateQueries({ queryKey: keys.experiment(event.experimentId) });
             void queryClient.invalidateQueries({ queryKey: ['results', event.experimentId] });
             break;
+          case 'catalog.status':
+            queryClient.setQueryData(keys.catalog, event.status);
+            if (event.status.state === 'ready') {
+              void queryClient.invalidateQueries({ queryKey: ['search'] });
+              void queryClient.invalidateQueries({ queryKey: ['lookup'] });
+              void queryClient.invalidateQueries({ queryKey: keys.sets });
+              void queryClient.invalidateQueries({ queryKey: ['version'] });
+            }
+            break;
+          case 'collection.changed':
+            for (const k of ['collection', 'collection-summary', 'conflicts', 'availability', 'search', 'lookup', 'card']) {
+              void queryClient.invalidateQueries({ queryKey: [k] });
+            }
+            break;
           case 'navigate':
             navigate({ name: event.route });
             break;
           case 'decks.changed':
+            void queryClient.invalidateQueries({ queryKey: ['conflicts'] });
+            void queryClient.invalidateQueries({ queryKey: ['availability'] });
+            void queryClient.invalidateQueries({ queryKey: ['lookup'] });
             void queryClient.invalidateQueries({ queryKey: keys.decks });
             void queryClient.invalidateQueries({ queryKey: ['deck'] });
             void queryClient.invalidateQueries({ queryKey: ['version'] });

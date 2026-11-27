@@ -6,13 +6,31 @@
     "emitDeclarationOnly": true,
     "outDir": "dist-types/node",
     "rootDir": ".",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts", "electron.vite.config.ts"],
+  "include": [
+    "src/main/**/*.ts",
+    "src/preload/**/*.ts",
+    "src/shared/**/*.ts",
+    "electron.vite.config.ts"
+  ],
   "references": [
-    { "path": "../../packages/domain" },
-    { "path": "../../packages/analytics" },
-    { "path": "../../packages/database" },
-    { "path": "../../packages/engine-client" }
+    {
+      "path": "../../packages/domain"
+    },
+    {
+      "path": "../../packages/analytics"
+    },
+    {
+      "path": "../../packages/database"
+    },
+    {
+      "path": "../../packages/engine-client"
+    },
+    {
+      "path": "../../packages/card-data"
+    }
   ]
 }

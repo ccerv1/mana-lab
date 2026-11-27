@@ -7,18 +7,28 @@
 import { z } from 'zod';
 import type { CardPerformance, MatchupSummary } from '@mana-lab/analytics';
 import type {
+  AllocationConflict,
+  CardDetail,
+  CardSummary,
+  CatalogCardRow,
+  CatalogStatus,
+  CollectionEntryRow,
+  CollectionSummary,
+  DeckAvailabilityLine,
   DeckCardRow,
   DeckRow,
   DeckSummary,
   DeckVersionRow,
   ExperimentListRow,
   ExperimentRow,
+  ImportOutcome,
   ResultRow,
 } from '@mana-lab/database';
 import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@mana-lab/domain';
 import { AppSettingsSchema, type AppSettings } from './settings.js';
 
 export type { AppSettings };
+export type { AllocationConflict, CardDetail, CardSummary, CatalogCardRow, CatalogStatus, CollectionEntryRow, CollectionSummary, DeckAvailabilityLine, ImportOutcome };
 export type { CardPerformance, MatchupSummary, DeckCardRow, DeckRow, DeckSummary, DeckVersionRow, ExperimentListRow, ExperimentRow, ResultRow, DeckValidation, EngineCapabilities, SimulationOutcome };
 
 const id = z.string().min(1).max(200);
@@ -68,6 +78,64 @@ export const Inputs = {
     outcome: z.enum(['win', 'draw', 'turn_limit', 'timeout', 'error']).optional(),
   }),
   'experiments:export': z.object({ experimentId: id, format: z.enum(['csv', 'json']) }),
+  'cards:search': z.object({
+    text: z.string().max(200).optional(),
+    textIn: z.enum(['name', 'all']).optional(),
+    colors: z.array(z.enum(['W', 'U', 'B', 'R', 'G', 'C'])).max(6).optional(),
+    colorMode: z.enum(['subset', 'exact', 'any']).optional(),
+    type: z.enum(['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact', 'Planeswalker', 'Land', 'Legendary']).optional(),
+    setCode: z.string().max(10).optional(),
+    rarity: z.string().max(30).optional(),
+    manaValue: z.object({ min: z.number().int().min(0).max(30).optional(), max: z.number().int().min(0).max(30).optional() }).optional(),
+    role: z.enum(['threat', 'removal', 'countermagic', 'card_draw', 'card_selection', 'mana_acceleration', 'mana_denial', 'discard', 'finisher', 'combat_trick', 'board_control', 'combo_piece', 'utility']).optional(),
+    ownership: z.enum(['all', 'owned', 'available', 'missing']).optional(),
+    sort: z.enum(['name', 'manaValue', 'owned']).optional(),
+    limit: z.number().int().min(1).max(500).optional(),
+    offset: z.number().int().min(0).optional(),
+  }),
+  'cards:get': z.object({ name: z.string().min(1).max(200) }),
+  'cards:lookup': z.object({ names: z.array(z.string().min(1).max(200)).max(1000) }),
+  'cards:setRole': z.object({
+    name: z.string().min(1).max(200),
+    role: z.enum(['threat', 'removal', 'countermagic', 'card_draw', 'card_selection', 'mana_acceleration', 'mana_denial', 'discard', 'finisher', 'combat_trick', 'board_control', 'combo_piece', 'utility']),
+    present: z.boolean().nullable(),
+  }),
+  'collection:entries': z.object({
+    text: z.string().max(200).optional(),
+    location: z.string().max(200).optional(),
+    setCode: z.string().max(10).optional(),
+    cardName: z.string().max(200).optional(),
+    limit: z.number().int().min(1).max(1000).optional(),
+    offset: z.number().int().min(0).optional(),
+  }),
+  'collection:add': z.object({
+    name: z.string().min(1).max(200),
+    setCode: z.string().max(10).optional(),
+    collectorNumber: z.string().max(20).optional(),
+    quantity: z.number().int().min(1).max(10_000),
+    condition: z.string().max(40).nullable().optional(),
+    location: z.string().max(200).nullable().optional(),
+    notes: z.string().max(2000).nullable().optional(),
+  }),
+  'collection:update': z.object({
+    id: id,
+    quantity: z.number().int().min(0).max(10_000).optional(),
+    condition: z.string().max(40).nullable().optional(),
+    location: z.string().max(200).nullable().optional(),
+    notes: z.string().max(2000).nullable().optional(),
+  }),
+  'collection:remove': z.object({ id: id }),
+  'collection:importText': z.object({
+    text: z.string().min(1).max(2_000_000),
+    fileName: z.string().max(260).optional(),
+    location: z.string().max(200).optional(),
+    condition: z.string().max(40).optional(),
+  }),
+  'collection:deckAvailability': z.object({ versionId: id }),
+  'collection:draftAvailability': z.object({
+    deckId: id.nullable(),
+    cards: z.array(z.object({ name: z.string().min(1).max(200), quantity: z.number().int().min(1).max(10_000) })).max(1000),
+  }),
   'settings:update': AppSettingsSchema.partial(),
 } as const;
 
@@ -158,12 +226,30 @@ export interface ExportResult {
   path: string | null;
 }
 
+export interface CatalogBuildStatus {
+  state: 'missing' | 'building' | 'ready' | 'error';
+  done: number;
+  total: number;
+  message: string | null;
+  catalog: CatalogStatus;
+}
+
+export interface CollectionImportResult extends ImportOutcome {
+  cancelled: boolean;
+  format: 'csv' | 'text' | null;
+  parseErrors: Array<{ line: number; message: string }>;
+}
+
+export type CardSearchInput = InputOf<'cards:search'>;
+
 export type AppEvent =
   | { type: 'engine.status'; status: EngineStatus }
   | { type: 'experiment.progress'; progress: ExperimentProgress }
   | { type: 'experiment.finished'; experimentId: string; status: ExperimentRow['status']; error: string | null }
   | { type: 'decks.changed' }
-  | { type: 'navigate'; route: 'settings' | 'home' };
+  | { type: 'navigate'; route: 'settings' | 'home' }
+  | { type: 'catalog.status'; status: CatalogBuildStatus }
+  | { type: 'collection.changed' };
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
 export interface ManaLabApi {
@@ -193,6 +279,28 @@ export interface ManaLabApi {
     results(input: InputOf<'experiments:results'>): Promise<ResultRow[]>;
     exportResults(input: InputOf<'experiments:export'>): Promise<ExportResult>;
   };
+  catalog: { status(): Promise<CatalogBuildStatus>; rebuild(): Promise<CatalogBuildStatus> };
+  cards: {
+    search(input: CardSearchInput): Promise<{ total: number; rows: CatalogCardRow[] }>;
+    get(input: InputOf<'cards:get'>): Promise<CardDetail | null>;
+    lookup(input: InputOf<'cards:lookup'>): Promise<Record<string, CardSummary>>;
+    setRole(input: InputOf<'cards:setRole'>): Promise<CardDetail | null>;
+    sets(): Promise<Array<{ code: string; name: string; releaseDate: string | null; type: string | null }>>;
+  };
+  collection: {
+    entries(input: InputOf<'collection:entries'>): Promise<{ total: number; rows: CollectionEntryRow[] }>;
+    summary(): Promise<CollectionSummary>;
+    add(input: InputOf<'collection:add'>): Promise<{ id: string }>;
+    update(input: InputOf<'collection:update'>): Promise<void>;
+    remove(input: InputOf<'collection:remove'>): Promise<void>;
+    importFile(): Promise<CollectionImportResult>;
+    importText(input: InputOf<'collection:importText'>): Promise<CollectionImportResult>;
+    exportCsv(): Promise<ExportResult>;
+    conflicts(): Promise<AllocationConflict[]>;
+    deckAvailability(input: InputOf<'collection:deckAvailability'>): Promise<DeckAvailabilityLine[]>;
+    draftAvailability(input: InputOf<'collection:draftAvailability'>): Promise<DeckAvailabilityLine[]>;
+  };
+  images: { clear(): Promise<{ files: number; bytes: number }> };
   settings: { get(): Promise<AppSettings>; update(input: InputOf<'settings:update'>): Promise<AppSettings> };
   onEvent(listener: (event: AppEvent) => void): () => void;
 }

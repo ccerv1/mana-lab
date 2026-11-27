@@ -1,10 +1,12 @@
 import os from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, session, shell } from 'electron';
+import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
 import { openStore, type Store } from '@mana-lab/database';
 import { Channels, type AppEvent } from '../shared/api.js';
 import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings.js';
+import { CatalogService } from './catalog-service.js';
 import { DeckService } from './deck-service.js';
+import { ImageCache } from './image-cache.js';
 import { EnginePool } from './engine-pool.js';
 import { ExperimentScheduler } from './experiment-scheduler.js';
 import { registerIpc } from './ipc.js';
@@ -17,6 +19,9 @@ if (process.env.MANA_LAB_USER_DATA) {
   app.setPath('userData', path.resolve(process.env.MANA_LAB_USER_DATA));
 }
 app.setName('Mana Lab');
+
+// Card images are served from the local cache through a dedicated scheme (see ImageCache).
+protocol.registerSchemesAsPrivileged([{ scheme: 'manalab-img', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 let mainWindow: BrowserWindow | null = null;
 let store: Store | null = null;
@@ -95,6 +100,24 @@ async function start(): Promise<void> {
   scheduler.on('finished', (f) => broadcast({ type: 'experiment.finished', ...f }));
   const p = pool;
   const decks = new DeckService(store, () => p.utilityClient(), () => broadcast({ type: 'decks.changed' }));
+  const catalog = new CatalogService(store, () => p.startCatalogEngine(), paths.engine.forgePin.commit);
+  catalog.on('status', (status) => broadcast({ type: 'catalog.status', status }));
+  const images = new ImageCache({
+    dir: path.join(paths.dataDir, 'cache', 'card-images'),
+    fetch: (url, init) => net.fetch(url, init),
+    enabled: () => settings.downloadImages && !process.env.MANA_LAB_NO_IMAGE_DOWNLOADS,
+    maxBytes: () => settings.imageCacheMb * 1024 * 1024,
+  });
+  protocol.handle('manalab-img', async (request) => {
+    // manalab-img://card/<name>?set=<Forge set code>&cn=<collector number>
+    const url = new URL(request.url);
+    const name = decodeURIComponent(url.pathname.replace(/^\//, ''));
+    const set = url.searchParams.get('set')?.toUpperCase() || null;
+    const scryfallSet = set ? (s.db.get<{ c: string | null }>('SELECT scryfall_code AS c FROM card_sets WHERE code = $set', { set })?.c ?? set.toLowerCase()) : null;
+    const file = name ? await images.get({ name, scryfallSet, collectorNumber: url.searchParams.get('cn') || null }) : null;
+    if (!file) return new Response('image unavailable', { status: 404 });
+    return new Response(images.read(file), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=604800' } });
+  });
 
   registerIpc({
     store,
@@ -102,6 +125,9 @@ async function start(): Promise<void> {
     pool,
     decks,
     scheduler,
+    catalog,
+    images,
+    collectionChanged: () => broadcast({ type: 'collection.changed' }),
     settings: () => settings,
     saveSettings: (next) => {
       settings = next;
@@ -114,8 +140,13 @@ async function start(): Promise<void> {
     broadcast({ type: 'navigate', route: 'settings' });
   });
   createWindow();
-  // Warm the utility engine in the background; the UI shows its status.
-  void pool.utilityClient().catch(() => undefined);
+  // Warm the utility engine, then build the card catalog if this engine has not exported it yet.
+  void pool
+    .utilityClient()
+    .catch(() => undefined)
+    .then(() => catalog.ensure())
+    .then(() => decks.enrichMetadata())
+    .catch(() => undefined);
 }
 
 if (!app.requestSingleInstanceLock()) {

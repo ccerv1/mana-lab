@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { api } from '../lib/api';
 import { useEngine } from '../lib/queries';
+import { CatalogNotice } from './CardSearch';
 import { useRouter, type Route } from '../lib/router';
 import { cx, Spinner } from './ui';
 
 const NAV: Array<{ label: string; route: Route; match: Route['name'][]; disabled?: string }> = [
   { label: 'Home', route: { name: 'home' }, match: ['home'] },
-  { label: 'Collection', route: { name: 'collection' }, match: ['collection'], disabled: 'Phase 2' },
-  { label: 'Decks', route: { name: 'decks' }, match: ['decks', 'deck'] },
+  { label: 'Collection', route: { name: 'collection' }, match: ['collection'] },
+  { label: 'Decks', route: { name: 'decks' }, match: ['decks', 'deck', 'deck-edit', 'deck-compare'] },
   { label: 'Play', route: { name: 'play' }, match: ['play'], disabled: 'Phase 3' },
   { label: 'Laboratory', route: { name: 'lab' }, match: ['lab', 'new-experiment', 'experiment'] },
   { label: 'Settings', route: { name: 'settings' }, match: ['settings'] },
@@ -83,7 +84,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <EngineIndicator />
       </nav>
       <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-6 py-6">{children}</div>
+        <div className={cx('mx-auto px-6 py-6', route.name === 'deck-edit' ? 'max-w-[1720px]' : 'max-w-6xl')}>
+          <CatalogNotice />
+          {children}
+        </div>
       </main>
     </div>
   );
