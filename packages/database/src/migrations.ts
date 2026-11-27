@@ -318,4 +318,32 @@ ALTER TABLE games ADD COLUMN snapshot_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE game_players ADD COLUMN loss_reason TEXT;
 `,
   },
+  {
+    version: 5,
+    description: 'Phase 5: deck optimization runs; optimizer candidate decks and stage experiments',
+    sql: `
+-- 'optimizer' decks hold the candidate versions of one optimization run. They are hidden from the
+-- deck list and from collection allocation, but their versions are ordinary immutable versions.
+ALTER TABLE decks ADD COLUMN kind TEXT NOT NULL DEFAULT 'user' CHECK (kind IN ('user', 'optimizer'));
+-- Experiments run by an optimization (baseline, stages, validation) belong to it.
+ALTER TABLE experiments ADD COLUMN optimization_id TEXT;
+CREATE INDEX experiments_by_optimization ON experiments(optimization_id);
+
+CREATE TABLE optimizations (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  deck_id TEXT NOT NULL REFERENCES decks(id),
+  baseline_version_id TEXT NOT NULL REFERENCES deck_versions(id),
+  candidate_deck_id TEXT REFERENCES decks(id),
+  config_json TEXT NOT NULL,
+  -- Search bookkeeping (rounds, candidates, stage experiment ids). Results live in the experiments.
+  state_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'cancelled', 'failed', 'interrupted')),
+  error TEXT,
+  created_at TEXT NOT NULL,
+  started_at TEXT,
+  completed_at TEXT
+);
+`,
+  },
 ];

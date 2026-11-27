@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { ExperimentProgress } from '../../../shared/api';
+import type { OptimizationProgress } from '../../../shared/optimizer';
 import { api } from './api';
 import { keys, queryClient } from './queries';
 import { usePlay } from './play';
@@ -13,7 +14,11 @@ interface ProgressState {
 /** Live progress pushed by the main process while experiments run. */
 export const useProgress = create<ProgressState>(() => ({ byId: {} }));
 
+/** Live progress of running optimizations. */
+export const useOptimizerProgress = create<{ byId: Record<string, OptimizationProgress> }>(() => ({ byId: {} }));
+
 let lastListRefresh = 0;
+const lastOptimizationRefresh: Record<string, number> = {};
 
 /** Subscribes once to main-process events and keeps cached queries fresh. */
 export function useAppEvents(): void {
@@ -41,6 +46,27 @@ export function useAppEvents(): void {
             void queryClient.invalidateQueries({ queryKey: keys.experiments });
             void queryClient.invalidateQueries({ queryKey: keys.experiment(event.experimentId) });
             void queryClient.invalidateQueries({ queryKey: ['results', event.experimentId] });
+            break;
+          case 'optimization.progress': {
+            const id = event.progress.optimizationId;
+            const prev = useOptimizerProgress.getState().byId[id];
+            useOptimizerProgress.setState((s) => ({ byId: { ...s.byId, [id]: event.progress } }));
+            // Refresh the page when the phase changes, otherwise at most every 3 s.
+            const now = Date.now();
+            if (prev?.phase !== event.progress.phase || now - (lastOptimizationRefresh[id] ?? 0) > 3_000) {
+              lastOptimizationRefresh[id] = now;
+              void queryClient.invalidateQueries({ queryKey: keys.optimization(id) });
+              void queryClient.invalidateQueries({ queryKey: keys.optimizations });
+            }
+            break;
+          }
+          case 'optimization.finished':
+            useOptimizerProgress.setState((s) => {
+              const cur = s.byId[event.optimizationId];
+              return cur ? { byId: { ...s.byId, [event.optimizationId]: { ...cur, status: event.status, message: event.error } } } : s;
+            });
+            void queryClient.invalidateQueries({ queryKey: keys.optimization(event.optimizationId) });
+            void queryClient.invalidateQueries({ queryKey: keys.optimizations });
             break;
           case 'catalog.status':
             queryClient.setQueryData(keys.catalog, event.status);

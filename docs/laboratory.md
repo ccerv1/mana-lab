@@ -61,6 +61,26 @@ stops the workers; recorded games are kept and **Resume** plays only the missing
 game index always gets the same seed and starting seat). Closing the app interrupts a run the same
 way; it shows as *Interrupted* and can be resumed.
 
+## Experiment templates
+
+**Laboratory → Experiment templates** holds the bundled questions (spec 16.1):
+
+| Template | Question |
+|---|---|
+| Blue Tempo: 22 vs. 23 Islands | Does the additional land improve performance? |
+| Blue Tempo: Psychic Venom count | Are four copies better than two? |
+| Blue Tempo: Power Sink count | How valuable is mana denial? |
+| Dark Dreams: Howling Mine | Does symmetrical card draw help or hurt? |
+| Dark Dreams: Dark Ritual | Does acceleration outweigh late-game dead draws? |
+| Dark Dreams: Hymn to Tourach | How valuable is early hand disruption? |
+| Four-deck round robin | Which deck is strongest across matchups? |
+| Collection optimization | What improvements are possible without acquiring cards? (opens Optimize) |
+
+A variant template shows the exact change (e.g. "+1 Island, −1 Phantasmal Terrain") before it runs.
+The copies that keep the deck at its size go to (or come from) a card you pick; the suggested one is
+only a default. The variant is saved as its own deck ("Blue Tempo — 23 Islands", a new version if
+it already exists), Forge validates it, and both versions then play every opponent you choose.
+
 ## Reading the results
 
 * **Win rate** = wins ÷ decisive games, with a **95% Wilson confidence interval**. With 100 games

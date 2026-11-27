@@ -6,7 +6,9 @@ import type { DeckRef, ExperimentDetail, ExperimentProgress, MatchupReport } fro
 function deckRef(store: Store, versionId: string): DeckRef {
   const v = store.decks.getVersion(versionId);
   const d = v ? store.decks.getDeck(v.deckId) : undefined;
-  return { deckId: d?.id ?? '', versionId, name: d?.name ?? '(deleted deck)', versionNumber: v?.versionNumber ?? 0 };
+  // An optimizer candidate is named by its changes ("Candidate: −1 Power Sink, +1 Spell Blast").
+  const name = d?.kind === 'optimizer' && v?.notes ? v.notes.replace(/^Optimizer candidate: /, 'Candidate: ') : (d?.name ?? '(deleted deck)');
+  return { deckId: d?.id ?? '', versionId, name, versionNumber: v?.versionNumber ?? 0 };
 }
 
 /** Everything the results screen shows, computed from persisted engine results only. */

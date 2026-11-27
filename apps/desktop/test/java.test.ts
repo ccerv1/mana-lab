@@ -30,4 +30,13 @@ describe('resolveJava', () => {
     expect(resolveJava('java', deps({}))).toBe('java');
     expect(resolveJava('java', deps({ platform: 'linux', files: ['/opt/homebrew/opt/openjdk/bin/java'] }))).toBe('java');
   });
+
+  it('prefers the bundled runtime over everything but an explicit setting', () => {
+    const bundled = '/Applications/Mana Lab.app/Contents/Resources/engine/jre/bin/java';
+    const d = deps({ env: { JAVA_HOME: '/jdk' }, files: ['/jdk/bin/java', bundled] });
+    expect(resolveJava('java', d, bundled)).toBe(bundled);
+    expect(resolveJava('/custom/java', d, bundled)).toBe('/custom/java');
+    // A missing bundled runtime (development, or a build staged with --no-jre) falls through.
+    expect(resolveJava('java', deps({ env: { JAVA_HOME: '/jdk' }, files: ['/jdk/bin/java'] }), bundled)).toBe('/jdk/bin/java');
+  });
 });

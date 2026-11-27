@@ -5,17 +5,18 @@ TypeScript code displays, schedules, stores and analyses, but never decides lega
 
 ```
 ┌─────────────────────── Electron renderer (React) ───────────────────────────┐
-│ home · collection · decks · deck editor · play (battlefield) · lab · settings│
+│ home · collection · decks · editor · play · replay · lab · optimize · settings│
 └───────────────▲──────────── typed IPC (preload / contextBridge) ────────────┘
                 │
 ┌───────────────┴─────────────── Electron main process ───────────────────────┐
 │ EnginePool · ExperimentScheduler · GameService · DeckService · CatalogService│
-│ ImageCache                                                                   │
+│ OptimizerService · ImageCache                                                │
 │ reports/exports · IPC                                                        │
 │   @mana-lab/database        SQLite via node:sqlite, migrations, repositories │
 │   @mana-lab/card-data       roles, collection import/export, image URLs      │
 │                                                                              │
 │   @mana-lab/engine-client   EngineClient (JSON-RPC over stdio, Zod-validated)│
+│   @mana-lab/optimizer       substitutions, objectives, halving budgets       │
 │   @mana-lab/analytics       Wilson CIs, hypergeometric, matchup, card & deck │
 │   @mana-lab/domain          shared schemas: protocol, game, decisions, decks │
 └───────────────▲──────────────────────────────────────────────────────────────┘
@@ -75,7 +76,7 @@ asking thread waits on. Cancellation releases both kinds of wait.
 | `packages/card-data` | role classification, collection CSV/text formats, Scryfall image URLs, unit tests |
 | `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats, played games with event logs and snapshots, recorded simulation logs), unit tests |
 | `apps/desktop` | Electron app: main-process services, typed preload API, React renderer; real-engine scheduler tests and a Playwright e2e |
-| `packages/optimizer`, `ui` | not started (Phase 5) |
+| `packages/optimizer` | candidate generation under constraints, objectives, successive-halving budgets and seeds; unit tests (ADR 0008) |
 
 ## Desktop app
 
@@ -92,6 +93,10 @@ asking thread waits on. Cancellation releases both kinds of wait.
   bridge's perspective-filtered states, decisions and events to the renderer, forwards answers,
   and records each game (`games`, `game_players`, `game_events`: deck versions, Forge commit,
   outcome, full event log). Unfinished games are marked interrupted or failed, never lost.
+  `OptimizerService` runs deck optimizations (ADR 0008): it proposes substitutions with
+  `@mana-lab/optimizer`, stores each candidate as an immutable version validated by Forge, and runs
+  the baseline, halving stages and validation as hidden experiments on the scheduler, resuming from
+  its saved state after cancel or quit.
 * **Preload** exposes one object, `window.manaLab`, with a fixed set of invoke channels and one
   event channel. No filesystem, shell or process access reaches the renderer.
 * **IPC** inputs are validated with Zod in main (`src/shared/api.ts`); only the app's own frame may

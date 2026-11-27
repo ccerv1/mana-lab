@@ -24,6 +24,8 @@ export const keys = {
   conflicts: ['conflicts'] as const,
   availability: (versionId: string) => ['availability', versionId] as const,
   sets: ['sets'] as const,
+  optimizations: ['optimizations'] as const,
+  optimization: (id: string) => ['optimization', id] as const,
 };
 
 export const useAppInfo = () => useQuery({ queryKey: keys.info, queryFn: () => api.app.info(), staleTime: Infinity });

@@ -10,6 +10,7 @@ import { ImageCache } from './image-cache.js';
 import { EnginePool } from './engine-pool.js';
 import { ExperimentScheduler } from './experiment-scheduler.js';
 import { GameService } from './game-service.js';
+import { OptimizerService } from './optimizer-service.js';
 import { registerIpc } from './ipc.js';
 import { resolveJava } from './java.js';
 import { installMenu } from './menu.js';
@@ -29,6 +30,7 @@ let store: Store | null = null;
 let pool: EnginePool | null = null;
 let scheduler: ExperimentScheduler | null = null;
 let games: GameService | null = null;
+let optimizer: OptimizerService | null = null;
 let shuttingDown = false;
 
 function broadcast(event: AppEvent): void {
@@ -80,6 +82,7 @@ async function start(): Promise<void> {
   const interrupted = store.experiments.markInterrupted();
   if (interrupted.length > 0) console.log(`[mana-lab] ${interrupted.length} experiment(s) were interrupted and can be resumed`);
   store.games.interruptStale();
+  store.optimizations.markInterrupted();
 
   const s = store;
   const loadSettings = (): AppSettings => {
@@ -90,7 +93,7 @@ async function start(): Promise<void> {
 
   pool = new EnginePool({
     paths: paths.engine,
-    javaPath: () => resolveJava(settings.javaPath),
+    javaPath: () => resolveJava(settings.javaPath, undefined, paths.bundledJava),
     forgeHomeRoot: paths.forgeHomeRoot,
     logDir: paths.logDir,
     onStatus: (status) => broadcast({ type: 'engine.status', status }),
@@ -105,6 +108,14 @@ async function start(): Promise<void> {
   const decks = new DeckService(store, () => p.utilityClient(), () => broadcast({ type: 'decks.changed' }));
   games = new GameService({ store, startEngine: () => p.startGameEngine(), stopEngine: (c) => p.stopGameEngine(c) });
   games.on('event', (event) => broadcast(event));
+  optimizer = new OptimizerService({
+    store,
+    scheduler,
+    validate: (id) => decks.validate(id),
+    settings: () => ({ batchSize: settings.batchSize, deckRules: settings.deckRules }),
+  });
+  optimizer.on('progress', (progress) => broadcast({ type: 'optimization.progress', progress }));
+  optimizer.on('finished', (f) => broadcast({ type: 'optimization.finished', ...f }));
   const catalog = new CatalogService(store, () => p.startCatalogEngine(), paths.engine.forgePin.commit);
   catalog.on('status', (status) => broadcast({ type: 'catalog.status', status }));
   const images = new ImageCache({
@@ -133,6 +144,7 @@ async function start(): Promise<void> {
     catalog,
     images,
     games,
+    optimizer,
     collectionChanged: () => broadcast({ type: 'collection.changed' }),
     settings: () => settings,
     saveSettings: (next) => {
@@ -186,6 +198,7 @@ app.on('before-quit', (e) => {
   e.preventDefault();
   void (async () => {
     try {
+      await optimizer?.shutdown();
       await scheduler?.shutdown();
       await games?.shutdown();
       await pool?.shutdown();

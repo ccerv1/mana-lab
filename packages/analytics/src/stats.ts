@@ -104,3 +104,53 @@ export function histogram(xs: readonly number[]): Map<number, number> {
   for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
   return new Map([...m.entries()].sort((a, b) => a[0] - b[0]));
 }
+
+/**
+ * Confidence interval for the difference of two independent proportions p1 - p2 (Newcombe's
+ * hybrid score interval, method 10, built from the two Wilson intervals). NaNs when either n = 0.
+ */
+export function differenceInterval(successes1: number, n1: number, successes2: number, n2: number, z = 1.959964): Interval {
+  const a = wilsonInterval(successes1, n1, z);
+  const b = wilsonInterval(successes2, n2, z);
+  if (Number.isNaN(a.point) || Number.isNaN(b.point)) return { point: Number.NaN, low: Number.NaN, high: Number.NaN };
+  const d = a.point - b.point;
+  return {
+    point: d,
+    low: d - Math.sqrt((a.point - a.low) ** 2 + (b.high - b.point) ** 2),
+    high: d + Math.sqrt((a.high - a.point) ** 2 + (b.point - b.low) ** 2),
+  };
+}
+
+/**
+ * Weighted difference of several independent pairs of proportions, sum w_i (p1_i - p2_i) / sum w_i.
+ * With one pair this is exactly differenceInterval (Newcombe). With several, the interval combines
+ * Agresti-Caffo adjusted proportions ((x + 1) / (n + 2)), which stays honest when a rate is 0% or
+ * 100% in a small sample, where the plain Wald interval collapses to zero width.
+ */
+export function weightedDifferenceInterval(
+  parts: ReadonlyArray<{ weight: number; a: { wins: number; n: number }; b: { wins: number; n: number } }>,
+  z = 1.959964,
+): Interval {
+  const usable = parts.filter((p) => p.weight > 0 && p.a.n > 0 && p.b.n > 0);
+  const total = usable.reduce((s, p) => s + p.weight, 0);
+  if (usable.length === 0 || total <= 0 || usable.length !== parts.filter((p) => p.weight > 0).length) {
+    return { point: Number.NaN, low: Number.NaN, high: Number.NaN };
+  }
+  if (usable.length === 1) {
+    const p = usable[0]!;
+    return differenceInterval(p.a.wins, p.a.n, p.b.wins, p.b.n, z);
+  }
+  let point = 0;
+  let centre = 0;
+  let variance = 0;
+  for (const p of usable) {
+    const w = p.weight / total;
+    point += w * (p.a.wins / p.a.n - p.b.wins / p.b.n);
+    const ta = (p.a.wins + 1) / (p.a.n + 2);
+    const tb = (p.b.wins + 1) / (p.b.n + 2);
+    centre += w * (ta - tb);
+    variance += w * w * ((ta * (1 - ta)) / (p.a.n + 2) + (tb * (1 - tb)) / (p.b.n + 2));
+  }
+  const half = z * Math.sqrt(variance);
+  return { point, low: Math.max(-1, centre - half), high: Math.min(1, centre + half) };
+}

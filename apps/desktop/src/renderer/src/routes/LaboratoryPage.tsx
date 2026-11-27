@@ -1,4 +1,5 @@
 import { ExperimentStatusBadge } from '../components/status';
+import { TemplatesCard } from '../components/TemplateDialog';
 import { Badge, Button, EmptyState, PageHeader, ProgressBar } from '../components/ui';
 import { useProgress } from '../lib/events';
 import { num, pct, when } from '../lib/format';
@@ -14,13 +15,14 @@ export function LaboratoryPage() {
     <>
       <PageHeader
         title="Laboratory"
-        subtitle="Head-to-head experiments: thousands of Forge AI-versus-AI games between exact deck versions."
+        subtitle="Thousands of Forge AI-versus-AI games between exact deck versions: head to head, round robins and variant comparisons."
         actions={
           <Button variant="primary" disabled={(decks.data?.length ?? 0) === 0} onClick={() => navigate({ name: 'new-experiment' })}>
             New experiment
           </Button>
         }
       />
+      {(decks.data?.length ?? 0) > 0 && <TemplatesCard />}
       {experiments.data && experiments.data.length === 0 ? (
         <EmptyState
           title="No experiments yet"

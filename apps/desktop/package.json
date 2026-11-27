@@ -11,8 +11,8 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "package": "electron-vite build && electron-builder --config electron-builder.yml",
-    "package:dir": "electron-vite build && electron-builder --config electron-builder.yml --dir",
+    "package": "electron-vite build && electron-builder --config electron-builder.yml -c.mac.identity=null",
+    "package:dir": "electron-vite build && electron-builder --config electron-builder.yml --dir -c.mac.identity=null",
     "test:e2e": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {
@@ -21,6 +21,7 @@
     "@mana-lab/database": "workspace:*",
     "@mana-lab/domain": "workspace:*",
     "@mana-lab/engine-client": "workspace:*",
+    "@mana-lab/optimizer": "workspace:*",
     "@playwright/test": "1.65.1",
     "@radix-ui/react-dialog": "1.3.1",
     "@tailwindcss/vite": "4.3.5",

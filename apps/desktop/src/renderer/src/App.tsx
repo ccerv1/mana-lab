@@ -10,6 +10,9 @@ import { ExperimentPage } from './routes/ExperimentPage';
 import { HomePage } from './routes/HomePage';
 import { LaboratoryPage } from './routes/LaboratoryPage';
 import { NewExperimentPage } from './routes/NewExperimentPage';
+import { NewOptimizationPage } from './routes/NewOptimizationPage';
+import { OptimizationPage } from './routes/OptimizationPage';
+import { OptimizePage } from './routes/OptimizePage';
 import { PlayPage } from './routes/PlayPage';
 import { ReplayPage } from './routes/ReplayPage';
 import { SettingsPage } from './routes/SettingsPage';
@@ -33,6 +36,12 @@ function Screen() {
       return <NewExperimentPage deckAId={route.deckAId} deckVersionAId={route.deckVersionAId} />;
     case 'experiment':
       return <ExperimentPage key={route.experimentId} experimentId={route.experimentId} />;
+    case 'optimize':
+      return <OptimizePage />;
+    case 'new-optimization':
+      return <NewOptimizationPage deckId={route.deckId} versionId={route.versionId} />;
+    case 'optimization':
+      return <OptimizationPage key={route.optimizationId} optimizationId={route.optimizationId} />;
     case 'settings':
       return <SettingsPage />;
     case 'collection':

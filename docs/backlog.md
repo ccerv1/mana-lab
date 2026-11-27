@@ -102,8 +102,21 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 
 ## Phase 5 — optimization
 
-- [ ] `packages/optimizer`: constrained one-card substitutions, successive halving, independent
-      validation, collection constraints, locked cards.
+- [x] `packages/optimizer`: constrained one-card substitutions (spell/land swaps, land count range,
+      colors with mana-source check, role matching, preferred sets, locked and excluded cards),
+      collection constraints (owned / not used by other decks / any card; basics unlimited),
+      observation-ordered and interleaved hypotheses, successive halving with a same-seed control,
+      multi-opponent objectives (weighted / worst case / minimum), budget presets.
+- [x] Every candidate passes house rules and Forge's deck validation before it plays; rejections
+      are shown with Forge's reason.
+- [x] Phases run as hidden experiments (resumable, inspectable); candidates are immutable versions
+      of a hidden deck (ADR 0008).
+- [x] Independent validation on fresh seeds, with held-out opponents; verdict from Newcombe /
+      Agresti–Caffo intervals; data-only rationale.
+- [x] Save a recommendation as a new deck version (note records changes and validation).
+- [x] Bundled experiment templates (spec 16.1), each variant validated by Forge.
+- [ ] Multi-card moves per round and sideboard-aware searches.
+- [ ] Throughput-based time estimates from this machine's measured games per minute.
 
 ## Phase 6 — distribution
 

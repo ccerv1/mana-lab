@@ -71,7 +71,14 @@ export function SettingsPage() {
         </Card>
         <Card title="Engine">
           <div className="space-y-4">
-            <Field label="Java executable" hint="Java 17 or newer. A bundled runtime is planned for installers.">
+            <Field
+              label="Java executable"
+              hint={
+                info.data?.java.bundled
+                  ? 'Using the Java runtime bundled with Mana Lab. Enter a path only to use a different Java 17+.'
+                  : '“java” uses the bundled runtime when the app has one, otherwise JAVA_HOME or the Java on your PATH (17 or newer).'
+              }
+            >
               <input className={inputClass} value={draft.javaPath} onChange={(e) => set('javaPath', e.target.value)} spellCheck={false} />
             </Field>
             <dl className="space-y-1.5 text-xs">
@@ -87,6 +94,14 @@ export function SettingsPage() {
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-3">Bridge / Java</dt>
                   <dd className="font-mono text-ink">{caps.bridgeVersion} · protocol {caps.protocolVersion} · Java {caps.javaVersion}</dd>
+                </div>
+              )}
+              {info.data && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-3">Java runtime</dt>
+                  <dd className="truncate font-mono text-ink" title={info.data.java.path}>
+                    {info.data.java.bundled ? 'bundled' : info.data.java.path}
+                  </dd>
                 </div>
               )}
               <div className="flex justify-between gap-3">

@@ -5,6 +5,7 @@
  * process. Output types are TypeScript-only (type imports are erased from the renderer bundle).
  */
 import { z } from 'zod';
+import { SearchConstraintsSchema } from '@mana-lab/domain';
 import type { CardPerformance, MatchupSummary } from '@mana-lab/analytics';
 import type {
   AllocationConflict,
@@ -28,6 +29,7 @@ import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@man
 import { AppSettingsSchema, type AppSettings } from './settings.js';
 import type { PlayEvent, PlaySnapshot } from './play.js';
 import type { ReplayData } from './replay.js';
+import type { OptimizationDetail, OptimizationListRow, OptimizationProgress, OptimizationStatus } from './optimizer.js';
 import type { PlayedGameRow } from '@mana-lab/database';
 import type { GameEvent } from '@mana-lab/domain';
 
@@ -107,6 +109,12 @@ export const Inputs = {
   }),
   'experiments:start': z.object({ experimentId: id }),
   'experiments:rerun': z.object({ experimentId: id }),
+  'experiments:fromTemplate': z.object({
+    templateId: z.string().min(1).max(100),
+    fillCard: z.string().min(1).max(200).optional(),
+    opponentVersionIds: z.array(id).max(20),
+    games: z.number().int().min(1).max(100_000),
+  }),
   'experiments:cancel': z.object({ experimentId: id }),
   'experiments:delete': z.object({ experimentId: id }),
   'experiments:results': z.object({
@@ -202,6 +210,18 @@ export const Inputs = {
   'replay:get': z.object({ kind: z.enum(['played', 'simulation']), id }),
   'replay:export': z.object({ fileName: z.string().min(1).max(200), text: z.string().max(5_000_000) }),
   'settings:update': AppSettingsSchema.partial(),
+  // The config itself is checked against OptimizationConfigSchema in the main process.
+  'optimizer:preview': z.object({
+    baselineVersionId: id,
+    constraints: SearchConstraintsSchema,
+    collection: z.enum(['owned', 'unassigned', 'any']),
+    basicLandsUnlimited: z.boolean(),
+  }),
+  'optimizer:create': z.object({ config: z.record(z.string(), z.unknown()), start: z.boolean().optional() }),
+  'optimizer:get': z.object({ optimizationId: id }),
+  'optimizer:start': z.object({ optimizationId: id }),
+  'optimizer:cancel': z.object({ optimizationId: id }),
+  'optimizer:save': z.object({ optimizationId: id }),
 } as const;
 
 export type InputOf<C extends keyof typeof Inputs> = z.input<(typeof Inputs)[C]>;
@@ -221,6 +241,8 @@ export interface AppInfo {
   dataDir: string;
   databasePath: string;
   engine: { bridgeJar: string; forgeAssetsDir: string; missing: string[]; forgeTag: string; forgeCommit: string };
+  /** The Java executable the engine runs on and whether it is the runtime bundled with the app. */
+  java: { path: string; bundled: boolean };
   bundledDecks: string[];
 }
 
@@ -317,7 +339,18 @@ export type AppEvent =
   | { type: 'navigate'; route: 'settings' | 'home' }
   | { type: 'catalog.status'; status: CatalogBuildStatus }
   | { type: 'collection.changed' }
+  | { type: 'optimization.progress'; progress: OptimizationProgress }
+  | { type: 'optimization.finished'; optimizationId: string; status: OptimizationStatus; error: string | null }
   | PlayEvent;
+
+export interface OptimizerPreview {
+  /** Substitutions the constraints allow (before Forge and house-rule checks). */
+  possible: number;
+  /** Cards that may be added. */
+  poolSize: number;
+  skipped: Record<string, number>;
+  first: Array<{ remove: string; add: string }>;
+}
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
 export interface ManaLabApi {
@@ -343,10 +376,20 @@ export interface ManaLabApi {
     create(input: InputOf<'experiments:create'>): Promise<ExperimentRow>;
     start(input: InputOf<'experiments:start'>): Promise<void>;
     rerun(input: InputOf<'experiments:rerun'>): Promise<ExperimentRow>;
+    fromTemplate(input: InputOf<'experiments:fromTemplate'>): Promise<ExperimentRow>;
     cancel(input: InputOf<'experiments:cancel'>): Promise<void>;
     delete(input: InputOf<'experiments:delete'>): Promise<void>;
     results(input: InputOf<'experiments:results'>): Promise<ResultRow[]>;
     exportResults(input: InputOf<'experiments:export'>): Promise<ExportResult>;
+  };
+  optimizer: {
+    list(): Promise<OptimizationListRow[]>;
+    get(input: InputOf<'optimizer:get'>): Promise<OptimizationDetail>;
+    preview(input: InputOf<'optimizer:preview'>): Promise<OptimizerPreview>;
+    create(input: InputOf<'optimizer:create'>): Promise<{ id: string }>;
+    start(input: InputOf<'optimizer:start'>): Promise<void>;
+    cancel(input: InputOf<'optimizer:cancel'>): Promise<void>;
+    save(input: InputOf<'optimizer:save'>): Promise<{ versionId: string; versionNumber: number }>;
   };
   catalog: { status(): Promise<CatalogBuildStatus>; rebuild(): Promise<CatalogBuildStatus> };
   cards: {

@@ -4,8 +4,16 @@
  * Music, skins, adventure/quest/conquest content and foreign card-name translations are left out
  * (about 67 MB of files instead of 480 MB on disk).
  *
- *   pnpm engine:stage [--verify]   --verify starts the bridge on the staged copy, validates the bundled decks and plays two games
+ * It also links a private Java runtime (jlink) into build/engine/jre with only the JDK modules the
+ * bridge uses, so the packaged app needs no Java installation. The runtime is built for the OS and
+ * CPU of the JDK that runs jlink, so each platform's installer is built on that platform.
+ *
+ *   pnpm engine:stage [--verify] [--no-jre]
+ *     --verify  starts the bridge on the staged copy (with the staged runtime), validates the bundled
+ *               decks and plays two games
+ *     --no-jre  skip the runtime (the app then needs Java 17+ installed)
  */
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -37,6 +45,49 @@ cpSync(jar, path.join(out, 'mana-lab-bridge.jar'));
 cpSync(path.join(repoRoot, 'engine', 'forge.pin.json'), path.join(out, 'forge.pin.json'));
 cpSync(path.join(repoRoot, 'engine', 'forge', 'LICENSE'), path.join(out, 'FORGE-LICENSE.txt'));
 
+/**
+ * JDK modules the bridge and Forge use (jdeps --print-module-deps on the bridge jar), plus charsets
+ * and zipfs for file handling. Re-run jdeps after a Forge upgrade.
+ */
+export const JRE_MODULES = [
+  'java.base',
+  'java.compiler',
+  'java.desktop',
+  'java.management',
+  'java.naming',
+  'java.net.http',
+  'java.scripting',
+  'java.security.jgss',
+  'java.sql',
+  'jdk.httpserver',
+  'jdk.sctp',
+  'jdk.unsupported',
+  'jdk.charsets',
+  'jdk.zipfs',
+];
+
+function jlinkPath(): string {
+  const exe = process.platform === 'win32' ? 'jlink.exe' : 'jlink';
+  const home = process.env.JAVA_HOME;
+  if (home && existsSync(path.join(home, 'bin', exe))) return path.join(home, 'bin', exe);
+  return exe;
+}
+
+const jreDir = path.join(out, 'jre');
+const javaExe = path.join(jreDir, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+if (!process.argv.includes('--no-jre')) {
+  const jlink = jlinkPath();
+  // Argument array, no shell (AGENTS.md 6).
+  execFileSync(
+    jlink,
+    ['--add-modules', JRE_MODULES.join(','), '--output', jreDir, '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-6'],
+    { stdio: 'inherit' },
+  );
+  // java -version prints to stderr.
+  const version = spawnSync(javaExe, ['-version'], { encoding: 'utf8' }).stderr ?? '';
+  console.log(`Linked Java runtime ${(version.match(/version "([^"]+)"/) ?? [])[1] ?? ''} into ${path.relative(repoRoot, jreDir)}`);
+}
+
 function size(p: string): number {
   const s = statSync(p);
   return s.isDirectory() ? readdirSync(p).reduce((n, c) => n + size(path.join(p, c)), 0) : s.size;
@@ -47,6 +98,7 @@ if (process.argv.includes('--verify')) {
   const { EngineClient } = await import('@mana-lab/engine-client');
   const { readFileSync } = await import('node:fs');
   const client = await EngineClient.start({
+    ...(existsSync(javaExe) ? { javaPath: javaExe } : {}),
     bridgeJar: path.join(out, 'mana-lab-bridge.jar'),
     forgeAssetsDir: path.join(out, 'forge-gui') + path.sep,
     forgeHome: mkdtempSync(path.join(tmpdir(), 'manalab-stage-')),
@@ -66,5 +118,7 @@ if (process.argv.includes('--verify')) {
   });
   await client.shutdown();
   if (results.length !== 2 || results.some((r) => r.outcome === 'error')) throw new Error(`staged engine failed: ${JSON.stringify(results)}`);
-  console.log(`Verified: Forge ${client.capabilities?.forgeVersion} validated 4 decks and played ${results.length} games from the staged copy.`);
+  console.log(
+    `Verified: Forge ${client.capabilities?.forgeVersion} validated 4 decks and played ${results.length} games from the staged copy${existsSync(javaExe) ? ' on the bundled Java runtime' : ''}.`,
+  );
 }

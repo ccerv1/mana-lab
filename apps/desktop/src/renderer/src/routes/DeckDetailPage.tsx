@@ -160,6 +160,9 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
             <Button disabled={!v} onClick={() => navigate({ name: 'deck-edit', deckId, versionId: v!.id })}>
               Open in editor
             </Button>
+            <Button disabled={!v} onClick={() => navigate({ name: 'new-optimization', deckId, ...(v ? { versionId: v.id } : {}) })}>
+              Optimize…
+            </Button>
             <Button variant="primary" disabled={!v} onClick={() => navigate({ name: 'new-experiment', deckAId: deckId, deckVersionAId: v?.id })}>
               Simulate…
             </Button>

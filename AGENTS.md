@@ -57,8 +57,12 @@ after any change under `engine/bridge`, `packages/engine-client` or `apps/deskto
   methods with a channel in `src/shared/channels.ts` and a Zod input schema in `src/shared/api.ts`;
   validate in `src/main/ipc.ts`. File dialogs and writes happen in main.
 * Main-process services (`engine-pool.ts`, `experiment-scheduler.ts`, `game-service.ts`,
-  `deck-service.ts`, `catalog-service.ts`, `reports.ts`) must not import `electron`, so they stay
-  testable under Vitest with the real engine.
+  `deck-service.ts`, `catalog-service.ts`, `optimizer-service.ts`, `optimizer-report.ts`,
+  `templates.ts`, `reports.ts`) must not import `electron`, so they stay testable under Vitest with
+  the real engine.
+* The optimizer only proposes and orders variants. Every candidate passes house rules and Forge's
+  `decks.validate` before it plays, every rate it shows is recomputed from stored games, and a
+  recommendation's verdict comes from the independent validation games only (ADR 0008).
 * The battlefield renders Forge's decisions generically (ADR 0007): a click sends the option id
   Forge offered; never add per-card rules logic in the renderer. A dialog kind without a control
   must show the "unsupported decision" panel, never an automatic answer.

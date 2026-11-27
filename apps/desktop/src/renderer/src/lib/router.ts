@@ -12,6 +12,9 @@ export type Route =
   | { name: 'lab' }
   | { name: 'new-experiment'; deckAId?: string; deckVersionAId?: string }
   | { name: 'experiment'; experimentId: string }
+  | { name: 'optimize' }
+  | { name: 'new-optimization'; deckId?: string; versionId?: string }
+  | { name: 'optimization'; optimizationId: string }
   | { name: 'settings' };
 
 interface RouterState {

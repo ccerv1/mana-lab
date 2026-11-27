@@ -18,6 +18,8 @@ export interface DeckRow {
   tags: string[];
   source: string | null;
   archived: boolean;
+  /** 'optimizer' decks hold an optimization's candidates; they are not listed with the user's decks. */
+  kind: 'user' | 'optimizer';
   createdAt: string;
   updatedAt: string;
 }
@@ -64,6 +66,7 @@ interface DeckDb {
   tags: string;
   source: string | null;
   archived: number;
+  kind: 'user' | 'optimizer';
   created_at: string;
   updated_at: string;
 }
@@ -91,6 +94,7 @@ const toDeck = (r: DeckDb): DeckRow => ({
   tags: JSON.parse(r.tags) as string[],
   source: r.source,
   archived: r.archived === 1,
+  kind: r.kind ?? 'user',
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -141,6 +145,34 @@ export class DeckRepository {
       );
       const version = this.insertVersion(id, list, null, meta.source ? `Imported from ${meta.source}` : null);
       return { deck: this.getDeck(id)!, version };
+    });
+  }
+
+  /**
+   * A hidden deck for one optimization's candidate versions (archived, kind 'optimizer'), so they
+   * stay out of the deck list and collection allocation.
+   */
+  createOptimizerDeck(name: string, description: string): DeckRow {
+    const id = randomUUID();
+    const now = nowIso();
+    this.db.run(
+      `INSERT INTO decks (id, name, description, tags, source, archived, kind, created_at, updated_at)
+       VALUES ($id, $name, $description, '[]', 'optimizer', 1, 'optimizer', $now, $now)`,
+      { id, name, description, now },
+    );
+    return this.getDeck(id)!;
+  }
+
+  /**
+   * Adds a candidate version to an optimizer deck, reusing an existing version with the same
+   * content. The parent is the version the candidate was derived from (usually in another deck).
+   */
+  addCandidateVersion(deckId: string, list: DeckList, parentVersionId: string, notes: string): DeckVersionRow {
+    return this.db.transaction(() => {
+      const hash = contentHash(list);
+      const existing = this.db.get<VersionDb>('SELECT * FROM deck_versions WHERE deck_id = $deckId AND content_hash = $hash', { deckId, hash });
+      if (existing) return toVersion(existing);
+      return this.insertVersion(deckId, list, parentVersionId, notes);
     });
   }
 
@@ -254,7 +286,7 @@ export class DeckRepository {
          FROM decks d
          JOIN deck_versions v ON v.deck_id = d.id
           AND v.version_number = (SELECT MAX(version_number) FROM deck_versions y WHERE y.deck_id = d.id)
-        WHERE ($all = 1 OR d.archived = 0)
+        WHERE ($all = 1 OR d.archived = 0) AND d.kind = 'user'
         ORDER BY d.updated_at DESC`,
       { all: includeArchived },
     );

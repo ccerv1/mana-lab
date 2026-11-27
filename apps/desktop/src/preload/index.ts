@@ -34,6 +34,7 @@ const api: ManaLabApi = {
     create: call(Channels.experimentsCreate),
     start: call(Channels.experimentsStart),
     rerun: call(Channels.experimentsRerun),
+    fromTemplate: call(Channels.experimentsFromTemplate),
     cancel: call(Channels.experimentsCancel),
     delete: call(Channels.experimentsDelete),
     results: call(Channels.experimentsResults),
@@ -59,6 +60,15 @@ const api: ManaLabApi = {
     conflicts: call(Channels.collectionConflicts),
     deckAvailability: call(Channels.collectionDeckAvailability),
     draftAvailability: call(Channels.collectionDraftAvailability),
+  },
+  optimizer: {
+    list: call(Channels.optimizerList),
+    get: call(Channels.optimizerGet),
+    preview: call(Channels.optimizerPreview),
+    create: call(Channels.optimizerCreate),
+    start: call(Channels.optimizerStart),
+    cancel: call(Channels.optimizerCancel),
+    save: call(Channels.optimizerSave),
   },
   images: { clear: call(Channels.imagesClear) },
   play: {

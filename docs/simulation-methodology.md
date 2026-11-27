@@ -62,3 +62,10 @@ Opening-hand land counts and "seen by turn N" probabilities are exact hypergeome
 (`@mana-lab/analytics`). "Seen by turn N" assumes one draw per turn (none on the play's first turn)
 and ignores mulligans, card draw and library manipulation; anything about *casting* a card on time
 under realistic play needs simulation.
+
+## Comparing variants and optimizing
+
+Deck optimization (`docs/optimization.md`, ADR 0008) compares variants with differences of win
+rates: Newcombe's hybrid score interval per opponent and, across several opponents, a weighted
+Agresti–Caffo interval. Search stages rank by point estimates; only the independent validation run
+(fresh seeds, plus held-out opponents) decides whether a recommendation is an improvement.

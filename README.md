@@ -4,21 +4,32 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: Phase 3 (interactive gameplay) complete.** Play your decks against Forge's AI, hot-seat
-against a friend, or watch the AI play itself, on a battlefield that shows exactly what Forge
-offers. The Electron app also keeps your physical
+**Status: Phase 5 (deck optimization) complete.** Search for better versions of a deck within your
+collection: one-card substitutions under your constraints, screened by successive halving and
+checked again on fresh games before anything is recommended; save the result as a new deck
+version. Replay any played or recorded game and see why it ended the way it did; run round robins,
+variant comparisons and the bundled experiment templates. Play your decks against Forge's AI,
+hot-seat against a friend, or watch the AI play itself, on a battlefield that shows exactly what
+Forge offers. The Electron app also keeps your physical
 collection, builds and edits decks against it with live analysis and house rules, flags cards your
-decks compete for, versions every change, validates decks with Forge, runs head-to-head experiments
+decks compete for, versions every change, validates decks with Forge, runs experiments
 on parallel Forge workers, and reports win rates with confidence intervals, game lengths, excluded
 games and per-card statistics. Phase 0 evidence: [`docs/forge-integration.md`](docs/forge-integration.md).
-Using the app: [`docs/play.md`](docs/play.md) (playing games),
-[`docs/collection.md`](docs/collection.md) (collection and deck builder) and
-[`docs/laboratory.md`](docs/laboratory.md) (experiments). First target platform: macOS.
+Using the app: [`docs/play.md`](docs/play.md) (playing games and replays),
+[`docs/collection.md`](docs/collection.md) (collection and deck builder),
+[`docs/laboratory.md`](docs/laboratory.md) (experiments) and
+[`docs/optimization.md`](docs/optimization.md) (deck optimization). First target platform: macOS.
 
 ## What works today
 
-- **Desktop app** (Electron, React): Home, Collection, Decks (with editor and comparison), Play,
-  Laboratory and Settings screens.
+- **Desktop app** (Electron, React): Home, Collection, Decks (with editor and comparison), Play
+  (with replays), Laboratory, Optimize and Settings screens.
+- **Optimize**: pick a deck, the opponents it should beat (with importance) and held-out
+  opponents; lock cards, exclude cards, bound the land count and colors, and limit new cards to
+  your collection. Mana Lab tries one-copy substitutions (lands included), gives the promising ones
+  more games in successive stages, validates each candidate deck with Forge, and checks the best
+  deck against the baseline on fresh seeds. The recommendation lists the changes, per-opponent win
+  rates with confidence intervals, an honest verdict and the data behind each change.
 - **Play**: human vs Forge AI, hot-seat with hidden hands, or AI vs AI with playback controls. The
   battlefield shows life, zones, permanents, attachments, combat, the stack and a game log built
   from engine events; every legal action Forge offers is highlighted and listed; keyboard

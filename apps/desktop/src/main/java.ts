@@ -18,14 +18,15 @@ const defaultDeps: JavaLookupDeps = {
 };
 
 /**
- * Finds a Java 17+ executable when the user has not configured one.
+ * Finds the Java executable for the engine.
  *
- * Apps opened from the macOS Finder do not inherit the shell's PATH, so `java` alone often fails
- * there even when a JDK is installed. Order: explicit setting, JAVA_HOME, macOS `java_home`,
- * Homebrew's OpenJDK, then plain `java` on PATH.
+ * Order: an explicit setting, the runtime bundled with the app (Phase 6), JAVA_HOME, macOS
+ * `java_home`, Homebrew's OpenJDK, then plain `java` on PATH. Apps opened from the macOS Finder do
+ * not inherit the shell's PATH, so `java` alone often fails there even when a JDK is installed.
  */
-export function resolveJava(configured: string, deps: JavaLookupDeps = defaultDeps): string {
+export function resolveJava(configured: string, deps: JavaLookupDeps = defaultDeps, bundled: string | null = null): string {
   if (configured && configured !== 'java') return configured;
+  if (bundled && deps.exists(bundled)) return bundled;
   const exe = deps.platform === 'win32' ? 'java.exe' : 'java';
   const javaHome = deps.env.JAVA_HOME;
   if (javaHome && deps.exists(path.join(javaHome, 'bin', exe))) return path.join(javaHome, 'bin', exe);

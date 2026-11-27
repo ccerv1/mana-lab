@@ -12,6 +12,7 @@ const NAV: Array<{ label: string; route: Route; match: Route['name'][]; disabled
   { label: 'Decks', route: { name: 'decks' }, match: ['decks', 'deck', 'deck-edit', 'deck-compare'] },
   { label: 'Play', route: { name: 'play' }, match: ['play', 'replay'] },
   { label: 'Laboratory', route: { name: 'lab' }, match: ['lab', 'new-experiment', 'experiment'] },
+  { label: 'Optimize', route: { name: 'optimize' }, match: ['optimize', 'new-optimization', 'optimization'] },
   { label: 'Settings', route: { name: 'settings' }, match: ['settings'] },
 ];
 

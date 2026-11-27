@@ -59,6 +59,11 @@ export interface CardSummary extends CatalogCardRow {
   setCodes: string[];
 }
 
+export interface OptimizerCardRow extends CardSummary {
+  /** Copies the latest versions of the user's other active decks use. */
+  neededElsewhere: number;
+}
+
 export interface PrintingRow {
   id: string;
   setCode: string;
@@ -110,7 +115,7 @@ interface CardDb {
 export const ALLOCATION_CTE = `
 latest AS (
   SELECT v.id AS version_id, v.deck_id FROM deck_versions v JOIN decks d ON d.id = v.deck_id
-   WHERE d.archived = 0 AND v.version_number = (SELECT MAX(x.version_number) FROM deck_versions x WHERE x.deck_id = v.deck_id)
+   WHERE d.archived = 0 AND d.kind = 'user' AND v.version_number = (SELECT MAX(x.version_number) FROM deck_versions x WHERE x.deck_id = v.deck_id)
 ),
 alloc AS (
   SELECT dc.card_id, SUM(dc.quantity) AS required FROM deck_cards dc JOIN latest l ON l.version_id = dc.deck_version_id GROUP BY dc.card_id
@@ -363,6 +368,22 @@ export class CatalogRepository {
     return { rules, curated, overrides, effective: effectiveRoles(rules, curated, overrides) };
   }
 
+  private toSummaryBase(r: CardDb): Omit<CardSummary, 'roles' | 'setCodes'> {
+    return {
+      ...toRow(r),
+      isBasicLand: r.is_basic_land === 1,
+      isCreature: r.is_creature === 1,
+      colorIdentity: r.color_identity ?? '',
+      mana: {
+        produces: r.mana_produces ?? '',
+        tapAbility: r.mana_tap === 1,
+        ritual: r.mana_ritual === 1,
+        conditional: r.mana_conditional === 1,
+      },
+      copyLimit: r.copy_limit,
+    };
+  }
+
   private toSummary(r: CardDb): CardSummary {
     return {
       ...toRow(r),
@@ -394,6 +415,50 @@ export class CatalogRepository {
       if (r) out[name] = this.toSummary(r);
     }
     return out;
+  }
+
+  /**
+   * Card metadata for the optimizer in one pass: named cards (e.g. a deck's) plus, optionally, every
+   * owned card. `neededElsewhere` counts copies used by the latest versions of the user's other
+   * active decks (not `deckId`).
+   */
+  optimizerCards(opts: { deckId: string; names: readonly string[]; owned: boolean; allCatalog?: boolean }): OptimizerCardRow[] {
+    const ids = [...new Set(opts.names.map(cardIdFor))];
+    const rows = this.db.all<CardDb & { needed_elsewhere: number }>(
+      `WITH ${ALLOCATION_CTE},
+       elsewhere AS (
+         SELECT dc.card_id, SUM(dc.quantity) AS n FROM deck_cards dc JOIN latest l ON l.version_id = dc.deck_version_id
+          WHERE l.deck_id <> $deckId GROUP BY dc.card_id
+       )
+       SELECT ${SELECT_CARD}, COALESCE(e.n, 0) AS needed_elsewhere
+         FROM cards c LEFT JOIN owned o ON o.card_id = c.id LEFT JOIN alloc a ON a.card_id = c.id LEFT JOIN elsewhere e ON e.card_id = c.id
+        WHERE c.in_catalog = 1 AND ($all = 1 OR c.id IN (SELECT value FROM json_each($ids)) OR ($owned = 1 AND COALESCE(o.owned, 0) > 0))`,
+      { deckId: opts.deckId, ids: JSON.stringify(ids), owned: opts.owned, all: opts.allCatalog ?? false },
+    );
+    const roleRows = this.db.all<{ card_id: string; role: string; source: string }>('SELECT card_id, role, source FROM card_roles');
+    const overrideRows = this.db.all<{ card_id: string; role: string; present: number }>('SELECT card_id, role, present FROM card_role_overrides');
+    const setRows = this.db.all<{ card_id: string; s: string }>('SELECT DISTINCT card_id, set_code AS s FROM card_printings WHERE in_catalog = 1');
+    const group = <T extends { card_id: string }>(xs: T[]) => {
+      const m = new Map<string, T[]>();
+      for (const x of xs) m.set(x.card_id, [...(m.get(x.card_id) ?? []), x]);
+      return m;
+    };
+    const roles = group(roleRows);
+    const overrides = group(overrideRows);
+    const sets = group(setRows);
+    return rows.map((r) => {
+      const rr = roles.get(r.id) ?? [];
+      return {
+        ...this.toSummaryBase(r),
+        roles: effectiveRoles(
+          rr.filter((x) => x.source === 'rules').map((x) => x.role),
+          rr.filter((x) => x.source === 'curated').map((x) => x.role),
+          (overrides.get(r.id) ?? []).map((o) => ({ role: o.role, present: o.present === 1 })),
+        ),
+        setCodes: (sets.get(r.id) ?? []).map((x) => x.s).sort(),
+        neededElsewhere: r.needed_elsewhere,
+      };
+    });
   }
 
   printings(cardId: string): PrintingRow[] {

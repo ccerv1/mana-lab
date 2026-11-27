@@ -10,12 +10,17 @@ import { collectionCsv, parseCollection } from '@mana-lab/card-data';
 import type { CatalogService } from './catalog-service.js';
 import type { DeckService } from './deck-service.js';
 import { experimentPairs } from './experiment-pairs.js';
+import { resolveJava } from './java.js';
 import type { GameService } from './game-service.js';
 import type { ImageCache } from './image-cache.js';
 import type { EnginePool } from './engine-pool.js';
 import type { ExperimentScheduler } from './experiment-scheduler.js';
+import { OptimizationConfigSchema } from '@mana-lab/domain';
+import { optimizationDetail, optimizationList } from './optimizer-report.js';
+import type { OptimizerService } from './optimizer-service.js';
 import { bundledDeckFiles, type AppPaths } from './paths.js';
 import { experimentDetail, experimentJson, resultsCsv, safeFileName } from './reports.js';
+import { createTemplateExperiment } from './templates.js';
 
 export interface IpcDeps {
   store: Store;
@@ -26,6 +31,7 @@ export interface IpcDeps {
   catalog: CatalogService;
   images: ImageCache;
   games: GameService;
+  optimizer: OptimizerService;
   settings: () => AppSettings;
   saveSettings: (s: AppSettings) => void;
   /** Tells windows that collection data changed (counts, conflicts). */
@@ -132,6 +138,10 @@ export function registerIpc(d: IpcDeps): void {
       forgeTag: d.paths.engine.forgePin.tag,
       forgeCommit: d.paths.engine.forgePin.commit,
     },
+    java: (() => {
+      const java = resolveJava(d.settings().javaPath, undefined, d.paths.bundledJava);
+      return { path: java, bundled: java === d.paths.bundledJava };
+    })(),
     bundledDecks: bundledDeckFiles(d.paths.decksDir).map((f) => path.basename(f)),
   }));
 
@@ -260,6 +270,11 @@ export function registerIpc(d: IpcDeps): void {
     void d.scheduler.run(experiment.id).catch(() => undefined);
     return experiment;
   });
+  handle(Channels.experimentsFromTemplate, async (input) => {
+    const experiment = await createTemplateExperiment({ store: d.store, decks: d.decks, settings: d.settings }, parse('experiments:fromTemplate', input));
+    void d.scheduler.run(experiment.id).catch(() => undefined);
+    return experiment;
+  });
   handle(Channels.experimentsStart, (input) => {
     const { experimentId } = parse('experiments:start', input);
     void d.scheduler.run(experimentId).catch(() => undefined);
@@ -283,6 +298,29 @@ export function registerIpc(d: IpcDeps): void {
       ? saveText(e, `${base}.csv`, [{ name: 'CSV', extensions: ['csv'] }], () => resultsCsv(d.store, experimentId))
       : saveText(e, `${base}.json`, [{ name: 'JSON', extensions: ['json'] }], () => JSON.stringify(experimentJson(d.store, experimentId), null, 2));
   });
+
+  // ------------------------------------------------------------ optimizer
+  const optimizationConfig = (raw: Record<string, unknown>) =>
+    OptimizationConfigSchema.parse({ ...raw, baseSeed: typeof raw.baseSeed === 'string' && raw.baseSeed !== '' ? raw.baseSeed : String(randomInt(1, 2 ** 31 - 1)) });
+  handle(Channels.optimizerList, () => optimizationList(d.store));
+  handle(Channels.optimizerGet, (input) => {
+    const { optimizationId } = parse('optimizer:get', input);
+    return optimizationDetail(d.store, optimizationId, d.optimizer.progress(optimizationId));
+  });
+  handle(Channels.optimizerPreview, (input) => d.optimizer.preview(parse('optimizer:preview', input)));
+  handle(Channels.optimizerCreate, (input) => {
+    const p = parse('optimizer:create', input);
+    const row = d.optimizer.create(optimizationConfig(p.config));
+    if (p.start !== false) void d.optimizer.run(row.id).catch(() => undefined);
+    return { id: row.id };
+  });
+  handle(Channels.optimizerStart, (input) => {
+    void d.optimizer.run(parse('optimizer:start', input).optimizationId).catch(() => undefined);
+  });
+  handle(Channels.optimizerCancel, (input) => d.optimizer.cancel(parse('optimizer:cancel', input).optimizationId));
+  handle(Channels.optimizerSave, (input) =>
+    d.optimizer.saveRecommendation(parse('optimizer:save', input).optimizationId, (deckId, text, notes) => d.decks.saveVersion(deckId, text, notes)),
+  );
 
   // ------------------------------------------------------------ catalog and cards
   handle(Channels.catalogStatus, () => d.catalog.status);

@@ -24,6 +24,8 @@ export interface ExperimentRow {
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  /** Set when the experiment is a phase of a deck optimization. */
+  optimizationId: string | null;
 }
 
 export interface MatchupRow {
@@ -76,6 +78,7 @@ interface ExperimentDb {
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
+  optimization_id: string | null;
 }
 
 const toExperiment = (r: ExperimentDb): ExperimentRow => ({
@@ -90,20 +93,37 @@ const toExperiment = (r: ExperimentDb): ExperimentRow => ({
   createdAt: r.created_at,
   startedAt: r.started_at,
   completedAt: r.completed_at,
+  optimizationId: r.optimization_id ?? null,
 });
+
+/** Wins per matchup (seat 0 always plays deck A). */
+export interface MatchupRecord {
+  matchupId: string;
+  deckVersionAId: string;
+  deckVersionBId: string;
+  gamesRequested: number;
+  games: number;
+  decisive: number;
+  winsA: number;
+  winsB: number;
+}
 
 export class ExperimentRepository {
   constructor(private readonly db: Database) {}
 
-  create(config: Omit<ExperimentConfig, 'id'> & { id?: string }, matchups: Array<{ deckVersionAId: string; deckVersionBId: string; games: number }>): ExperimentRow {
+  create(
+    config: Omit<ExperimentConfig, 'id'> & { id?: string },
+    matchups: Array<{ deckVersionAId: string; deckVersionBId: string; games: number }>,
+    opts: { optimizationId?: string } = {},
+  ): ExperimentRow {
     const id = config.id ?? randomUUID();
     const full = ExperimentConfigSchema.parse({ ...config, id });
     if (matchups.length === 0) throw new Error('an experiment needs at least one matchup');
     return this.db.transaction(() => {
       this.db.run(
-        `INSERT INTO experiments (id, name, mode, config_json, status, created_at)
-         VALUES ($id, $name, $mode, $config, 'pending', $now)`,
-        { id, name: full.name, mode: full.mode, config: JSON.stringify(full), now: nowIso() },
+        `INSERT INTO experiments (id, name, mode, config_json, status, optimization_id, created_at)
+         VALUES ($id, $name, $mode, $config, 'pending', $optimizationId, $now)`,
+        { id, name: full.name, mode: full.mode, config: JSON.stringify(full), optimizationId: opts.optimizationId ?? null, now: nowIso() },
       );
       matchups.forEach((m, position) => {
         this.db.run(
@@ -121,8 +141,9 @@ export class ExperimentRepository {
     return r ? toExperiment(r) : undefined;
   }
 
+  /** The user's experiments; an optimization's phases are listed with the optimization instead. */
   list(): ExperimentListRow[] {
-    const rows = this.db.all<ExperimentDb>('SELECT * FROM experiments ORDER BY created_at DESC');
+    const rows = this.db.all<ExperimentDb>('SELECT * FROM experiments WHERE optimization_id IS NULL ORDER BY created_at DESC');
     return rows.map((r) => ({ ...toExperiment(r), ...this.counts(r.id) }));
   }
 
@@ -150,6 +171,22 @@ export class ExperimentRepository {
       winsA: wins.find((w) => w.seat === 0)?.n ?? 0,
       winsB: wins.find((w) => w.seat === 1)?.n ?? 0,
     };
+  }
+
+  /** Decisive games and wins per matchup, straight from the stored results. */
+  matchupRecords(experimentId: string): MatchupRecord[] {
+    return this.db.all<MatchupRecord>(
+      `SELECT m.id AS matchupId, m.deck_version_a_id AS deckVersionAId, m.deck_version_b_id AS deckVersionBId,
+              m.games_requested AS gamesRequested,
+              COUNT(r.id) AS games,
+              COALESCE(SUM(CASE WHEN r.outcome = 'win' AND r.winner_seat IN (0, 1) THEN 1 ELSE 0 END), 0) AS decisive,
+              COALESCE(SUM(CASE WHEN r.outcome = 'win' AND r.winner_seat = 0 THEN 1 ELSE 0 END), 0) AS winsA,
+              COALESCE(SUM(CASE WHEN r.outcome = 'win' AND r.winner_seat = 1 THEN 1 ELSE 0 END), 0) AS winsB
+         FROM experiment_matchups m LEFT JOIN simulation_results r ON r.matchup_id = m.id
+        WHERE m.experiment_id = $experimentId
+        GROUP BY m.id ORDER BY m.position`,
+      { experimentId },
+    );
   }
 
   matchups(experimentId: string): MatchupRow[] {
