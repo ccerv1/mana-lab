@@ -265,6 +265,16 @@ export const DecisionRejectedSchema = z.object({
   playerId: z.string(),
   reason: z.string(),
 });
+/** Forge showing cards to one player (e.g. a tutor's reveal); already limited to that player. */
+export const GameRevealSchema = z.object({
+  gameId: z.string(),
+  playerId: z.string().nullable(),
+  message: z.string().nullable(),
+  items: z.array(z.string()),
+  cardInstanceIds: z.array(z.string()),
+});
+export type GameReveal = z.infer<typeof GameRevealSchema>;
+
 export const GameMessageSchema = z.object({
   gameId: z.string(),
   playerId: z.string().nullable(),

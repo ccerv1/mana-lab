@@ -23,6 +23,7 @@ import {
   GameDescriptionSchema,
   GameEventSchema,
   GameMessageSchema,
+  GameRevealSchema,
   GameStateChangedSchema,
   GameStateSchema,
   SimulationBatchInputSchema,
@@ -38,6 +39,7 @@ import {
   type GameCompleted,
   type GameDescription,
   type GameEvent,
+  type GameReveal,
   type GameState,
   type SimulationBatchInput,
   type SimulationGameResult,
@@ -96,7 +98,7 @@ export interface EngineEvents {
   'game.event': [GameEvent];
   'game.completed': [GameCompleted];
   'game.message': [z.infer<typeof GameMessageSchema>];
-  'game.reveal': [unknown];
+  'game.reveal': [GameReveal];
   'simulation.progress': [SimulationStatus];
   'simulation.gameCompleted': [SimulationGameResult];
   'simulation.completed': [SimulationStatus];
@@ -112,6 +114,7 @@ const NOTIFICATION_SCHEMAS: Partial<Record<keyof EngineEvents, z.ZodType>> = {
   'game.event': GameEventSchema,
   'game.completed': GameCompletedSchema,
   'game.message': GameMessageSchema,
+  'game.reveal': GameRevealSchema,
   'simulation.progress': SimulationStatusSchema,
   'simulation.gameCompleted': SimulationGameResultSchema,
   'simulation.completed': SimulationStatusSchema,
@@ -242,10 +245,6 @@ export class EngineClient extends EventEmitter<EngineEvents> {
     }
     const method = asNotification.data.method as keyof EngineEvents;
     const schema = NOTIFICATION_SCHEMAS[method];
-    if (method === 'game.reveal') {
-      this.emit('game.reveal', asNotification.data.params);
-      return;
-    }
     if (!schema) {
       this.emit('protocolError', new EngineProtocolError(`unknown notification ${method}`, line));
       return;
@@ -329,6 +328,11 @@ export class EngineClient extends EventEmitter<EngineEvents> {
 
   cancelGame(gameId: string): Promise<unknown> {
     return this.request('game.cancel', { gameId }, z.unknown());
+  }
+
+  /** Phases in which Forge gives this human player priority (Forge PhaseType names, e.g. MAIN1). */
+  setPriorityStops(gameId: string, playerId: string, ownTurn: string[], opponentTurn: string[]): Promise<GameDescription> {
+    return this.request('game.setPriorityStops', { gameId, playerId, ownTurn, opponentTurn }, GameDescriptionSchema);
   }
 
   setPlayback(gameId: string, playback: { paused?: boolean; delayMs?: number; step?: boolean }) {

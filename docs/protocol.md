@@ -53,7 +53,7 @@ searches locally (ADR 0006). Schemas: `packages/domain/src/catalog.ts`.
 | `game.decisionRejected` | `{gameId, decisionId, playerId, reason}` — Forge refused a replayed click; a fresh decision follows |
 | `game.event` | `GameEvent` (normalized Forge event, perspective-filtered) |
 | `game.message` | `{gameId, playerId, title, message, level}` — Forge informational text (e.g. invalid block explanation) |
-| `game.reveal` | `{gameId, playerId, message, items, cardInstanceIds}` — Forge revealing cards to a player |
+| `game.reveal` | `GameReveal` `{gameId, playerId, message, items, cardInstanceIds}` — Forge revealing cards to that player (validated with `GameRevealSchema`). Interactive games disable Forge's "AI can't play these cards well" notice, which would name cards in the AI's library. |
 | `game.completed` | `GameCompleted` |
 | `simulation.progress` | `SimulationStatus` |
 | `simulation.gameCompleted` | `SimulationGameResult` |
@@ -81,6 +81,11 @@ interface DecisionRequest {
   decision. A response must echo it.
 * At most one open decision per player. A newer decision supersedes an older one; answering the
   older one fails with `StaleDecision`.
+* `choose_number` for X costs comes with Forge's bound, which is effectively unbounded
+  (`2^31-1`); clients should offer a free number field. Very large X values make Forge's payment
+  checks slow.
+* In `GameState`, `manaCost` is `null` for cards without a mana cost (lands), as in
+  `cards.resolve` and `cards.catalog`.
 
 ### `interaction: "prompt"` — Forge interactive inputs
 

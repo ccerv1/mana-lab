@@ -226,7 +226,8 @@ public final class StateProjector {
             final CardStateView st = c.getCurrentState();
             o.addProperty("name", st.getName());
             o.addProperty("typeLine", st.getType() == null ? null : st.getType().toString());
-            o.addProperty("manaCost", st.getManaCost() == null ? null : st.getManaCost().toString());
+            // null for cards without a mana cost (lands), as in cards.resolve and cards.catalog
+            o.addProperty("manaCost", st.getManaCost() == null || st.getManaCost().isNoCost() ? null : st.getManaCost().toString());
             o.addProperty("oracleText", st.getOracleText());
             o.addProperty("setCode", st.getSetCode());
             if (st.isCreature()) {

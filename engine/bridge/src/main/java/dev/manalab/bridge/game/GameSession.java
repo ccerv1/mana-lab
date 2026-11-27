@@ -115,6 +115,9 @@ public final class GameSession {
         }
         final GameRules rules = new GameRules(GameType.Constructed);
         rules.setGamesPerMatch(1);
+        // Forge would otherwise reveal, to every player, which cards of the AI's deck it plays
+        // poorly: that names cards in the opponent's library (hidden information).
+        rules.setWarnAboutAICards(false);
         this.match = new Match(rules, registered, "ManaLab-" + id);
         this.game = match.createGame();
         players.addAll(game.getPlayers());
