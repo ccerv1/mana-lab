@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { api } from '../lib/api';
+import { usePlay } from '../lib/play';
 import { useEngine } from '../lib/queries';
 import { CatalogNotice } from './CardSearch';
 import { useRouter, type Route } from '../lib/router';
@@ -9,7 +10,7 @@ const NAV: Array<{ label: string; route: Route; match: Route['name'][]; disabled
   { label: 'Home', route: { name: 'home' }, match: ['home'] },
   { label: 'Collection', route: { name: 'collection' }, match: ['collection'] },
   { label: 'Decks', route: { name: 'decks' }, match: ['decks', 'deck', 'deck-edit', 'deck-compare'] },
-  { label: 'Play', route: { name: 'play' }, match: ['play'], disabled: 'Phase 3' },
+  { label: 'Play', route: { name: 'play' }, match: ['play'] },
   { label: 'Laboratory', route: { name: 'lab' }, match: ['lab', 'new-experiment', 'experiment'] },
   { label: 'Settings', route: { name: 'settings' }, match: ['settings'] },
 ];
@@ -53,6 +54,9 @@ function EngineIndicator() {
 export function Layout({ children }: { children: ReactNode }) {
   const route = useRouter((s) => s.route);
   const navigate = useRouter((s) => s.navigate);
+  const game = usePlay((s) => s.snapshot);
+  const gameLive = !!game && !game.completed && !game.error;
+  const fullBleed = route.name === 'play' && !!game;
   return (
     <div className="flex h-full">
       <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-surface" aria-label="Main">
@@ -75,6 +79,11 @@ export function Layout({ children }: { children: ReactNode }) {
                   )}
                 >
                   <span>{item.label}</span>
+                  {item.route.name === 'play' && gameLive && (
+                    <span className="text-[10px] uppercase tracking-wide text-accent" title="A game is in progress">
+                      ● Live
+                    </span>
+                  )}
                   {item.disabled && <span className="text-[10px] uppercase tracking-wide text-ink-3">{item.disabled}</span>}
                 </button>
               </li>
@@ -83,12 +92,16 @@ export function Layout({ children }: { children: ReactNode }) {
         </ul>
         <EngineIndicator />
       </nav>
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className={cx('mx-auto px-6 py-6', route.name === 'deck-edit' ? 'max-w-[1720px]' : 'max-w-6xl')}>
-          <CatalogNotice />
-          {children}
-        </div>
-      </main>
+      {fullBleed ? (
+        <main className="min-w-0 flex-1 overflow-hidden">{children}</main>
+      ) : (
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <div className={cx('mx-auto px-6 py-6', route.name === 'deck-edit' ? 'max-w-[1720px]' : 'max-w-6xl')}>
+            <CatalogNotice />
+            {children}
+          </div>
+        </main>
+      )}
     </div>
   );
 }

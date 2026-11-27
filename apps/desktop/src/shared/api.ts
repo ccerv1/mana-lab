@@ -26,12 +26,39 @@ import type {
 } from '@mana-lab/database';
 import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@mana-lab/domain';
 import { AppSettingsSchema, type AppSettings } from './settings.js';
+import type { PlayEvent, PlaySnapshot } from './play.js';
+import type { PlayedGameRow } from '@mana-lab/database';
+import type { GameEvent } from '@mana-lab/domain';
 
 export type { AppSettings };
+export type { PlayEvent, PlaySnapshot, PlayedGameRow };
+export type { PlayMessage, PlaySeat, GameMode } from './play.js';
 export type { AllocationConflict, CardDetail, CardSummary, CatalogCardRow, CatalogStatus, CollectionEntryRow, CollectionSummary, DeckAvailabilityLine, ImportOutcome };
 export type { CardPerformance, MatchupSummary, DeckCardRow, DeckRow, DeckSummary, DeckVersionRow, ExperimentListRow, ExperimentRow, ResultRow, DeckValidation, EngineCapabilities, SimulationOutcome };
 
 const id = z.string().min(1).max(200);
+
+/** Forge PhaseType names, used for priority stops. */
+export const FORGE_PHASES = [
+  'UPKEEP',
+  'DRAW',
+  'MAIN1',
+  'COMBAT_BEGIN',
+  'COMBAT_DECLARE_ATTACKERS',
+  'COMBAT_DECLARE_BLOCKERS',
+  'COMBAT_FIRST_STRIKE_DAMAGE',
+  'COMBAT_DAMAGE',
+  'COMBAT_END',
+  'MAIN2',
+  'END_OF_TURN',
+] as const;
+const ForgePhaseSchema = z.enum(FORGE_PHASES);
+const PlaySeatSchema = z.object({
+  deckVersionId: id,
+  controller: z.enum(['human', 'ai']),
+  aiProfile: z.string().max(60).nullable().optional(),
+  name: z.string().max(60).optional(),
+});
 
 export const Inputs = {
   'decks:get': z.object({ deckId: id }),
@@ -136,6 +163,31 @@ export const Inputs = {
     deckId: id.nullable(),
     cards: z.array(z.object({ name: z.string().min(1).max(200), quantity: z.number().int().min(1).max(10_000) })).max(1000),
   }),
+  'play:start': z.object({
+    mode: z.enum(['human_vs_ai', 'ai_vs_ai', 'hotseat']),
+    seats: z.tuple([PlaySeatSchema, PlaySeatSchema]),
+    startingSeat: z.union([z.literal(0), z.literal(1)]).nullable().optional(),
+    seed: z.number().int().min(0).max(2 ** 31 - 1).nullable().optional(),
+    revealHands: z.boolean().optional(),
+  }),
+  'play:submit': z.object({
+    decisionId: z.string().min(1).max(100),
+    stateRevision: z.number().int(),
+    selectedOptionIds: z.array(z.string().max(100)).max(100).optional(),
+    numberValue: z.number().int().optional(),
+    textValue: z.string().max(1000).optional(),
+    confirmed: z.boolean().optional(),
+    cancelled: z.boolean().optional(),
+    assignments: z.record(z.string().max(100), z.number().int().min(0)).optional(),
+  }),
+  'play:concede': z.object({ playerId: z.string().max(50).optional() }),
+  'play:setStops': z.object({
+    playerId: z.string().min(1).max(50),
+    ownTurn: z.array(ForgePhaseSchema).max(20),
+    opponentTurn: z.array(ForgePhaseSchema).max(20),
+  }),
+  'play:setPlayback': z.object({ paused: z.boolean().optional(), delayMs: z.number().int().min(0).max(10_000).optional(), step: z.boolean().optional() }),
+  'play:gameLog': z.object({ gameId: id }),
   'settings:update': AppSettingsSchema.partial(),
 } as const;
 
@@ -249,7 +301,8 @@ export type AppEvent =
   | { type: 'decks.changed' }
   | { type: 'navigate'; route: 'settings' | 'home' }
   | { type: 'catalog.status'; status: CatalogBuildStatus }
-  | { type: 'collection.changed' };
+  | { type: 'collection.changed' }
+  | PlayEvent;
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
 export interface ManaLabApi {
@@ -301,6 +354,18 @@ export interface ManaLabApi {
     draftAvailability(input: InputOf<'collection:draftAvailability'>): Promise<DeckAvailabilityLine[]>;
   };
   images: { clear(): Promise<{ files: number; bytes: number }> };
+  play: {
+    start(input: InputOf<'play:start'>): Promise<PlaySnapshot>;
+    snapshot(): Promise<PlaySnapshot | null>;
+    submit(input: InputOf<'play:submit'>): Promise<{ accepted: boolean }>;
+    concede(input: InputOf<'play:concede'>): Promise<void>;
+    cancel(): Promise<void>;
+    close(): Promise<void>;
+    setStops(input: InputOf<'play:setStops'>): Promise<PlaySnapshot['priorityStops']>;
+    setPlayback(input: InputOf<'play:setPlayback'>): Promise<{ paused: boolean; delayMs: number }>;
+    history(): Promise<PlayedGameRow[]>;
+    gameLog(input: InputOf<'play:gameLog'>): Promise<GameEvent[]>;
+  };
   settings: { get(): Promise<AppSettings>; update(input: InputOf<'settings:update'>): Promise<AppSettings> };
   onEvent(listener: (event: AppEvent) => void): () => void;
 }

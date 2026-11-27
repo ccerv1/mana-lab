@@ -26,6 +26,7 @@ export interface WorkerFactory {
 export class EnginePool implements WorkerFactory {
   private utility: Promise<EngineClient> | null = null;
   private readonly workers = new Set<EngineClient>();
+  private readonly gameEngines = new Set<EngineClient>();
   private readonly logs = new Map<EngineClient, WriteStream>();
   private current: EngineStatus = { state: 'stopped', message: null, capabilities: null, activeWorkers: 0 };
   private closing = false;
@@ -123,6 +124,21 @@ export class EnginePool implements WorkerFactory {
     return this.spawn('catalog', 1536, false);
   }
 
+  /** A dedicated engine for one interactive game (one game per Forge process). */
+  async startGameEngine(): Promise<EngineClient> {
+    if (this.closing) throw new Error('Mana Lab is shutting down');
+    const client = await this.spawn('game', 1536);
+    this.gameEngines.add(client);
+    client.once('exit', () => this.gameEngines.delete(client));
+    if (this.current.capabilities === null) this.setStatus({ capabilities: client.capabilities });
+    return client;
+  }
+
+  async stopGameEngine(client: EngineClient): Promise<void> {
+    this.gameEngines.delete(client);
+    await client.shutdown(3_000);
+  }
+
   async stopWorker(client: EngineClient): Promise<void> {
     this.workers.delete(client);
     await client.shutdown(3_000);
@@ -132,12 +148,13 @@ export class EnginePool implements WorkerFactory {
   /** Stops every engine process; nothing is left running after the app exits. */
   async shutdown(): Promise<void> {
     this.closing = true;
-    const all = [...this.workers];
+    const all = [...this.workers, ...this.gameEngines];
     if (this.utility) {
       all.push(await this.utility.catch(() => null as unknown as EngineClient));
     }
     await Promise.all(all.filter(Boolean).map((c) => c.shutdown(3_000).catch(() => c.kill())));
     this.workers.clear();
+    this.gameEngines.clear();
     this.utility = null;
   }
 }

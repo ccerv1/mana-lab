@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { ExperimentProgress } from '../../../shared/api';
 import { api } from './api';
 import { keys, queryClient } from './queries';
+import { usePlay } from './play';
 import { navigate } from './router';
 
 interface ProgressState {
@@ -54,6 +55,20 @@ export function useAppEvents(): void {
             for (const k of ['collection', 'collection-summary', 'conflicts', 'availability', 'search', 'lookup', 'card']) {
               void queryClient.invalidateQueries({ queryKey: [k] });
             }
+            break;
+          case 'play.started':
+          case 'play.state':
+          case 'play.decision':
+          case 'play.events':
+          case 'play.message':
+          case 'play.reveal':
+          case 'play.failed':
+          case 'play.closed':
+            usePlay.getState().apply(event);
+            break;
+          case 'play.completed':
+            usePlay.getState().apply(event);
+            void queryClient.invalidateQueries({ queryKey: ['play-history'] });
             break;
           case 'navigate':
             navigate({ name: event.route });

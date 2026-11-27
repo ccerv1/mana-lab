@@ -60,6 +60,18 @@ const api: ManaLabApi = {
     draftAvailability: call(Channels.collectionDraftAvailability),
   },
   images: { clear: call(Channels.imagesClear) },
+  play: {
+    start: call(Channels.playStart),
+    snapshot: call(Channels.playSnapshot),
+    submit: call(Channels.playSubmit),
+    concede: call(Channels.playConcede),
+    cancel: call(Channels.playCancel),
+    close: call(Channels.playClose),
+    setStops: call(Channels.playSetStops),
+    setPlayback: call(Channels.playSetPlayback),
+    history: call(Channels.playHistory),
+    gameLog: call(Channels.playGameLog),
+  },
   settings: { get: call(Channels.settingsGet), update: call(Channels.settingsUpdate) },
   onEvent(listener: (event: AppEvent) => void) {
     const wrapped = (_e: Electron.IpcRendererEvent, event: AppEvent) => listener(event);

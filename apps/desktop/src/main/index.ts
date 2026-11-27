@@ -9,6 +9,7 @@ import { DeckService } from './deck-service.js';
 import { ImageCache } from './image-cache.js';
 import { EnginePool } from './engine-pool.js';
 import { ExperimentScheduler } from './experiment-scheduler.js';
+import { GameService } from './game-service.js';
 import { registerIpc } from './ipc.js';
 import { resolveJava } from './java.js';
 import { installMenu } from './menu.js';
@@ -27,6 +28,7 @@ let mainWindow: BrowserWindow | null = null;
 let store: Store | null = null;
 let pool: EnginePool | null = null;
 let scheduler: ExperimentScheduler | null = null;
+let games: GameService | null = null;
 let shuttingDown = false;
 
 function broadcast(event: AppEvent): void {
@@ -77,6 +79,7 @@ async function start(): Promise<void> {
   store = openStore(paths.databaseFile);
   const interrupted = store.experiments.markInterrupted();
   if (interrupted.length > 0) console.log(`[mana-lab] ${interrupted.length} experiment(s) were interrupted and can be resumed`);
+  store.games.interruptStale();
 
   const s = store;
   const loadSettings = (): AppSettings => {
@@ -100,6 +103,8 @@ async function start(): Promise<void> {
   scheduler.on('finished', (f) => broadcast({ type: 'experiment.finished', ...f }));
   const p = pool;
   const decks = new DeckService(store, () => p.utilityClient(), () => broadcast({ type: 'decks.changed' }));
+  games = new GameService({ store, startEngine: () => p.startGameEngine(), stopEngine: (c) => p.stopGameEngine(c) });
+  games.on('event', (event) => broadcast(event));
   const catalog = new CatalogService(store, () => p.startCatalogEngine(), paths.engine.forgePin.commit);
   catalog.on('status', (status) => broadcast({ type: 'catalog.status', status }));
   const images = new ImageCache({
@@ -127,6 +132,7 @@ async function start(): Promise<void> {
     scheduler,
     catalog,
     images,
+    games,
     collectionChanged: () => broadcast({ type: 'collection.changed' }),
     settings: () => settings,
     saveSettings: (next) => {
@@ -181,6 +187,7 @@ app.on('before-quit', (e) => {
   void (async () => {
     try {
       await scheduler?.shutdown();
+      await games?.shutdown();
       await pool?.shutdown();
     } finally {
       store?.db.close();

@@ -7,4 +7,4 @@ declare global {
 }
 
 /** The preload bridge. The renderer has no other access to the system. */
-export const api: ManaLabApi = window.manaLab;
+export const api: ManaLabApi = typeof window === 'undefined' ? (undefined as unknown as ManaLabApi) : window.manaLab; // undefined only in unit tests

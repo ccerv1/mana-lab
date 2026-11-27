@@ -10,7 +10,7 @@ import { ExperimentPage } from './routes/ExperimentPage';
 import { HomePage } from './routes/HomePage';
 import { LaboratoryPage } from './routes/LaboratoryPage';
 import { NewExperimentPage } from './routes/NewExperimentPage';
-import { PlaceholderPage } from './routes/PlaceholderPage';
+import { PlayPage } from './routes/PlayPage';
 import { SettingsPage } from './routes/SettingsPage';
 
 function Screen() {
@@ -37,11 +37,7 @@ function Screen() {
     case 'collection':
       return <CollectionPage />;
     case 'play':
-      return (
-        <PlaceholderPage title="Play" phase="Phase 3">
-          Play your decks against Forge's AI, watch AI-versus-AI games, or play hot-seat. The engine side already works; the battlefield is next.
-        </PlaceholderPage>
-      );
+      return <PlayPage />;
   }
 }
 

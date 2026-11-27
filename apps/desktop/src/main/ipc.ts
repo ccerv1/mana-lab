@@ -9,6 +9,7 @@ import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/
 import { collectionCsv, parseCollection } from '@mana-lab/card-data';
 import type { CatalogService } from './catalog-service.js';
 import type { DeckService } from './deck-service.js';
+import type { GameService } from './game-service.js';
 import type { ImageCache } from './image-cache.js';
 import type { EnginePool } from './engine-pool.js';
 import type { ExperimentScheduler } from './experiment-scheduler.js';
@@ -23,6 +24,7 @@ export interface IpcDeps {
   scheduler: ExperimentScheduler;
   catalog: CatalogService;
   images: ImageCache;
+  games: GameService;
   settings: () => AppSettings;
   saveSettings: (s: AppSettings) => void;
   /** Tells windows that collection data changed (counts, conflicts). */
@@ -287,6 +289,21 @@ export function registerIpc(d: IpcDeps): void {
     d.images.clear();
     return d.images.usage();
   });
+
+  // ------------------------------------------------------------ interactive games
+  handle(Channels.playStart, (input) => d.games.start(parse('play:start', input)));
+  handle(Channels.playSnapshot, () => d.games.snapshot());
+  handle(Channels.playSubmit, (input) => d.games.submit(parse('play:submit', input)));
+  handle(Channels.playConcede, (input) => d.games.concede(parse('play:concede', input).playerId));
+  handle(Channels.playCancel, () => d.games.cancel());
+  handle(Channels.playClose, () => d.games.close());
+  handle(Channels.playSetStops, (input) => {
+    const p = parse('play:setStops', input);
+    return d.games.setPriorityStops(p.playerId, p.ownTurn, p.opponentTurn);
+  });
+  handle(Channels.playSetPlayback, (input) => d.games.setPlayback(parse('play:setPlayback', input)));
+  handle(Channels.playHistory, () => d.store.games.list(100));
+  handle(Channels.playGameLog, (input) => d.store.games.events(parse('play:gameLog', input).gameId));
 
   // ------------------------------------------------------------ settings
   handle(Channels.settingsGet, () => d.settings());
