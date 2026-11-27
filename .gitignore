@@ -13,3 +13,9 @@ target/
 .mana-lab/
 *.log
 !fixtures/**/*.log
+dist-types/
+out/
+release/
+test-results/
+playwright-report/
+apps/desktop/build/

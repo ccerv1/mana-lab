@@ -1,0 +1,39 @@
+# Packaging (spec 19). Unsigned builds; signing/notarization and a bundled Java runtime are Phase 6.
+appId: dev.manalab.desktop
+productName: Mana Lab
+artifactName: "mana-lab-${version}-${os}-${arch}.${ext}"
+copyright: "GPL-3.0-or-later. Forge is GPL-3.0. Magic: The Gathering is (c) Wizards of the Coast."
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+  # The main process is fully bundled; nothing from node_modules is needed at runtime.
+  - "!node_modules/**/*"
+npmRebuild: false
+asar: true
+extraResources:
+  # Engine files must live outside the asar archive: Java reads them from disk.
+  - from: build/engine
+    to: engine
+  - from: ../../resources/decks
+    to: decks
+    filter: ["*.dck", "decks.json"]
+  - from: ../../LICENSE
+    to: LICENSE.txt
+linux:
+  target: [AppImage, tar.gz]
+  category: Game
+  executableName: mana-lab
+mac:
+  target: [dmg, zip]
+  category: public.app-category.board-games
+  identity: null
+win:
+  target: [nsis, zip]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+publish: null

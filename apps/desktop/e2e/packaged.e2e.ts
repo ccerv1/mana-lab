@@ -1,0 +1,46 @@
+/**
+ * Launches the packaged app (pnpm package:dir) — no repository paths, no terminal — and runs a short
+ * experiment on the engine bundled in resources/engine. Skipped when no unpacked build exists.
+ */
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { _electron as electron, expect, test } from '@playwright/test';
+
+const exe = {
+  linux: path.resolve(import.meta.dirname, '../release/linux-unpacked/mana-lab'),
+  darwin: path.resolve(import.meta.dirname, '../release/mac/Mana Lab.app/Contents/MacOS/Mana Lab'),
+  win32: path.resolve(import.meta.dirname, '../release/win-unpacked/Mana Lab.exe'),
+}[process.platform as 'linux' | 'darwin' | 'win32'];
+
+test.skip(!exe || !existsSync(exe), 'no unpacked build (run pnpm package:dir)');
+
+test('packaged app runs an experiment on its bundled engine', async () => {
+  const userData = mkdtempSync(path.join(tmpdir(), 'manalab-packaged-'));
+  const app = await electron.launch({
+    executablePath: exe,
+    args: process.platform === 'linux' ? ['--no-sandbox'] : [],
+    env: { ...process.env, MANA_LAB_USER_DATA: userData, MANA_LAB_ENGINE_ROOT: '' },
+  });
+  const page = await app.firstWindow();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByText('Ready')).toBeVisible({ timeout: 120_000 });
+  const resources = await app.evaluate(() => process.resourcesPath);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('forge-2.0.16')).toBeVisible();
+  await expect(page.getByText(/Missing engine files/)).toHaveCount(0);
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Decks' }).click();
+  await page.getByRole('button', { name: 'Import example decks' }).click();
+  await expect(page.getByText('Forge-valid')).toHaveCount(4, { timeout: 120_000 });
+  await expect(page.getByText('Tempo / disruption')).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Laboratory' }).click();
+  await page.getByRole('button', { name: 'New experiment' }).first().click();
+  await page.getByLabel('Deck A', { exact: true }).selectOption({ label: 'Blue Tempo' });
+  await page.getByLabel('Deck B', { exact: true }).selectOption({ label: 'Dark Dreams' });
+  await page.getByLabel('Number of games').fill('10');
+  await page.getByRole('button', { name: 'Start experiment' }).click();
+  await expect(page.getByTestId('experiment-status')).toHaveAttribute('data-status', 'completed', { timeout: 5 * 60_000 });
+  await app.close();
+  expect(resources).toContain('linux-unpacked');
+});

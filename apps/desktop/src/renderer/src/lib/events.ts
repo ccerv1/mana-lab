@@ -1,0 +1,52 @@
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import type { ExperimentProgress } from '../../../shared/api';
+import { api } from './api';
+import { keys, queryClient } from './queries';
+
+interface ProgressState {
+  byId: Record<string, ExperimentProgress>;
+}
+
+/** Live progress pushed by the main process while experiments run. */
+export const useProgress = create<ProgressState>(() => ({ byId: {} }));
+
+let lastListRefresh = 0;
+
+/** Subscribes once to main-process events and keeps cached queries fresh. */
+export function useAppEvents(): void {
+  useEffect(
+    () =>
+      api.onEvent((event) => {
+        switch (event.type) {
+          case 'engine.status':
+            queryClient.setQueryData(keys.engine, event.status);
+            break;
+          case 'experiment.progress': {
+            useProgress.setState((s) => ({ byId: { ...s.byId, [event.progress.experimentId]: event.progress } }));
+            const now = Date.now();
+            if (now - lastListRefresh > 2_000) {
+              lastListRefresh = now;
+              void queryClient.invalidateQueries({ queryKey: keys.experiments });
+            }
+            break;
+          }
+          case 'experiment.finished':
+            useProgress.setState((s) => {
+              const current = s.byId[event.experimentId];
+              return current ? { byId: { ...s.byId, [event.experimentId]: { ...current, status: event.status, activeWorkers: 0, etaSeconds: null } } } : s;
+            });
+            void queryClient.invalidateQueries({ queryKey: keys.experiments });
+            void queryClient.invalidateQueries({ queryKey: keys.experiment(event.experimentId) });
+            void queryClient.invalidateQueries({ queryKey: ['results', event.experimentId] });
+            break;
+          case 'decks.changed':
+            void queryClient.invalidateQueries({ queryKey: keys.decks });
+            void queryClient.invalidateQueries({ queryKey: ['deck'] });
+            void queryClient.invalidateQueries({ queryKey: ['version'] });
+            break;
+        }
+      }),
+    [],
+  );
+}

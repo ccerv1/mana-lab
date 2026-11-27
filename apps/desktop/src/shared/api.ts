@@ -1,0 +1,199 @@
+/**
+ * The typed contract between renderer, preload and main (spec 17.2).
+ *
+ * The renderer can only reach these channels; every input is validated with Zod in the main
+ * process. Output types are TypeScript-only (type imports are erased from the renderer bundle).
+ */
+import { z } from 'zod';
+import type { CardPerformance, MatchupSummary } from '@mana-lab/analytics';
+import type {
+  DeckCardRow,
+  DeckRow,
+  DeckSummary,
+  DeckVersionRow,
+  ExperimentListRow,
+  ExperimentRow,
+  ResultRow,
+} from '@mana-lab/database';
+import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@mana-lab/domain';
+import { AppSettingsSchema, type AppSettings } from './settings.js';
+
+export type { AppSettings };
+export type { CardPerformance, MatchupSummary, DeckCardRow, DeckRow, DeckSummary, DeckVersionRow, ExperimentListRow, ExperimentRow, ResultRow, DeckValidation, EngineCapabilities, SimulationOutcome };
+
+const id = z.string().min(1).max(200);
+
+export const Inputs = {
+  'decks:get': z.object({ deckId: id }),
+  'decks:version': z.object({ versionId: id }),
+  'decks:importText': z.object({
+    text: z.string().min(1).max(200_000),
+    fileName: z.string().max(260).optional(),
+    name: z.string().min(1).max(200).optional(),
+  }),
+  'decks:saveVersion': z.object({ deckId: id, text: z.string().min(1).max(200_000), notes: z.string().max(2000).optional() }),
+  'decks:duplicate': z.object({ versionId: id, name: z.string().min(1).max(200) }),
+  'decks:updateMeta': z.object({
+    deckId: id,
+    name: z.string().min(1).max(200).optional(),
+    description: z.string().max(4000).nullable().optional(),
+    archetype: z.string().max(200).nullable().optional(),
+    tags: z.array(z.string().max(60)).max(30).optional(),
+  }),
+  'decks:archive': z.object({ deckId: id, archived: z.boolean() }),
+  'decks:export': z.object({ versionId: id }),
+  'decks:validate': z.object({ versionId: id }),
+  'experiments:get': z.object({ experimentId: id }),
+  'experiments:create': z.object({
+    name: z.string().min(1).max(200),
+    deckVersionAId: id,
+    deckVersionBId: id,
+    games: z.number().int().min(1).max(100_000),
+    startingPlayer: z.enum(['alternating', 'random']),
+    /** Recorded for reproducibility; generated when omitted. */
+    baseSeed: z.number().int().min(0).max(2 ** 31 - 1).optional(),
+    maxTurns: z.number().int().min(4).max(500).nullable(),
+    gameTimeoutMs: z.number().int().min(5_000).max(3_600_000),
+    workers: z.number().int().min(1).max(32),
+    aiProfiles: z.tuple([z.string().max(60), z.string().max(60)]),
+    start: z.boolean().default(true),
+  }),
+  'experiments:start': z.object({ experimentId: id }),
+  'experiments:cancel': z.object({ experimentId: id }),
+  'experiments:delete': z.object({ experimentId: id }),
+  'experiments:results': z.object({
+    experimentId: id,
+    limit: z.number().int().min(1).max(1000).default(100),
+    offset: z.number().int().min(0).default(0),
+    outcome: z.enum(['win', 'draw', 'turn_limit', 'timeout', 'error']).optional(),
+  }),
+  'experiments:export': z.object({ experimentId: id, format: z.enum(['csv', 'json']) }),
+  'settings:update': AppSettingsSchema.partial(),
+} as const;
+
+export type InputOf<C extends keyof typeof Inputs> = z.input<(typeof Inputs)[C]>;
+
+export interface EngineStatus {
+  state: 'stopped' | 'starting' | 'ready' | 'error';
+  message: string | null;
+  capabilities: EngineCapabilities | null;
+  activeWorkers: number;
+}
+
+export interface AppInfo {
+  appVersion: string;
+  versions: { electron: string; chrome: string; node: string };
+  platform: string;
+  cpuCount: number;
+  dataDir: string;
+  databasePath: string;
+  engine: { bridgeJar: string; forgeAssetsDir: string; missing: string[]; forgeTag: string; forgeCommit: string };
+  bundledDecks: string[];
+}
+
+export interface DeckDetail {
+  deck: DeckRow;
+  versions: DeckVersionRow[];
+  usedByExperiments: Record<string, number>;
+}
+
+export interface DeckVersionDetail {
+  version: DeckVersionRow;
+  deck: DeckRow;
+  cards: DeckCardRow[];
+}
+
+export interface ImportResult {
+  imported: Array<{ deck: DeckRow; version: DeckVersionRow; validation: DeckValidation | null }>;
+  errors: Array<{ source: string; message: string }>;
+  cancelled: boolean;
+}
+
+export interface SaveVersionResult {
+  version: DeckVersionRow;
+  created: boolean;
+  validation: DeckValidation | null;
+}
+
+export interface DeckRef {
+  deckId: string;
+  versionId: string;
+  name: string;
+  versionNumber: number;
+}
+
+export interface MatchupReport {
+  matchupId: string;
+  deckA: DeckRef;
+  deckB: DeckRef;
+  gamesRequested: number;
+  summary: MatchupSummary;
+  cardsA: CardPerformance[];
+  cardsB: CardPerformance[];
+}
+
+export interface ExperimentProgress {
+  experimentId: string;
+  status: ExperimentRow['status'];
+  totalGames: number;
+  recordedGames: number;
+  outcomes: Partial<Record<SimulationOutcome, number>>;
+  winsA: number;
+  winsB: number;
+  activeWorkers: number;
+  gamesPerMinute: number | null;
+  etaSeconds: number | null;
+  message: string | null;
+}
+
+export interface ExperimentDetail {
+  experiment: ExperimentRow;
+  matchups: MatchupReport[];
+  engineCommits: string[];
+  progress: ExperimentProgress | null;
+}
+
+export interface ExportResult {
+  saved: boolean;
+  path: string | null;
+}
+
+export type AppEvent =
+  | { type: 'engine.status'; status: EngineStatus }
+  | { type: 'experiment.progress'; progress: ExperimentProgress }
+  | { type: 'experiment.finished'; experimentId: string; status: ExperimentRow['status']; error: string | null }
+  | { type: 'decks.changed' };
+
+/** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
+export interface ManaLabApi {
+  app: { info(): Promise<AppInfo> };
+  engine: { status(): Promise<EngineStatus>; start(): Promise<EngineStatus> };
+  decks: {
+    list(): Promise<DeckSummary[]>;
+    get(input: InputOf<'decks:get'>): Promise<DeckDetail>;
+    version(input: InputOf<'decks:version'>): Promise<DeckVersionDetail>;
+    importFiles(): Promise<ImportResult>;
+    importBundled(): Promise<ImportResult>;
+    importText(input: InputOf<'decks:importText'>): Promise<ImportResult>;
+    saveVersion(input: InputOf<'decks:saveVersion'>): Promise<SaveVersionResult>;
+    duplicate(input: InputOf<'decks:duplicate'>): Promise<DeckVersionDetail>;
+    updateMeta(input: InputOf<'decks:updateMeta'>): Promise<DeckRow>;
+    archive(input: InputOf<'decks:archive'>): Promise<void>;
+    exportDck(input: InputOf<'decks:export'>): Promise<ExportResult>;
+    validate(input: InputOf<'decks:validate'>): Promise<DeckValidation>;
+  };
+  experiments: {
+    list(): Promise<ExperimentListRow[]>;
+    get(input: InputOf<'experiments:get'>): Promise<ExperimentDetail>;
+    create(input: InputOf<'experiments:create'>): Promise<ExperimentRow>;
+    start(input: InputOf<'experiments:start'>): Promise<void>;
+    cancel(input: InputOf<'experiments:cancel'>): Promise<void>;
+    delete(input: InputOf<'experiments:delete'>): Promise<void>;
+    results(input: InputOf<'experiments:results'>): Promise<ResultRow[]>;
+    exportResults(input: InputOf<'experiments:export'>): Promise<ExportResult>;
+  };
+  settings: { get(): Promise<AppSettings>; update(input: InputOf<'settings:update'>): Promise<AppSettings> };
+  onEvent(listener: (event: AppEvent) => void): () => void;
+}
+
+export { Channels } from './channels.js';

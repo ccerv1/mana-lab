@@ -13,11 +13,17 @@
     "bootstrap": "tsx scripts/bootstrap.ts",
     "engine:build": "tsx scripts/build-engine.ts",
     "spike": "tsx scripts/spike-report.ts",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -b apps/desktop/tsconfig.json",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:engine": "tsx scripts/test-engine.ts",
-    "lint:types": "tsc -b --pretty"
+    "lint:types": "tsc -b --pretty",
+    "engine:stage": "tsx scripts/stage-engine.ts",
+    "dev": "pnpm --filter @mana-lab/desktop dev",
+    "build": "pnpm --filter @mana-lab/desktop build",
+    "package": "pnpm engine:stage && pnpm --filter @mana-lab/desktop package",
+    "package:dir": "pnpm engine:stage && pnpm --filter @mana-lab/desktop package:dir",
+    "test:e2e": "pnpm --filter @mana-lab/desktop build && pnpm --filter @mana-lab/desktop test:e2e"
   },
   "devDependencies": {
     "@mana-lab/analytics": "workspace:*",
@@ -30,6 +36,7 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "electron",
       "esbuild"
     ]
   }
