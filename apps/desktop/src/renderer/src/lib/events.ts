@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { ExperimentProgress } from '../../../shared/api';
 import { api } from './api';
 import { keys, queryClient } from './queries';
+import { navigate } from './router';
 
 interface ProgressState {
   byId: Record<string, ExperimentProgress>;
@@ -39,6 +40,9 @@ export function useAppEvents(): void {
             void queryClient.invalidateQueries({ queryKey: keys.experiments });
             void queryClient.invalidateQueries({ queryKey: keys.experiment(event.experimentId) });
             void queryClient.invalidateQueries({ queryKey: ['results', event.experimentId] });
+            break;
+          case 'navigate':
+            navigate({ name: event.route });
             break;
           case 'decks.changed':
             void queryClient.invalidateQueries({ queryKey: keys.decks });

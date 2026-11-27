@@ -28,7 +28,12 @@ linux:
   category: Game
   executableName: mana-lab
 mac:
-  target: [dmg, zip]
+  # Apple silicon and Intel builds. Unsigned until Phase 6 (signing + notarization).
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
   category: public.app-category.board-games
   identity: null
 win:

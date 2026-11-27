@@ -7,11 +7,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
 
-const exe = {
-  linux: path.resolve(import.meta.dirname, '../release/linux-unpacked/mana-lab'),
-  darwin: path.resolve(import.meta.dirname, '../release/mac/Mana Lab.app/Contents/MacOS/Mana Lab'),
-  win32: path.resolve(import.meta.dirname, '../release/win-unpacked/Mana Lab.exe'),
-}[process.platform as 'linux' | 'darwin' | 'win32'];
+const release = path.resolve(import.meta.dirname, '../release');
+const candidates: Record<string, string[]> = {
+  linux: ['linux-unpacked/mana-lab'],
+  // electron-builder names the folder after the architecture when several are built.
+  darwin: [`mac-${process.arch}`, 'mac', 'mac-arm64', 'mac-universal'].map((d) => `${d}/Mana Lab.app/Contents/MacOS/Mana Lab`),
+  win32: ['win-unpacked/Mana Lab.exe'],
+};
+const exe = (candidates[process.platform] ?? []).map((c) => path.join(release, c)).find((p) => existsSync(p));
 
 test.skip(!exe || !existsSync(exe), 'no unpacked build (run pnpm package:dir)');
 
@@ -42,5 +45,5 @@ test('packaged app runs an experiment on its bundled engine', async () => {
   await page.getByRole('button', { name: 'Start experiment' }).click();
   await expect(page.getByTestId('experiment-status')).toHaveAttribute('data-status', 'completed', { timeout: 5 * 60_000 });
   await app.close();
-  expect(resources).toContain('linux-unpacked');
+  expect(resources.startsWith(release)).toBe(true);
 });

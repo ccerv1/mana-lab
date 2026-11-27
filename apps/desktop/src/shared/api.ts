@@ -162,7 +162,8 @@ export type AppEvent =
   | { type: 'engine.status'; status: EngineStatus }
   | { type: 'experiment.progress'; progress: ExperimentProgress }
   | { type: 'experiment.finished'; experimentId: string; status: ExperimentRow['status']; error: string | null }
-  | { type: 'decks.changed' };
+  | { type: 'decks.changed' }
+  | { type: 'navigate'; route: 'settings' | 'home' };
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
 export interface ManaLabApi {

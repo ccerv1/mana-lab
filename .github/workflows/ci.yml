@@ -52,11 +52,13 @@ jobs:
           path: test-results/
 
   package:
-    needs: engine
+    needs: typescript
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +76,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm engine:build --skip-cli
       - run: pnpm package
+      - name: Packaged app runs an experiment (macOS)
+        if: runner.os == 'macOS'
+        run: pnpm --filter @mana-lab/desktop exec playwright test --config e2e/playwright.config.ts packaged
       - uses: actions/upload-artifact@v4
         with:
           name: mana-lab-${{ matrix.os }}
@@ -83,3 +88,4 @@ jobs:
             apps/desktop/release/*.dmg
             apps/desktop/release/*.zip
             apps/desktop/release/*.exe
+          if-no-files-found: warn

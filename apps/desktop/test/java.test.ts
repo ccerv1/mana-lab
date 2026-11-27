@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { resolveJava, type JavaLookupDeps } from '../src/main/java.js';
+
+const deps = (over: Partial<JavaLookupDeps> & { files?: string[] }): JavaLookupDeps => ({
+  platform: 'darwin',
+  env: {},
+  exists: (p) => (over.files ?? []).includes(p),
+  run: () => {
+    throw new Error('no java_home');
+  },
+  ...over,
+});
+
+describe('resolveJava', () => {
+  it('keeps an explicit setting', () => {
+    expect(resolveJava('/custom/java', deps({}))).toBe('/custom/java');
+  });
+
+  it('prefers JAVA_HOME', () => {
+    expect(resolveJava('java', deps({ env: { JAVA_HOME: '/jdk' }, files: ['/jdk/bin/java'] }))).toBe('/jdk/bin/java');
+  });
+
+  it('asks macOS java_home for a 17+ JDK', () => {
+    const d = deps({ run: () => '/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n', files: ['/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java'] });
+    expect(resolveJava('java', d)).toBe('/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java');
+  });
+
+  it('falls back to Homebrew OpenJDK on macOS, then to PATH', () => {
+    expect(resolveJava('java', deps({ files: ['/opt/homebrew/opt/openjdk/bin/java'] }))).toBe('/opt/homebrew/opt/openjdk/bin/java');
+    expect(resolveJava('java', deps({}))).toBe('java');
+    expect(resolveJava('java', deps({ platform: 'linux', files: ['/opt/homebrew/opt/openjdk/bin/java'] }))).toBe('java');
+  });
+});

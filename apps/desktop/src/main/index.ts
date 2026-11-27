@@ -8,6 +8,8 @@ import { DeckService } from './deck-service.js';
 import { EnginePool } from './engine-pool.js';
 import { ExperimentScheduler } from './experiment-scheduler.js';
 import { registerIpc } from './ipc.js';
+import { resolveJava } from './java.js';
+import { installMenu } from './menu.js';
 import { resolveAppPaths } from './paths.js';
 
 // Tests and portable setups can isolate all user data.
@@ -80,7 +82,7 @@ async function start(): Promise<void> {
 
   pool = new EnginePool({
     paths: paths.engine,
-    javaPath: () => settings.javaPath,
+    javaPath: () => resolveJava(settings.javaPath),
     forgeHomeRoot: paths.forgeHomeRoot,
     logDir: paths.logDir,
     onStatus: (status) => broadcast({ type: 'engine.status', status }),
@@ -107,6 +109,10 @@ async function start(): Promise<void> {
     },
   });
 
+  installMenu(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    broadcast({ type: 'navigate', route: 'settings' });
+  });
   createWindow();
   // Warm the utility engine in the background; the UI shows its status.
   void pool.utilityClient().catch(() => undefined);
@@ -127,7 +133,14 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
-app.on('window-all-closed', () => app.quit());
+// macOS convention: closing the window keeps the app (and any running experiment) alive;
+// clicking the Dock icon reopens it. Elsewhere, closing the window quits.
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+app.on('activate', () => {
+  if (store && BrowserWindow.getAllWindows().length === 0) createWindow();
+});
 
 // Stop experiments (resumable) and every engine process before exiting: no orphaned JVMs.
 app.on('before-quit', (e) => {
