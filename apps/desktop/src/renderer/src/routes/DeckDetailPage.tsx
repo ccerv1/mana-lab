@@ -64,6 +64,11 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
   const info = useMemo(() => deckInfo(linesFromVersion(version.data?.cards ?? []), lookup.data), [version.data, lookup.data]);
   const analysis = useMemo(() => analyzeDeck(info), [info]);
   const problems = useMemo(() => checkDeckRules(info, settings.data?.deckRules ?? DEFAULT_DECK_RULES), [info, settings.data]);
+  // Forge's own hint (AI:RemoveDeck:All), from the catalog.
+  const aiLimited = useMemo(
+    () => [...new Set(info.filter((c) => lookup.data?.[c.name]?.aiPlayable === false).map((c) => c.name))].sort(),
+    [info, lookup.data],
+  );
   const availability = useQuery({
     queryKey: keys.availability(selectedId ?? ''),
     queryFn: () => api.collection.deckAvailability({ versionId: selectedId! }),
@@ -223,6 +228,17 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
           <Card title="House rules">
             <RuleProblems problems={problems} />
           </Card>
+          {aiLimited.length > 0 && (
+            <Card title="Forge AI">
+              <div className="text-sm text-ink" data-testid="ai-limited">
+                <Badge tone="warning">AI-limited cards</Badge>
+                <p className="mt-2 text-xs text-ink-2">
+                  Forge marks {aiLimited.join(', ')} as cards its AI cannot play well. In simulations Forge's AI plays this deck, so these cards are likely undervalued
+                  there; see docs/ai-benchmarks.md.
+                </p>
+              </div>
+            </Card>
+          )}
           <Card title="History">
             <ol className="space-y-1">
               {deck.data.versions.map((x) => (

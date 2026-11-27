@@ -1,7 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { AppSettings } from '../../../shared/api';
-import { Banner, Button, Card, Field, inputClass, PageHeader } from '../components/ui';
+import { Banner, Button, Card, Field, inputClass, Modal, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num } from '../lib/format';
 import { keys, queryClient, useAppInfo, useCatalog, useEngine, useSettings } from '../lib/queries';
@@ -39,6 +39,7 @@ export function SettingsPage() {
     onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
   });
   const restore = useMutation({ mutationFn: () => api.data.restore(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
+  const [showNotices, setShowNotices] = useState(false);
   const [prefetchProgress, setPrefetchProgress] = useState<{ done: number; total: number } | null>(null);
   useEffect(() => api.onEvent((e) => e.type === 'images.prefetch' && setPrefetchProgress({ done: e.done, total: e.total })), []);
   const prefetch = useMutation({
@@ -259,6 +260,10 @@ export function SettingsPage() {
             <div className="flex justify-between gap-3"><dt className="text-ink-3">Platform</dt><dd className="text-ink">{info.data?.platform}</dd></div>
           </dl>
           <p className="mt-1.5 text-xs text-ink-3">GPL-3.0-or-later. Rules by Forge (GPL-3.0). Magic: The Gathering is © Wizards of the Coast.</p>
+          <Button size="sm" className="mt-2" onClick={() => setShowNotices(true)}>
+            Licenses and notices…
+          </Button>
+          <NoticesDialog open={showNotices} onOpenChange={setShowNotices} />
         </Card>
       </div>
       <div className="mt-5 flex justify-end gap-2">
@@ -267,5 +272,75 @@ export function SettingsPage() {
       </div>
       <p className="mt-2 text-right text-xs text-ink-3">Memory for {draft.workers} worker(s): about {num((draft.workers * (draft.heapMbPerWorker + 300)) / 1024, 1)} GB.</p>
     </>
+  );
+}
+
+/** Licenses of everything the build contains (spec 19.4). */
+function NoticesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const notices = useQuery({ queryKey: ['notices'], queryFn: () => api.app.notices(), enabled: open, staleTime: Infinity });
+  const exportNotices = useMutation({ mutationFn: () => api.app.exportNotices() });
+  const n = notices.data;
+  return (
+    <Modal open={open} onOpenChange={onOpenChange} title="Licenses and notices" description="What this build contains and under which licenses." wide>
+      {!n ? (
+        <div className="text-sm text-ink-2">Loading…</div>
+      ) : (
+        <div className="space-y-4 text-sm text-ink" data-testid="notices">
+          <section>
+            <h3 className="font-semibold">Mana Lab</h3>
+            <p className="text-ink-2">Free software under {n.manaLab.license}; the complete corresponding source is published with each release.</p>
+          </section>
+          <section>
+            <h3 className="font-semibold">Forge rules engine</h3>
+            <p className="text-ink-2">
+              {n.forge.tag} ({n.forge.commit.slice(0, 12)}), {n.forge.license}, unmodified. Source: <span className="break-all font-mono text-xs">{n.forge.source}</span>
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold">Card names and images</h3>
+            <p className="text-ink-2">
+              Magic: The Gathering, its card names and artwork are property of Wizards of the Coast. Card images are not distributed with Mana Lab; they are downloaded from
+              Scryfall on request and cached on this computer under Scryfall's terms. Mana Lab is not affiliated with Wizards of the Coast or Scryfall.
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold">Java runtime</h3>
+            <p className="text-ink-2">
+              {n.javaRuntime.bundled
+                ? `OpenJDK (GPL-2.0 with the Classpath Exception), linked with only the modules the engine needs: ${n.javaRuntime.modules.join(', ')}. Each module's notices are in ${n.javaRuntime.legalDir}.`
+                : 'This build runs on the Java installed on this computer; it bundles no runtime.'}
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold">Java libraries in the engine</h3>
+            {n.java ? (
+              <ul tabIndex={0} aria-label="Java libraries" className="mt-1 max-h-48 overflow-y-auto text-xs text-ink-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                {n.java.map((d) => (
+                  <li key={`${d.group}:${d.artifact}`}>
+                    {d.group}:{d.artifact} {d.version} — {d.licenses.length ? d.licenses.join('; ') : 'license not stated in its POM'}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-ink-3">Listed in packaged builds (written by pnpm engine:stage).</p>
+            )}
+          </section>
+          <section>
+            <h3 className="font-semibold">JavaScript packages ({n.npm.length})</h3>
+            <ul tabIndex={0} aria-label="JavaScript packages" className="mt-1 max-h-48 overflow-y-auto text-xs text-ink-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              {n.npm.map((p) => (
+                <li key={`${p.name}@${p.version}`}>
+                  {p.name} {p.version} — {p.license}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-ink-3">Electron and Chromium licenses are in LICENSE.electron.txt and LICENSES.chromium.html next to the application.</p>
+          </section>
+          <Button size="sm" disabled={exportNotices.isPending} onClick={() => exportNotices.mutate()}>
+            Save full notices as text…
+          </Button>
+        </div>
+      )}
+    </Modal>
   );
 }

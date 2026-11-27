@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { CatalogStatus, Store } from '@mana-lab/database';
+import { CATALOG_FORMAT_VERSION, type CatalogStatus, type Store } from '@mana-lab/database';
 import type { EngineClient } from '@mana-lab/engine-client';
 
 export interface CatalogBuildStatus {
@@ -31,7 +31,7 @@ export class CatalogService extends EventEmitter<{ status: [CatalogBuildStatus] 
   }
 
   private isCurrent(c: CatalogStatus): boolean {
-    return c.ready && c.engineCommit === this.expectedCommit;
+    return c.ready && c.engineCommit === this.expectedCommit && c.formatVersion >= CATALOG_FORMAT_VERSION;
   }
 
   get status(): CatalogBuildStatus {

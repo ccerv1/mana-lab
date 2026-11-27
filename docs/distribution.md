@@ -91,6 +91,10 @@ runtime need (`build-resources/entitlements.mac.plist`).
 ## Licenses
 
 Mana Lab is GPL-3.0-or-later. Installers include Forge's GPL-3.0 license, Mana Lab's license, and
-the OpenJDK runtime's own `legal/` notices (in `engine/jre/legal`). Card images are not
+the OpenJDK runtime's own `legal/` notices (in `engine/jre/legal`). **Settings → About → Licenses
+and notices** lists what the build actually contains: every npm package bundled into the app
+(recorded by the build, with license texts), every Java library inside the bridge jar (from the
+Maven metadata the shade plugin keeps; written by `pnpm engine:stage`), the runtime's modules, and
+the Scryfall / Wizards of the Coast notes; **Save full notices as text…** exports them. Card images are not
 redistributed: they are downloaded from Scryfall to each user's cache under Scryfall's terms.
 Magic: The Gathering is © Wizards of the Coast.

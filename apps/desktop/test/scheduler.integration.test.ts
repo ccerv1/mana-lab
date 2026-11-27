@@ -81,12 +81,22 @@ describe.skipIf(missingArtifacts(paths).length > 0)('ExperimentScheduler (real e
         for (const card of new Set([...Object.keys(fromEvents), ...Object.keys(telemetry)])) {
           const e = fromEvents[card] ?? { drawn: 0, openingHand: 0, cast: 0, landsPlayed: 0 };
           const t = telemetry[card] ?? { drawn: 0, openingHand: 0, cast: 0, landsPlayed: 0 };
-          expect({ card, ...e }).toEqual({ card, ...t });
+          const counted = (x: typeof e) => ({ card, drawn: x.drawn, openingHand: x.openingHand, cast: x.cast, landsPlayed: x.landsPlayed });
+          expect(counted(e)).toEqual(counted(t));
           compared++;
         }
       }
       // The report's final life totals agree with the result Forge reported.
       const report = gameReport(log, seatIds);
+      // Attributed damage is a conservative subset of what each card dealt the opponent in the log.
+      for (const seat of [0, 1] as const) {
+        const opponent = seatIds[1 - seat]!;
+        const telemetry = result.players.find((p) => p.seat === seat)!.cards ?? {};
+        for (const [card, t] of Object.entries(telemetry)) {
+          const logged = report.damageTaken[opponent]?.find((d) => d.source === card)?.amount ?? 0;
+          expect(t.damageToPlayers ?? 0, `${card} damage to the opponent`).toBeLessThanOrEqual(logged);
+        }
+      }
       const last = report.life.at(-1)!.life;
       expect([last[seatIds[0]!], last[seatIds[1]!]]).toEqual([result.players[0]!.finalLife, result.players[1]!.finalLife]);
     }

@@ -136,7 +136,7 @@ the updated state is published. `metadata.previousActionRejected`/`rejectionReas
 | `choose_number` | `numberValue` in `[minValue, maxValue]` | `getInteger` (X costs) |
 | `confirm` | `confirmed` or `selectedOptionIds: ["yes"|"no"]` | `confirm`, `showConfirmDialog` |
 | `input_text` | `textValue` | `showInputDialog` without options |
-| `assign_damage` (combat) | `selectedOptionIds: ["auto"]` or `["skip"]` | `assignCombatDamage` — Forge's recommended assignment |
+| `assign_damage` (combat) | `assignments: {targetId: amount}` totalling `metadata.damage`, or `selectedOptionIds: ["auto"]` (Forge's recommendation) / `["skip"]` (assign another attacker first) | `assignCombatDamage`; `metadata.targets` lists blockers (`t0`, `t1`, …) in Forge's damage order and `defender` when the attacker tramples or may divide its damage, `metadata.lethal` Forge's lethal amount per target (deathtouch: 1), `metadata.ordered` whether the order binds. The bridge rejects (`-32002`) an assignment that gives damage past a blocker without lethal damage, as Forge's own dialog does |
 | `assign_damage` (divide) | `assignments: {optionId: amount}` totalling `metadata.amount` | `assignGenericAmount` |
 
 `cancelled: true` is accepted only when `cancellable` is true.
@@ -170,7 +170,7 @@ interface SimulationBatchInput {
   maxTurns?: number | null;                 // exceeded => outcome "turn_limit"
   gameTimeoutMs?: number;                   // exceeded => outcome "timeout" (never a draw)
   aiProfiles?: [string | null, string | null];
-  cardTelemetry?: boolean;                  // default true: per-card drawn/openingHand/cast/landsPlayed
+  cardTelemetry?: boolean;                  // default true: per-card stats (below)
   recordGameIndices?: number[];             // these games also return `log` (below)
 }
 ```
@@ -180,6 +180,20 @@ A recorded game's `simulation.gameCompleted` result carries
 normalized engine event (sequence numbers from 1) and a board snapshot at each step change and at
 the end. Recorded simulation games are AI-versus-AI, so both hands are shown. Capped at 20,000
 events and 2,000 snapshots (`truncated`).
+
+With card telemetry each player result has `cards: {[name]: CardGameStat}` (spec 12.2):
+
+| Field | Meaning |
+|---|---|
+| `drawn`, `openingHand` | copies drawn (opening hand included), copies in the opening hand |
+| `cast`, `landsPlayed` | spells cast, land plays |
+| `resolved` | cast spells that resolved; countered or fizzled spells do not count |
+| `castTurnSum` | sum of the global turn numbers of the casts (`/ cast` = average cast turn) |
+| `damageToPlayers`, `damageToCreatures` | damage the card dealt to the opponent and to the opponent's creatures, counted only while its owner controlled it (stolen permanents and copies are not attributed) |
+| `unusedAtEnd` | copies still in hand when the game ended |
+
+Life gained, extra cards drawn, discards, removal and counters have no reliable source in Forge's
+events and are not attributed. Results recorded by earlier bridges lack the last five fields.
 
 Outcomes: `win`, `draw`, `turn_limit`, `timeout`, `error`, `cancelled`. If a game thread cannot be
 stopped after a timeout, the batch ends with `workerHealthy: false` and the process must be replaced.

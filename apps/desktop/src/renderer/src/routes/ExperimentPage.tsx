@@ -7,8 +7,8 @@ import { DeckSwatch, ExperimentStatusBadge, OUTCOME_LABEL, OutcomeBadge } from '
 import { Badge, Banner, Button, Card, inputClass, Modal, PageHeader, ProgressBar, Spinner, Stat, cx } from '../components/ui';
 import { api } from '../lib/api';
 import { useProgress } from '../lib/events';
-import { ci, duration, errorMessage, num, pct, when } from '../lib/format';
-import { keys, queryClient, useExperiment } from '../lib/queries';
+import { ci, duration, errorMessage, isNum, num, pct, when } from '../lib/format';
+import { keys, queryClient, useExperiment, useLookup } from '../lib/queries';
 import { navigate } from '../lib/router';
 
 const PAGE = 50;
@@ -77,6 +77,7 @@ function GameLengthChart({ m }: { m: MatchupReport }) {
 }
 
 function CardTable({ cards }: { cards: CardPerformance[] }) {
+  const lookup = useLookup(cards.map((c) => c.card));
   if (cards.length === 0) return <div className="text-sm text-ink-2">No card observations yet.</div>;
   return (
     <div className="overflow-x-auto">
@@ -88,6 +89,10 @@ function CardTable({ cards }: { cards: CardPerformance[] }) {
             <th className="py-2 pr-3 text-right font-medium">Opening hand</th>
             <th className="py-2 pr-3 text-right font-medium" title="Share of games in which it was cast (lands: played)">Cast / played</th>
             <th className="py-2 pr-3 text-right font-medium" title="Copies cast or played per copy drawn">Per copy drawn</th>
+            <th className="py-2 pr-3 text-right font-medium" title="Cast spells that resolved (countered or fizzled ones did not)">Resolved</th>
+            <th className="py-2 pr-3 text-right font-medium" title="Mean turn of the casts; Forge counts both players' turns">Cast turn</th>
+            <th className="py-2 pr-3 text-right font-medium" title="Damage to the opponent / to the opponent's creatures per game drawn, while you controlled the card">Damage / game</th>
+            <th className="py-2 pr-3 text-right font-medium" title="Copies still in hand at the end, per game drawn">Left in hand</th>
             <th className="py-2 pr-3 text-right font-medium">Win % when drawn</th>
             <th className="py-2 text-right font-medium">Win % when not drawn</th>
           </tr>
@@ -95,13 +100,26 @@ function CardTable({ cards }: { cards: CardPerformance[] }) {
         <tbody className="tnum divide-y divide-line">
           {cards.map((c) => (
             <tr key={c.card}>
-              <td className="py-1.5 pr-3 text-ink">{c.card}</td>
+              <td className="py-1.5 pr-3 text-ink">
+                {c.card}{' '}
+                {lookup.data?.[c.card]?.aiPlayable === false && (
+                  <Badge tone="warning" title="Forge marks this card as one its AI cannot play well; its numbers say more about the AI than the card">
+                    AI-limited
+                  </Badge>
+                )}
+              </td>
               <td className="py-1.5 pr-3 text-right text-ink-2">{pct(c.drawFrequency, 0)}</td>
               <td className="py-1.5 pr-3 text-right text-ink-2">{pct(c.openingHandFrequency, 0)}</td>
               <td className="py-1.5 pr-3 text-right text-ink-2">{pct(c.castFrequency, 0)}</td>
               <td className={cx('py-1.5 pr-3 text-right', c.copiesDrawn > 0 && c.castConversion === 0 ? 'text-warning' : 'text-ink-2')}>
                 {Number.isFinite(c.castConversion) ? c.castConversion.toFixed(2) : '—'}
               </td>
+              <td className="py-1.5 pr-3 text-right text-ink-2">{pct(c.resolutionRate, 0)}</td>
+              <td className="py-1.5 pr-3 text-right text-ink-2">{num(c.averageCastTurn, 1)}</td>
+              <td className="py-1.5 pr-3 text-right text-ink-2">
+                {isNum(c.damageToPlayersPerGame) ? `${num(c.damageToPlayersPerGame, 1)} / ${num(c.damageToCreaturesPerGame, 1)}` : '—'}
+              </td>
+              <td className="py-1.5 pr-3 text-right text-ink-2">{num(c.unusedPerGame, 2)}</td>
               <td className="py-1.5 pr-3 text-right text-ink" title={`95% CI ${ci(c.winRateWhenDrawn)} · ${c.gamesDrawn} games`}>
                 {pct(c.winRateWhenDrawn.point, 0)}
               </td>

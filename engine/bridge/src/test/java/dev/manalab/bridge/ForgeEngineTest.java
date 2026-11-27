@@ -97,6 +97,7 @@ class ForgeEngineTest {
         assertNotNull(completed);
         assertEquals("completed", completed.get("status").getAsString());
         assertEquals(4, games.size());
+        int totalDamage = 0;
         for (int i = 0; i < 4; i++) {
             final JsonObject g = games.get(i);
             assertEquals(i, g.get("gameIndex").getAsInt());
@@ -104,9 +105,24 @@ class ForgeEngineTest {
             assertTrue(List.of("win", "draw", "turn_limit").contains(g.get("outcome").getAsString()), g.toString());
             assertEquals(2, g.getAsJsonArray("players").size());
             assertTrue(g.getAsJsonArray("players").get(0).getAsJsonObject().has("cards"));
+            // Per-card telemetry (spec 12.2) stays within its own bounds.
+            for (final var pe : g.getAsJsonArray("players")) {
+                final JsonObject cards = pe.getAsJsonObject().getAsJsonObject("cards");
+                for (final var ce : cards.entrySet()) {
+                    final JsonObject c = ce.getValue().getAsJsonObject();
+                    final String where = ce.getKey() + " in game " + i;
+                    assertTrue(c.get("resolved").getAsInt() <= c.get("cast").getAsInt(), "resolved <= cast: " + where);
+                    assertTrue(c.get("castTurnSum").getAsInt() >= c.get("cast").getAsInt(), "cast turns are >= 1: " + where);
+                    assertTrue(c.get("damageToPlayers").getAsInt() >= 0 && c.get("damageToCreatures").getAsInt() >= 0, where);
+                    assertTrue(c.get("unusedAtEnd").getAsInt() <= c.get("drawn").getAsInt(), "unused <= drawn: " + where);
+                }
+            }
+            totalDamage += sumDamage(g);
             // Only the requested game carries a full log.
             assertEquals(i == 1, g.has("log"), "log only for recorded games");
         }
+        // Blue Tempo vs Dark Dreams always deals some attributable damage over four games.
+        assertTrue(totalDamage > 0, "some damage attributed to source cards");
         final JsonObject log = games.get(1).getAsJsonObject("log");
         assertTrue(log.getAsJsonArray("events").size() > 20, "events recorded");
         assertTrue(log.getAsJsonArray("snapshots").size() > 5, "snapshots recorded");
@@ -115,6 +131,17 @@ class ForgeEngineTest {
         assertEquals("junit:1", first.get("gameId").getAsString());
         final JsonObject lastSnap = log.getAsJsonArray("snapshots").get(log.getAsJsonArray("snapshots").size() - 1).getAsJsonObject();
         assertEquals("completed", lastSnap.getAsJsonObject("state").get("status").getAsString());
+    }
+
+    private static int sumDamage(final JsonObject game) {
+        int total = 0;
+        for (final var pe : game.getAsJsonArray("players")) {
+            for (final var ce : pe.getAsJsonObject().getAsJsonObject("cards").entrySet()) {
+                total += ce.getValue().getAsJsonObject().get("damageToPlayers").getAsInt();
+                total += ce.getValue().getAsJsonObject().get("damageToCreatures").getAsInt();
+            }
+        }
+        return total;
     }
 
     @Test

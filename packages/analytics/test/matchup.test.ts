@@ -110,4 +110,28 @@ describe('cardPerformance', () => {
     expect(ship?.gamesCast).toBe(1);
     expect(ship?.winRateWhenCast.point).toBe(1);
   });
+
+  it('reports spec 12.2 metrics only from results that carry them', () => {
+    const extended = (i: number, winner: number, stat: Partial<NonNullable<SimulationGameResult['players'][number]['cards']>[string]>) => {
+      const g = game(i, 'win', winner, 0, {});
+      g.players[0]!.cards = { 'Psychic Venom': { drawn: 1, openingHand: 0, cast: 1, landsPlayed: 0, ...stat } };
+      return g;
+    };
+    const results = [
+      extended(0, 0, { resolved: 1, castTurnSum: 3, damageToPlayers: 6, damageToCreatures: 0, unusedAtEnd: 0 }),
+      extended(1, 1, { cast: 2, resolved: 1, castTurnSum: 9, damageToPlayers: 2, damageToCreatures: 1, unusedAtEnd: 1, drawn: 3 }),
+      // An older result without the fields: counted for draws and casts, not for the new metrics.
+      game(2, 'win', 0, 0, { 'Psychic Venom': [1, 1, 1] }),
+    ];
+    const venom = cardPerformance(results, 'A').find((c) => c.card === 'Psychic Venom')!;
+    expect(venom.copiesCast).toBe(4);
+    expect(venom.resolutionRate).toBeCloseTo(2 / 3); // 2 of 3 casts in results that record it
+    expect(venom.averageCastTurn).toBeCloseTo(12 / 3);
+    expect(venom.damageToPlayersPerGame).toBeCloseTo(4);
+    expect(venom.damageToCreaturesPerGame).toBeCloseTo(0.5);
+    expect(venom.unusedPerGame).toBeCloseTo(0.5);
+    const old = cardPerformance([game(0, 'win', 0, 0, { 'Pirate Ship': [1, 0, 1] })], 'A')[0]!;
+    expect(Number.isNaN(old.resolutionRate)).toBe(true);
+    expect(Number.isNaN(old.damageToPlayersPerGame)).toBe(true);
+  });
 });

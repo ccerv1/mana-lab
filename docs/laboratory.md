@@ -91,10 +91,15 @@ it already exists), Forge validates it, and both versions then play every oppone
 * **Game length** shows decisive games by final turn, stacked by winner (Forge counts both players'
   turns: turn 20 is about ten turns each).
 * **Card performance** per deck: how often a card was drawn, in the opening hand, cast (or played,
-  for lands), copies used per copy drawn, and win rate when drawn vs not drawn. These are
-  **correlations**, not causal effects — see `simulation-methodology.md`. A "per copy drawn" of
-  0.00 is highlighted: Forge's AI drew the card but never cast it, which usually says more about
-  the AI than about the card.
+  for lands), copies used per copy drawn, the share of casts that resolved (countered or fizzled
+  spells did not), the average turn it was cast, damage it dealt to the opponent and to the
+  opponent's creatures per game drawn, copies left in hand at the end, and win rate when drawn vs
+  not drawn. Damage is attributed conservatively: only while you controlled the card and only
+  against the opponent. These are **correlations**, not causal effects — see
+  `simulation-methodology.md`. A "per copy drawn" of 0.00 is highlighted: Forge's AI drew the card
+  but never cast it, which usually says more about the AI than about the card. Experiments recorded
+  before these metrics existed show "—" for them. Cards Forge marks as ones its AI cannot play well
+  carry an **AI-limited** badge (see `ai-benchmarks.md`).
 * **Games** is the per-game log (seed, who was on the play, outcome, turns, final life,
   mulligans), filterable by outcome.
 * **Reproducibility** lists the deck versions, Forge version and commit, seed, limits and AI

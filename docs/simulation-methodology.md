@@ -42,9 +42,17 @@ Excluded games are always reported with their counts; they are never counted as 
 ## Per-card telemetry
 
 Per game and seat the bridge counts, per card name: copies drawn (opening hand + library→hand
-moves after the game starts), copies in the opening hand, spells cast, and land plays. From these:
-draw frequency, opening-hand frequency, cast frequency, cast conversion (copies used / copies drawn)
-and win rate when drawn / cast / not drawn.
+moves after the game starts), copies in the opening hand, spells cast, land plays, cast spells
+that resolved, the turns of the casts, damage dealt to the opponent and to the opponent's
+creatures, and copies left in hand at the end. From these: draw frequency, opening-hand frequency,
+cast frequency, cast conversion (copies used / copies drawn), resolution rate, average cast turn,
+damage per game drawn, unused copies per game drawn, and win rate when drawn / cast / not drawn.
+
+**Attribution is conservative** (spec 12.2): damage counts for a card only when Forge names it as
+the source, while its owner controls it, and only against the opponent or the opponent's
+creatures; stolen permanents, copies and self-damage are not attributed. Life gained, extra cards
+drawn, discards, removal and counters carry no reliable source in Forge's events, so they are not
+reported rather than guessed.
 
 **These are correlations, not causal effects** (spec 12.4):
 

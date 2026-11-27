@@ -12,7 +12,7 @@ const call =
     ipcRenderer.invoke(channel, input) as Promise<T>;
 
 const api: ManaLabApi = {
-  app: { info: call(Channels.appInfo) },
+  app: { info: call(Channels.appInfo), notices: call(Channels.appNotices), exportNotices: call(Channels.appExportNotices) },
   engine: { status: call(Channels.engineStatus), start: call(Channels.engineStart) },
   decks: {
     list: call(Channels.decksList),

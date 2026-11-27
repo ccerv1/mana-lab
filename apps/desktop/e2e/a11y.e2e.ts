@@ -45,6 +45,8 @@ test('main screens have no serious accessibility violations', async () => {
         await nav(page, 'Decks');
         await page.getByRole('cell', { name: /Blue Tempo/ }).click();
         await expect(page.getByRole('heading', { name: 'Blue Tempo' })).toBeVisible();
+        // Forge's AI:RemoveDeck:All hint, from the catalog.
+        await expect(page.getByTestId('ai-limited')).toContainText('Twiddle');
       },
     ],
     [
@@ -72,12 +74,24 @@ test('main screens have no serious accessibility violations', async () => {
       },
     ],
     ['Settings', () => nav(page, 'Settings')],
+    [
+      'Licenses and notices',
+      async () => {
+        await nav(page, 'Settings');
+        await page.getByRole('button', { name: 'Licenses and notices…' }).click();
+        const notices = page.getByTestId('notices');
+        await expect(notices).toContainText('forge-2.0.16');
+        await expect(notices).toContainText(/react \d+\.\d+\.\d+ — MIT/);
+        await expect(notices).toContainText(/OpenJDK|bundles no runtime/);
+      },
+    ],
   ];
 
   const problems: string[] = [];
   for (const theme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     for (const [name, open] of screens) {
+      if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
       await open();
       await page.waitForTimeout(300);
       // Electron pages cannot open the helper page @axe-core/playwright needs; inject axe directly.

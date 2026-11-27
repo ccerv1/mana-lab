@@ -129,6 +129,8 @@ public final class CatalogExporter {
         c.addProperty("isLand", t != null && t.isLand());
         c.addProperty("isBasicLand", t != null && t.isBasicLand());
         c.addProperty("isCreature", t != null && t.isCreature());
+        // Forge's own hint (AI:RemoveDeck:All): its AI cannot play the card well.
+        c.addProperty("aiPlayable", r.getAiHints() == null || !r.getAiHints().getRemAIDecks());
 
         final JsonArray faces = new JsonArray();
         final Set<String> apis = new TreeSet<>();

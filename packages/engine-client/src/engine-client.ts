@@ -76,8 +76,12 @@ export class EngineRequestError extends Error {
 }
 
 export class EngineExitedError extends Error {
-  constructor(readonly exitCode: number | null, readonly signal: NodeJS.Signals | null) {
-    super(`engine process exited (code ${exitCode}, signal ${signal})`);
+  constructor(
+    readonly exitCode: number | null,
+    readonly signal: NodeJS.Signals | null,
+    message?: string,
+  ) {
+    super(message ?? `engine process exited (code ${exitCode}, signal ${signal})`);
     this.name = 'EngineExitedError';
   }
 }
@@ -149,6 +153,7 @@ export class EngineClient extends EventEmitter<EngineEvents> {
     readline.createInterface({ input: child.stdout }).on('line', (line) => this.onLine(line));
     readline.createInterface({ input: child.stderr }).on('line', (line) => options.onLog?.(line));
     child.on('exit', (code, signal) => {
+      if (this.exited) return; // already reported (could not be started)
       this.exited = new EngineExitedError(code, signal);
       for (const [id, p] of this.pending) {
         clearTimeout(p.timer);
@@ -159,6 +164,15 @@ export class EngineClient extends EventEmitter<EngineEvents> {
     });
     child.on('error', (err) => {
       options.onLog?.(`[engine-client] spawn error: ${err.message}`);
+      // A process that could not be started may never emit 'exit': fail pending requests now.
+      if (this.exited) return;
+      this.exited = new EngineExitedError(null, null, `Java could not be started: ${err.message}`);
+      for (const [id, p] of this.pending) {
+        clearTimeout(p.timer);
+        p.reject(this.exited);
+        this.pending.delete(id);
+      }
+      this.emit('exit', this.exited);
     });
   }
 
@@ -368,10 +382,19 @@ export class EngineClient extends EventEmitter<EngineEvents> {
   ): Promise<{ status: SimulationStatus; results: SimulationGameResult[] }> {
     const id = input.simulationId ?? `sim-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const results: SimulationGameResult[] = [];
+    // A failing callback (e.g. the database cannot be written) must not throw out of the protocol
+    // reader: the batch is cancelled and the run rejects with that error.
+    let callbackError: unknown = null;
     const onResult = (r: SimulationGameResult) => {
-      if (r.simulationId === id) {
-        results.push(r);
+      if (r.simulationId !== id) return;
+      results.push(r);
+      try {
         onGame?.(r);
+      } catch (e) {
+        if (callbackError === null) {
+          callbackError = e;
+          void this.cancelSimulation(id).catch(() => undefined);
+        }
       }
     };
     this.on('simulation.gameCompleted', onResult);
@@ -393,6 +416,7 @@ export class EngineClient extends EventEmitter<EngineEvents> {
       });
       await this.startSimulation({ ...input, simulationId: id });
       const status = await done;
+      if (callbackError !== null) throw callbackError;
       return { status, results };
     } finally {
       this.off('simulation.gameCompleted', onResult);

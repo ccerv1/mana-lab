@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -662,29 +663,88 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     public Map<CardView, Integer> assignCombatDamage(final CardView attacker, final List<CardView> blockers, final int damage,
                                                      final GameEntityView defender, final boolean overrideOrder,
                                                      final boolean maySkip) {
-        // Manual damage division needs Forge-side validation that is not wired up yet; offer Forge's
-        // own recommended assignment (and "assign another first" when Forge allows it).
+        // Mana Lab replaces Forge's assignment dialog (VAssignCombatDamage): the targets in Forge's
+        // order with Forge's lethal amounts, validated in GameSession the way that dialog does.
+        final Game game = controller.getGame();
+        final Card att = game.findById(attacker.getId());
+        final boolean deathtouch = att != null && att.hasKeyword(forge.game.keyword.Keyword.DEATHTOUCH);
+        final boolean trample = att != null && att.hasKeyword(forge.game.keyword.Keyword.TRAMPLE);
+        final boolean divideAny = overrideOrder && att != null && att.hasKeyword("You may assign CARDNAME's combat damage divided as you choose among "
+                + "defending player and/or any number of creatures they control.");
         final DecisionBuilder b = new DecisionBuilder("assign_damage", PendingDecision.Type.DIALOG, null);
         b.prompt = "Assign " + damage + " combat damage from " + attacker.getCurrentState().getName();
         b.option("auto", "Use Forge's recommended assignment", "auto", StateProjector.cardId(attacker), null, false);
         if (maySkip) {
             b.option("skip", "Assign another creature's damage first", "skip", null, null, false);
         }
-        b.d.minSelections = 1;
+        final List<String> targets = new ArrayList<>();
+        final Map<String, Integer> lethal = new LinkedHashMap<>();
+        final JsonObject lethalMeta = new JsonObject();
+        int i = 0;
+        for (final CardView c : blockers) {
+            final String id = "t" + i++;
+            b.option(id, c.getCurrentState().getName(), c, StateProjector.cardId(c), null, false);
+            final int l = deathtouch ? Math.min(1, Math.max(0, c.getLethalDamage())) : Math.max(0, c.getLethalDamage());
+            targets.add(id);
+            lethal.put(id, l);
+            lethalMeta.addProperty(id, l);
+        }
+        if (defender != null && (trample || divideAny)) {
+            final String label = defender instanceof PlayerView pv ? pv.getName() : defender instanceof CardView cv ? cv.getCurrentState().getName() : "Defender";
+            b.option("defender", label, DEFENDER, defender instanceof CardView cv ? StateProjector.cardId(cv) : null,
+                    defender instanceof PlayerView pv ? StateProjector.playerId(pv) : null, false);
+            targets.add("defender");
+            final int l = defender instanceof PlayerView pv ? pv.getLife() : Integer.MAX_VALUE;
+            lethal.put("defender", l);
+            lethalMeta.addProperty("defender", l);
+        }
+        b.d.minSelections = 0;
         b.d.maxSelections = 1;
+        b.d.assignAmount = damage;
+        b.d.assignTargets = targets;
+        b.d.assignLethal = lethal;
+        // Forge's dialog: blockers in order unless the order is overridden; with "divided as you
+        // choose" anything goes; otherwise the defender only after every blocker has lethal.
+        b.d.assignOrdered = !overrideOrder;
+        b.d.assignDefenderNeedsLethal = !divideAny;
+        b.d.assignChoiceIds = maySkip ? java.util.Set.of("auto", "skip") : java.util.Set.of("auto");
         final JsonArray bl = new JsonArray();
         blockers.forEach(c -> bl.add(StateProjector.cardId(c)));
         b.meta.add("blockerIds", bl);
         b.meta.addProperty("damage", damage);
         b.meta.addProperty("defenderId", StateProjector.entityId(defender));
-        b.meta.addProperty("manualAssignmentSupported", false);
+        b.meta.addProperty("manualAssignmentSupported", true);
+        final JsonArray order = new JsonArray();
+        targets.forEach(order::add);
+        b.meta.add("targets", order);
+        b.meta.add("lethal", lethalMeta);
+        b.meta.addProperty("ordered", !overrideOrder);
+        b.meta.addProperty("deathtouch", deathtouch);
         final JsonObject r = await(b);
+        if (isCancelled(r)) {
+            return recommendedDamage(attacker, blockers, damage, defender, overrideOrder);
+        }
+        if (r.has("assignments") && r.get("assignments").isJsonObject()) {
+            final Map<CardView, Integer> out = new HashMap<>();
+            for (final Map.Entry<String, JsonElement> e : r.getAsJsonObject("assignments").entrySet()) {
+                final int v = e.getValue().getAsInt();
+                if (v <= 0) {
+                    continue;
+                }
+                final Object o = b.d.options.get(e.getKey());
+                // PlayerControllerHuman maps a null key to the defender.
+                out.merge(o == DEFENDER ? null : (CardView) o, v, Integer::sum);
+            }
+            return out;
+        }
         final List<Object> sel = selectedObjects(b.d, r);
-        if (!isCancelled(r) && !sel.isEmpty() && "skip".equals(sel.get(0))) {
+        if (!sel.isEmpty() && "skip".equals(sel.get(0))) {
             return null;
         }
         return recommendedDamage(attacker, blockers, damage, defender, overrideOrder);
     }
+
+    private static final Object DEFENDER = new Object();
 
     private Map<CardView, Integer> recommendedDamage(final CardView attacker, final List<CardView> blockers, final int damage,
                                                      final GameEntityView defender, final boolean overrideOrder) {

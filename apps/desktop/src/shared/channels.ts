@@ -1,6 +1,8 @@
 /** Channel names, shared so preload and main cannot drift apart. */
 export const Channels = {
   appInfo: 'app:info',
+  appNotices: 'app:notices',
+  appExportNotices: 'app:exportNotices',
   engineStatus: 'engine:status',
   engineStart: 'engine:start',
   decksList: 'decks:list',

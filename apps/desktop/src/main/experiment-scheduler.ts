@@ -26,6 +26,8 @@ interface ActiveRun {
   workers: Map<number, { client: EngineClient; simulationId: string | null }>;
   cancelled: boolean;
   interrupted: boolean;
+  /** A failure that stops the whole run (e.g. results can no longer be saved). */
+  fatal: string | null;
   failures: string[];
   totalGames: number;
   recordedGames: number;
@@ -119,6 +121,7 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
       workers: new Map(),
       cancelled: false,
       interrupted: false,
+      fatal: null,
       failures: [],
       totalGames: total,
       recordedGames: counts.gamesRecorded,
@@ -154,7 +157,10 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
           run.failures.push(`${run.queue.reduce((k, b) => k + b.count, 0)} game(s) not run: ${errors.join('; ')}`);
         }
       }
-      if (run.interrupted) {
+      if (run.fatal) {
+        status = 'failed';
+        error = run.fatal;
+      } else if (run.interrupted) {
         status = 'interrupted';
       } else if (run.cancelled) {
         status = 'cancelled';
@@ -298,7 +304,16 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
   }
 
   private record(run: ActiveRun, matchup: MatchupRow, runId: string, r: SimulationGameResult, commit: string): void {
-    if (!this.store.experiments.insertResult(run.experimentId, matchup.id, runId, r, commit)) return;
+    let inserted: boolean;
+    try {
+      inserted = this.store.experiments.insertResult(run.experimentId, matchup.id, runId, r, commit);
+    } catch (e) {
+      // Results that cannot be saved are not results: stop the run (resumable later) rather than
+      // keep playing games that would be lost.
+      this.abort(run, `Game results could not be saved (${(e as Error).message}). Recorded games are kept; resume once the problem is fixed.`);
+      throw e;
+    }
+    if (!inserted) return;
     run.recordedGames++;
     run.sessionGames++;
     run.outcomes[r.outcome] = (run.outcomes[r.outcome] ?? 0) + 1;
@@ -331,6 +346,18 @@ export class ExperimentScheduler extends EventEmitter<SchedulerEvents> {
     if (!force && now - run.lastEmit < (this.options.progressIntervalMs ?? 250)) return;
     run.lastEmit = now;
     this.emit('progress', this.snapshot(run, status));
+  }
+
+  private abort(run: ActiveRun, reason: string): void {
+    if (run.fatal) return;
+    run.fatal = reason;
+    run.cancelled = true;
+    run.queue.length = 0;
+    run.message = reason;
+    for (const w of run.workers.values()) {
+      if (w.simulationId) w.client.cancelSimulation(w.simulationId).catch(() => {});
+    }
+    this.emitProgress(run, true);
   }
 
   /** Stops an experiment; recorded games are kept and the rest can be resumed later. */

@@ -14,7 +14,7 @@
  *     --no-jre  skip the runtime (the app then needs Java 17+ installed)
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readPin, repoRoot } from './lib.js';
@@ -44,6 +44,32 @@ for (const f of RES_FILES) {
 cpSync(jar, path.join(out, 'mana-lab-bridge.jar'));
 cpSync(path.join(repoRoot, 'engine', 'forge.pin.json'), path.join(out, 'forge.pin.json'));
 cpSync(path.join(repoRoot, 'engine', 'forge', 'LICENSE'), path.join(out, 'FORGE-LICENSE.txt'));
+writeFileSync(path.join(out, 'java-dependencies.json'), `${JSON.stringify(javaDependencies(jar), null, 2)}\n`);
+
+/**
+ * Third-party notices (spec 19.4): the Maven artifacts shaded into the bridge jar, read from the
+ * pom.properties / pom.xml files the shade plugin keeps under META-INF/maven.
+ */
+function javaDependencies(jarFile: string) {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'manalab-poms-'));
+  const jarTool = path.join(path.dirname(jlinkPath()), process.platform === 'win32' ? 'jar.exe' : 'jar');
+  execFileSync(existsSync(jarTool) ? jarTool : 'jar', ['xf', path.resolve(jarFile), 'META-INF/maven'], { cwd: tmp, stdio: 'ignore' });
+  const root = path.join(tmp, 'META-INF', 'maven');
+  const deps: Array<{ group: string; artifact: string; version: string; licenses: string[]; url: string | null }> = [];
+  for (const group of existsSync(root) ? readdirSync(root) : []) {
+    for (const artifact of readdirSync(path.join(root, group))) {
+      const dir = path.join(root, group, artifact);
+      const props = existsSync(path.join(dir, 'pom.properties')) ? readFileSync(path.join(dir, 'pom.properties'), 'utf8') : '';
+      const pom = existsSync(path.join(dir, 'pom.xml')) ? readFileSync(path.join(dir, 'pom.xml'), 'utf8') : '';
+      const licenseBlock = pom.match(/<licenses>([\s\S]*?)<\/licenses>/)?.[1] ?? '';
+      const licenses = [...licenseBlock.matchAll(/<name>\s*([^<]+?)\s*<\/name>/g)].map((m) => m[1]!);
+      const projectUrl = pom.replace(/<parent>[\s\S]*?<\/parent>/, '').replace(/<licenses>[\s\S]*?<\/licenses>/, '').match(/<url>\s*([^<]+?)\s*<\/url>/)?.[1] ?? null;
+      deps.push({ group, artifact, version: props.match(/^version=(.*)$/m)?.[1]?.trim() ?? '', licenses, url: projectUrl });
+    }
+  }
+  rmSync(tmp, { recursive: true, force: true });
+  return deps.sort((a, b) => `${a.group}:${a.artifact}`.localeCompare(`${b.group}:${b.artifact}`));
+}
 
 /**
  * JDK modules the bridge and Forge use (jdeps --print-module-deps on the bridge jar), plus charsets

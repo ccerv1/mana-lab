@@ -712,6 +712,12 @@ public final class GameSession {
             }
             default -> { }
         }
+        if (d.assignAmount != null && !r.has("assignments") && !d.assignChoiceIds.isEmpty()) {
+            // Combat damage: Forge's recommendation or "assign another first" instead of numbers.
+            if (ids.size() == 1 && d.assignChoiceIds.contains(ids.get(0))) {
+                return;
+            }
+        }
         if (d.assignAmount != null) {
             if (!r.has("assignments") || !r.get("assignments").isJsonObject()) {
                 throw new RpcException(RpcException.INVALID_DECISION, "assignments {optionId: amount} is required");
@@ -731,6 +737,9 @@ public final class GameSession {
             if (sum != d.assignAmount) {
                 throw new RpcException(RpcException.INVALID_DECISION, "Assignments must total " + d.assignAmount);
             }
+            if (d.assignTargets != null) {
+                checkCombatOrder(d, r.getAsJsonObject("assignments"));
+            }
             return;
         }
         final Set<String> seen = new HashSet<>();
@@ -749,6 +758,49 @@ public final class GameSession {
             throw new RpcException(RpcException.INVALID_DECISION, "Select between " + d.minSelections + " and "
                     + d.maxSelections + " options");
         }
+    }
+
+    /**
+     * The order Forge's own assignment dialog enforces (VAssignCombatDamage): with a binding order,
+     * a blocker gets damage only after every earlier blocker has lethal damage; the defender (trample)
+     * only after every blocker has lethal, unless the attacker may divide its damage as it chooses.
+     * Lethal amounts are Forge's (deathtouch counts 1).
+     */
+    static void checkCombatOrder(final PendingDecision d, final JsonObject assignments) throws RpcException {
+        boolean earlierShort = false;
+        String shortName = null;
+        for (final String id : d.assignTargets) {
+            final int v = assignments.has(id) ? assignments.get(id).getAsInt() : 0;
+            final boolean isDefender = "defender".equals(id);
+            if (v > 0 && earlierShort && (isDefender ? d.assignDefenderNeedsLethal : d.assignOrdered)) {
+                throw new RpcException(RpcException.INVALID_DECISION, (isDefender ? "Damage can go to the defender" : "Damage can go to "
+                        + labelOf(d, id)) + " only after " + shortName + " has lethal damage ("
+                        + d.assignLethal.get(firstShort(d, assignments)) + ")");
+            }
+            if (!isDefender && v < d.assignLethal.getOrDefault(id, 0) && !earlierShort) {
+                earlierShort = true;
+                shortName = labelOf(d, id);
+            }
+        }
+        for (final String id : assignments.keySet()) {
+            if (!d.assignTargets.contains(id)) {
+                throw new RpcException(RpcException.INVALID_DECISION, "Option " + id + " cannot receive damage");
+            }
+        }
+    }
+
+    private static String firstShort(final PendingDecision d, final JsonObject a) {
+        for (final String id : d.assignTargets) {
+            if (!"defender".equals(id) && (a.has(id) ? a.get(id).getAsInt() : 0) < d.assignLethal.getOrDefault(id, 0)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private static String labelOf(final PendingDecision d, final String id) {
+        final Object o = d.options.get(id);
+        return o instanceof forge.game.card.CardView cv ? cv.getCurrentState().getName() : id;
     }
 
     private static boolean isDisabled(final PendingDecision d, final String id) {

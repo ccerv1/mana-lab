@@ -291,6 +291,29 @@ describe.skipIf(missingArtifacts(paths).length > 0)('card interaction scenarios 
     expect(s.card('human', 'Grizzly Bears')).toBeUndefined();
   });
 
+  it('Trample damage assignment: Forge rejects damage past a blocker without lethal, then applies a valid split', async () => {
+    s = await Scenario.start(
+      client,
+      setup({ removesummoningsickness: 'true', humanbattlefield: 'Colossal Dreadmaw', aibattlefield: 'Grizzly Bears', ailife: 6 }),
+      { aiDeck: 'green-aggro' },
+    );
+    const wurm = s.card('human', 'Colossal Dreadmaw')!;
+    await s.passTo((_sc, d) => d.kind === 'choose_attackers');
+    await s.respond({ selectedOptionIds: [`card:${wurm.instanceId}`, 'button:ok'] });
+    // Facing lethal trample damage, Forge's AI blocks with the Bears; the attacker then assigns.
+    const d = await s.passTo((_sc, x) => x.kind === 'assign_damage' || _sc.state.phase === 'postcombat_main');
+    expect(d.kind, 'the AI blocked and Forge asked for the damage assignment').toBe('assign_damage');
+    expect(d.metadata.manualAssignmentSupported).toBe(true);
+    expect(d.metadata.targets).toEqual(['t0', 'defender']);
+    expect((d.metadata.lethal as Record<string, number>).t0).toBe(2);
+    // All six to the player skips the blocker's lethal damage: Forge's order rule rejects it.
+    await expect(s.respond({ assignments: { t0: 0, defender: 6 } }, 'assign_damage')).rejects.toThrow(/only after Grizzly Bears has lethal damage/);
+    await s.respond({ assignments: { t0: 2, defender: 4 } }, 'assign_damage');
+    await s.passTo((sc) => sc.state.phase === 'postcombat_main');
+    expect(s.player('ai').life).toBe(2);
+    expect(s.card('ai', 'Grizzly Bears', 'graveyard')).toBeDefined();
+  });
+
   it('Howling Mine tapped by Icy Manipulator during upkeep gives no extra card', async () => {
     s = await Scenario.start(client, setup({ activephase: 'UPKEEP', humanbattlefield: 'Howling Mine;Icy Manipulator;Island', humanhand: '' }));
     const mine = s.card('human', 'Howling Mine')!;

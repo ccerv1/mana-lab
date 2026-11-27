@@ -32,7 +32,10 @@ import forge.game.Match;
 import forge.game.card.Card;
 import forge.game.event.GameEvent;
 import forge.game.event.GameEventCardChangeZone;
+import forge.game.event.GameEventCardDamaged;
 import forge.game.event.GameEventLandPlayed;
+import forge.game.event.GameEventPlayerDamaged;
+import forge.game.event.GameEventSpellResolved;
 import forge.game.event.GameEventMulligan;
 import forge.game.event.GameEventSpellAbilityCast;
 import forge.game.event.GameEventTurnBegan;
@@ -218,6 +221,7 @@ public final class SimulationRunner implements Runnable {
         final long durationMs = (System.nanoTime() - start) / 1_000_000L;
         currentGame.set(null);
 
+        telemetry.finish();
         final GameOutcome go = game.getOutcome();
         Integer winnerSeat = null;
         if (outcome == null) {
@@ -376,7 +380,12 @@ public final class SimulationRunner implements Runnable {
         private boolean started;
         private final int[] mulligans = new int[2];
         private final List<Map<String, int[]>> perSeat = List.of(new HashMap<>(), new HashMap<>());
-        // int[]{drawn, inOpeningHand, cast, landsPlayed}
+        // int[]{drawn, inOpeningHand, cast, landsPlayed, resolved, castTurnSum, damageToPlayers,
+        //       damageToCreatures, unusedAtEnd}
+        private static final int DRAWN = 0, OPENING = 1, CAST = 2, LANDS = 3, RESOLVED = 4, CAST_TURNS = 5,
+                DMG_PLAYERS = 6, DMG_CREATURES = 7, UNUSED = 8, SLOTS = 9;
+        /** Spells cast and not yet resolved or removed, by spell ability id: seat and card name. */
+        private final Map<Integer, java.util.ArrayDeque<Object[]>> pending = new HashMap<>();
 
         GameTelemetry(final Game game, final List<Player> seated, final Integer maxTurns, final boolean cards) {
             this.game = game;
@@ -403,7 +412,36 @@ public final class SimulationRunner implements Runnable {
         }
 
         private int[] stat(final int seat, final String name) {
-            return perSeat.get(seat).computeIfAbsent(name, k -> new int[4]);
+            return perSeat.get(seat).computeIfAbsent(name, k -> new int[SLOTS]);
+        }
+
+        /**
+         * Conservative attribution (spec 12.2): a source card's damage counts for its owner's deck
+         * only while its owner controls it, and only when it hits an opponent or an opponent's
+         * creature. Anything else (stolen permanents, self-damage, copies) is not attributed.
+         */
+        private int attributableSeat(final forge.game.card.CardView source) {
+            if (source == null || source.getOwner() == null || source.getController() == null) {
+                return -1;
+            }
+            if (source.getOwner().getId() != source.getController().getId()) {
+                return -1;
+            }
+            return seatOf(source.getOwner().getId());
+        }
+
+        /** At game end: copies still in hand. */
+        void finish() {
+            if (!cards) {
+                return;
+            }
+            for (int seat = 0; seat < seated.size(); seat++) {
+                for (final Card c : seated.get(seat).getCardsIn(ZoneType.Hand)) {
+                    if (c.getOwner() != null && seatOf(c.getOwner().getId()) == seat) {
+                        stat(seat, c.getName())[UNUSED]++;
+                    }
+                }
+            }
         }
 
         @Subscribe
@@ -415,8 +453,8 @@ public final class SimulationRunner implements Runnable {
                         for (int seat = 0; seat < seated.size(); seat++) {
                             for (final Card c : seated.get(seat).getCardsIn(ZoneType.Hand)) {
                                 final int[] s = stat(seat, c.getName());
-                                s[0]++;
-                                s[1]++;
+                                s[DRAWN]++;
+                                s[OPENING]++;
                             }
                         }
                     }
@@ -435,7 +473,7 @@ public final class SimulationRunner implements Runnable {
                         && cz.to().zoneType() == ZoneType.Hand && cz.card() != null && cz.card().getOwner() != null) {
                     final int seat = seatOf(cz.card().getOwner().getId());
                     if (seat >= 0) {
-                        stat(seat, cz.card().getName())[0]++;
+                        stat(seat, cz.card().getName())[DRAWN]++;
                     }
                 }
             } else if (cards && ev instanceof GameEventSpellAbilityCast cast) {
@@ -443,14 +481,38 @@ public final class SimulationRunner implements Runnable {
                         && cast.si() != null && cast.si().getActivatingPlayer() != null) {
                     final int seat = seatOf(cast.si().getActivatingPlayer().getId());
                     if (seat >= 0) {
-                        stat(seat, cast.sa().getHostCard().getName())[2]++;
+                        final String name = cast.sa().getHostCard().getName();
+                        final int[] s = stat(seat, name);
+                        s[CAST]++;
+                        s[CAST_TURNS] += game.getPhaseHandler().getTurn();
+                        pending.computeIfAbsent(cast.sa().getId(), k -> new java.util.ArrayDeque<>()).push(new Object[] {seat, name});
                     }
+                }
+            } else if (cards && ev instanceof GameEventSpellResolved res) {
+                // A cast spell that resolved (did not fizzle). Countered spells never get here.
+                final java.util.ArrayDeque<Object[]> q = res.spell() == null ? null : pending.get(res.spell().getId());
+                if (q != null && !q.isEmpty()) {
+                    final Object[] who = q.pop();
+                    if (!res.hasFizzled()) {
+                        stat((Integer) who[0], (String) who[1])[RESOLVED]++;
+                    }
+                }
+            } else if (cards && ev instanceof GameEventPlayerDamaged pd) {
+                final int seat = attributableSeat(pd.source());
+                if (seat >= 0 && pd.target() != null && seatOf(pd.target().getId()) == 1 - seat) {
+                    stat(seat, pd.source().getName())[DMG_PLAYERS] += pd.amount();
+                }
+            } else if (cards && ev instanceof GameEventCardDamaged cd) {
+                final int seat = attributableSeat(cd.source());
+                if (seat >= 0 && cd.type() != GameEventCardDamaged.DamageType.LoyaltyLoss && cd.card() != null
+                        && cd.card().getController() != null && seatOf(cd.card().getController().getId()) == 1 - seat) {
+                    stat(seat, cd.source().getName())[DMG_CREATURES] += cd.amount();
                 }
             } else if (cards && ev instanceof GameEventLandPlayed lp) {
                 if (lp.player() != null && lp.land() != null) {
                     final int seat = seatOf(lp.player().getId());
                     if (seat >= 0) {
-                        stat(seat, lp.land().getName())[3]++;
+                        stat(seat, lp.land().getName())[LANDS]++;
                     }
                 }
             }
@@ -460,10 +522,15 @@ public final class SimulationRunner implements Runnable {
             final JsonObject o = new JsonObject();
             perSeat.get(seat).forEach((name, s) -> {
                 final JsonObject c = new JsonObject();
-                c.addProperty("drawn", s[0]);
-                c.addProperty("openingHand", s[1]);
-                c.addProperty("cast", s[2]);
-                c.addProperty("landsPlayed", s[3]);
+                c.addProperty("drawn", s[DRAWN]);
+                c.addProperty("openingHand", s[OPENING]);
+                c.addProperty("cast", s[CAST]);
+                c.addProperty("landsPlayed", s[LANDS]);
+                c.addProperty("resolved", s[RESOLVED]);
+                c.addProperty("castTurnSum", s[CAST_TURNS]);
+                c.addProperty("damageToPlayers", s[DMG_PLAYERS]);
+                c.addProperty("damageToCreatures", s[DMG_CREATURES]);
+                c.addProperty("unusedAtEnd", s[UNUSED]);
                 o.add(name, c);
             });
             return o;

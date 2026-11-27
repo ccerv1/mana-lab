@@ -187,6 +187,70 @@ function DivideDialog({ d }: { d: DecisionRequest }) {
   );
 }
 
+/**
+ * Combat damage (Forge's assignment dialog, replaced): the targets in Forge's order with the lethal
+ * amount Forge computed for each. Forge's bridge checks the order and rejects an invalid assignment
+ * with its reason; this form only collects numbers.
+ */
+function CombatDamageDialog({ d }: { d: DecisionRequest }) {
+  const amount = typeof d.metadata.damage === 'number' ? d.metadata.damage : 0;
+  const targets = (Array.isArray(d.metadata.targets) ? d.metadata.targets : []) as string[];
+  const lethal = (d.metadata.lethal ?? {}) as Record<string, number>;
+  const option = (id: string) => d.options.find((o) => o.id === id);
+  // Start from lethal damage in Forge's order, the rest on the last target (like Forge's dialog).
+  const [values, setValues] = useState<Record<string, number>>(() => {
+    let left = amount;
+    const v: Record<string, number> = {};
+    for (const t of targets) {
+      const n = Math.min(left, t === 'defender' ? 0 : (lethal[t] ?? 0));
+      v[t] = n;
+      left -= n;
+    }
+    const last = targets.at(-1);
+    if (last && left > 0) v[last] = (v[last] ?? 0) + left;
+    return v;
+  });
+  const total = Object.values(values).reduce((a, b) => a + b, 0);
+  return (
+    <div className="space-y-2" data-testid="decision-dialog" data-kind="assign_damage">
+      <div className="text-[11px] text-ink-3">
+        {total} of {amount} assigned{d.metadata.ordered === true ? '; in this order, each blocker needs lethal damage before the next' : ''}
+        {d.metadata.deathtouch === true ? ' (deathtouch: 1 is lethal)' : ''}.
+      </div>
+      {targets.map((t) => (
+        <label key={t} className="flex items-center justify-between gap-2 text-sm text-ink">
+          <span className="truncate">
+            {option(t)?.label ?? t}
+            {t !== 'defender' && <span className="ml-1 text-[11px] text-ink-3">lethal {lethal[t] ?? '?'}</span>}
+          </span>
+          <input
+            type="number"
+            aria-label={`Damage to ${option(t)?.label ?? t}`}
+            min={0}
+            max={amount}
+            className={`${inputClass} w-20`}
+            value={values[t] ?? 0}
+            onChange={(e) => setValues({ ...values, [t]: Math.max(0, Number.parseInt(e.target.value, 10) || 0) })}
+          />
+        </label>
+      ))}
+      <div className="flex flex-wrap justify-end gap-2">
+        {option('skip') && (
+          <Button variant="ghost" onClick={() => void answer(d, { selectedOptionIds: ['skip'] })}>
+            Assign another first
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => void answer(d, { selectedOptionIds: ['auto'] })}>
+          Forge's recommendation
+        </Button>
+        <Button variant="primary" data-dialog-submit disabled={total !== amount} onClick={() => void answer(d, { assignments: values })}>
+          Assign
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function DialogBody({ d, onHover }: { d: DecisionRequest; onHover: (o: DecisionOption | null) => void }) {
   switch (d.kind) {
     case 'choose_cards':
@@ -201,6 +265,7 @@ function DialogBody({ d, onHover }: { d: DecisionRequest; onHover: (o: DecisionO
     case 'input_text':
       return <TextDialog key={d.decisionId} d={d} />;
     case 'assign_damage':
+      if (d.metadata.manualAssignmentSupported === true) return <CombatDamageDialog key={d.decisionId} d={d} />;
       return d.options.length > 0 && d.metadata.amount === undefined ? <ChoiceDialog key={d.decisionId} d={{ ...d, minSelections: 1, maxSelections: 1 }} onHover={onHover} /> : <DivideDialog key={d.decisionId} d={d} />;
     default:
       return null;

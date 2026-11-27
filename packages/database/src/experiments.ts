@@ -309,9 +309,23 @@ export class ExperimentRepository {
       for (const p of result.players) {
         for (const [card, s] of Object.entries(p.cards ?? {})) {
           this.db.run(
-            `INSERT INTO card_game_stats (result_id, seat, card_name, drawn, opening_hand, cast, lands_played)
-             VALUES ($id, $seat, $card, $drawn, $opening, $cast, $lands)`,
-            { id, seat: p.seat, card, drawn: s.drawn, opening: s.openingHand, cast: s.cast, lands: s.landsPlayed },
+            `INSERT INTO card_game_stats (result_id, seat, card_name, drawn, opening_hand, cast, lands_played,
+                                          resolved, cast_turn_sum, damage_to_players, damage_to_creatures, unused_at_end)
+             VALUES ($id, $seat, $card, $drawn, $opening, $cast, $lands, $resolved, $turns, $dmgP, $dmgC, $unused)`,
+            {
+              id,
+              seat: p.seat,
+              card,
+              drawn: s.drawn,
+              opening: s.openingHand,
+              cast: s.cast,
+              lands: s.landsPlayed,
+              resolved: s.resolved ?? null,
+              turns: s.castTurnSum ?? null,
+              dmgP: s.damageToPlayers ?? null,
+              dmgC: s.damageToCreatures ?? null,
+              unused: s.unusedAtEnd ?? null,
+            },
           );
         }
       }

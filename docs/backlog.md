@@ -77,10 +77,10 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       Bazaar of Baghdad (`packages/engine-client/test/scenarios.integration.test.ts`).
 - [ ] Fork copying a Counterspell (needs the AI to cast into two open counters; Fork's copy and
       retarget is covered with Lightning Bolt).
-- [ ] Manual combat damage division among several blockers, validated by Forge (today: Forge's
-      recommended assignment).
-- [ ] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) at deck level and in
-      experiment setup, instead of the in-game notice that is now disabled.
+- [x] Manual combat damage division (several blockers, trample) with Forge's lethal amounts; the
+      bridge enforces the order Forge's own dialog enforces (scenario test).
+- [x] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) on the deck page and in
+      experiment card tables.
 - [ ] Choose an alternative printing's artwork on the battlefield; drag-and-drop.
 - [ ] Evaluate Forge's `UndoManager` for live undo (currently disabled; spec 15.2).
 
@@ -98,7 +98,9 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       Wilson intervals, standings).
 - [x] Reproducibility check: re-run an experiment with the same seeds and compare game by game
       (integration test: 12/12 identical on the reference machine).
-- [ ] Card attribution beyond draw/cast (damage, life gained, counters) in the experiment report.
+- [x] Card attribution beyond draw/cast: resolution rate, average cast turn, damage to the opponent
+      and their creatures, unused copies (conservative; life gained, extra draws, discards, removal
+      and counters are not attributable from Forge's events and are not reported).
 
 ## Phase 5 — optimization
 
@@ -132,7 +134,18 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       access to the game log, ARIA on hidden cards, matchup-matrix cell text.
 - [ ] Signing certificates and notarization credentials (owner).
 - [x] Prefetch card images of active decks and the collection for offline use.
-- [ ] License notices screen (GPL-3.0 corresponding source, OpenJDK, Scryfall terms).
+- [x] Licenses and notices (Settings → About): Mana Lab and Forge GPL, the OpenJDK runtime's
+      module notices, every Java library in the bridge jar (from its Maven metadata) and every npm
+      package in the bundles (recorded at build time), Scryfall/WotC notes; full text export.
+
+## Spec 14.4 / 20.3 additions
+
+- [x] AI quality benchmarks: eight tactical positions where Forge's AI acts; results recorded, not
+      asserted (`docs/ai-benchmarks.md`: 6 of 8 found on Forge 2.0.16).
+- [x] Forge's AI:RemoveDeck:All hints in the catalog; AI-limited cards listed on the deck page and
+      marked in experiment card tables.
+- [x] Failure tests: engine that cannot start (fails fast, clear message), database write failure
+      during a run (stops as failed, keeps saved games, resumes).
 
 ## Known engine-side gaps
 

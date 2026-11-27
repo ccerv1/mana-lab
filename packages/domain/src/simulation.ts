@@ -11,6 +11,18 @@ export const CardGameStatSchema = z.object({
   openingHand: z.number().int(),
   cast: z.number().int(),
   landsPlayed: z.number().int(),
+  /**
+   * Spec 12.2 metrics (bridge 0.2+; absent in results recorded earlier). Conservative attribution:
+   * damage counts only while the card's owner controls it and only against the opponent or the
+   * opponent's creatures; a countered or fizzled spell is not "resolved".
+   */
+  resolved: z.number().int().optional(),
+  /** Sum of the (global) turn numbers on which copies were cast; / cast = average cast turn. */
+  castTurnSum: z.number().int().optional(),
+  damageToPlayers: z.number().int().optional(),
+  damageToCreatures: z.number().int().optional(),
+  /** Copies still in hand when the game ended. */
+  unusedAtEnd: z.number().int().optional(),
 });
 export type CardGameStat = z.infer<typeof CardGameStatSchema>;
 

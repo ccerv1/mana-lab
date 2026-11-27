@@ -43,6 +43,16 @@ final class PendingDecision {
     /** For "divide an amount" questions: the total Forge asked for, or null. */
     Integer assignAmount;
     boolean assignAtLeastOne;
+    /**
+     * Combat damage: the assignable targets in Forge's damage order, Forge's lethal amount for each,
+     * whether the order binds (as in Forge's own assignment dialog), and options that may be chosen
+     * instead of an assignment ("auto", "skip").
+     */
+    java.util.List<String> assignTargets;
+    Map<String, Integer> assignLethal;
+    boolean assignOrdered;
+    boolean assignDefenderNeedsLethal;
+    java.util.Set<String> assignChoiceIds = java.util.Set.of();
     JsonObject request;
     /** Prompt content as published (INPUT only), to republish when Forge redraws it differently. */
     String signature;

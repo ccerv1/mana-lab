@@ -22,6 +22,7 @@ import type { OptimizerService } from './optimizer-service.js';
 import { bundledDeckFiles, type AppPaths } from './paths.js';
 import { experimentDetail, experimentJson, resultsCsv, safeFileName } from './reports.js';
 import { createTemplateExperiment } from './templates.js';
+import { collectNotices, noticesText } from './notices.js';
 
 export interface IpcDeps {
   store: Store;
@@ -434,6 +435,17 @@ export function registerIpc(d: IpcDeps): void {
     const safe = p.fileName.replace(/[^\w .()-]+/g, '_');
     return saveText(e, safe.endsWith('.txt') ? safe : `${safe}.txt`, [{ name: 'Text', extensions: ['txt'] }], () => p.text);
   });
+
+  // ------------------------------------------------------------ licenses and notices
+  const notices = () =>
+    collectNotices({
+      outDir: path.join(app.getAppPath(), 'out'),
+      licenseFiles: [path.join(process.resourcesPath ?? '', 'LICENSE.txt'), path.resolve(app.getAppPath(), '..', '..', 'LICENSE')],
+      engineDirs: [path.dirname(d.paths.engine.bridgeJar), path.resolve(app.getAppPath(), 'build', 'engine')],
+      forge: { tag: d.paths.engine.forgePin.tag, commit: d.paths.engine.forgePin.commit },
+    });
+  handle(Channels.appNotices, () => notices());
+  handle(Channels.appExportNotices, (_input, e) => saveText(e, 'Mana Lab notices.txt', [{ name: 'Text', extensions: ['txt'] }], () => noticesText(notices())));
 
   // ------------------------------------------------------------ data: backup and restore
   handle(Channels.dataBackup, async (_input, e) => {

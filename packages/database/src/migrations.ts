@@ -346,4 +346,18 @@ CREATE TABLE optimizations (
 );
 `,
   },
+  {
+    version: 6,
+    description: 'Spec 12.2 per-card metrics; Forge AI-playability hints in the catalog',
+    sql: `
+-- NULL for games recorded before these metrics existed.
+ALTER TABLE card_game_stats ADD COLUMN resolved INTEGER;
+ALTER TABLE card_game_stats ADD COLUMN cast_turn_sum INTEGER;
+ALTER TABLE card_game_stats ADD COLUMN damage_to_players INTEGER;
+ALTER TABLE card_game_stats ADD COLUMN damage_to_creatures INTEGER;
+ALTER TABLE card_game_stats ADD COLUMN unused_at_end INTEGER;
+-- Forge's hint that its AI cannot play a card well (0); NULL until the catalog is rebuilt.
+ALTER TABLE cards ADD COLUMN ai_playable INTEGER;
+`,
+  },
 ];

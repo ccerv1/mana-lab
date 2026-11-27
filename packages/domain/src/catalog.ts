@@ -50,6 +50,8 @@ export const CatalogCardSchema = z.object({
     /** Colors depend on other permanents or choices (Fellwar Stone). */
     conditional: z.boolean(),
   }),
+  /** False when Forge marks the card as one its AI cannot play well (AI:RemoveDeck:All). */
+  aiPlayable: z.boolean().optional(),
   /** Forge's deck-construction exception: "any" (basic lands, Relentless Rats), a number, or null. */
   copyLimit: z.string().nullable().optional(),
   printings: z.array(CatalogPrintingSchema),

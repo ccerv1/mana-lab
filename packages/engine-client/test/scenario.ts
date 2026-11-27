@@ -102,7 +102,13 @@ export class Scenario {
 
   private async answer(d: DecisionRequest, r: Omit<DecisionResponse, 'decisionId' | 'stateRevision'>, wait = true) {
     this.answered.add(d.decisionId);
-    await this.client.submitDecision(this.gameId, { decisionId: d.decisionId, stateRevision: d.stateRevision, ...r });
+    try {
+      await this.client.submitDecision(this.gameId, { decisionId: d.decisionId, stateRevision: d.stateRevision, ...r });
+    } catch (e) {
+      // Forge rejected the answer; the decision is still open.
+      this.answered.delete(d.decisionId);
+      throw e;
+    }
     if (wait) await new Promise((res) => setTimeout(res, 50));
   }
 

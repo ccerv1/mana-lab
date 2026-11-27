@@ -248,6 +248,16 @@ export interface AppInfo {
   startup: StartupStatus;
 }
 
+/** Licenses and notices of everything the build contains (spec 19.4). */
+export interface ThirdPartyNotices {
+  manaLab: { license: string; text: string | null };
+  forge: { tag: string; commit: string; license: string; text: string | null; source: string };
+  javaRuntime: { bundled: boolean; legalDir: string | null; modules: string[] };
+  /** Null in development builds (written by engine:stage). */
+  java: Array<{ group: string; artifact: string; version: string; licenses: string[]; url: string | null }> | null;
+  npm: Array<{ name: string; version: string; license: string; text: string | null }>;
+}
+
 export interface StartupStatus {
   uncleanShutdown: boolean;
   previousStartedAt: string | null;
@@ -368,7 +378,7 @@ export interface OptimizerPreview {
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */
 export interface ManaLabApi {
-  app: { info(): Promise<AppInfo> };
+  app: { info(): Promise<AppInfo>; notices(): Promise<ThirdPartyNotices>; exportNotices(): Promise<ExportResult> };
   engine: { status(): Promise<EngineStatus>; start(): Promise<EngineStatus> };
   decks: {
     list(): Promise<DeckSummary[]>;

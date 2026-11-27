@@ -3,8 +3,13 @@ import type { CardSet, CatalogCard } from '@mana-lab/domain';
 import { cardIdFor } from './cards.js';
 import { nowIso, type Database } from './db.js';
 
+/** Bump when the catalog stores new fields; older catalogs are rebuilt from Forge. */
+export const CATALOG_FORMAT_VERSION = 2;
+
 export interface CatalogStatus {
   ready: boolean;
+  /** Format of the stored catalog (CATALOG_FORMAT_VERSION when built by this version). */
+  formatVersion: number;
   engineCommit: string | null;
   engineVersion: string | null;
   cards: number;
@@ -54,6 +59,8 @@ export interface CardSummary extends CatalogCardRow {
   colorIdentity: string;
   mana: { produces: string; tapAbility: boolean; ritual: boolean; conditional: boolean };
   copyLimit: string | null;
+  /** False when Forge marks the card as one its AI cannot play well; null when unknown. */
+  aiPlayable: boolean | null;
   roles: CardRole[];
   /** Sets the card was printed in (for house rules such as allowed sets). */
   setCodes: string[];
@@ -107,6 +114,7 @@ interface CardDb {
   mana_ritual: number | null;
   mana_conditional: number | null;
   copy_limit: string | null;
+  ai_playable: number | null;
   owned: number;
   required: number;
 }
@@ -126,7 +134,7 @@ owned AS (
 
 const SELECT_CARD = `c.id, c.name, c.mana_cost, c.mana_value, c.colors, c.color_identity, c.type_line, c.oracle_text, c.power, c.toughness,
   c.is_land, c.is_basic_land, c.is_creature, c.faces, c.apis, c.keywords, c.mana_produces, c.mana_tap, c.mana_ritual, c.mana_conditional,
-  c.copy_limit, COALESCE(o.owned, 0) AS owned, COALESCE(a.required, 0) AS required`;
+  c.copy_limit, c.ai_playable, COALESCE(o.owned, 0) AS owned, COALESCE(a.required, 0) AS required`;
 
 function toRow(r: CardDb): CatalogCardRow {
   return {
@@ -168,6 +176,7 @@ export class CatalogRepository {
     const m = meta ? (JSON.parse(meta.value) as Partial<CatalogStatus>) : {};
     return {
       ready: !!m.engineCommit,
+      formatVersion: m.formatVersion ?? 1,
       engineCommit: m.engineCommit ?? null,
       engineVersion: m.engineVersion ?? null,
       cards: m.cards ?? 0,
@@ -207,16 +216,16 @@ export class CatalogRepository {
         this.db.run(
           `INSERT INTO cards (id, name, mana_cost, mana_value, colors, color_identity, type_line, oracle_text, power, toughness, layout,
                               is_land, is_basic_land, is_creature, faces, apis, keywords, mana_produces, mana_tap, mana_ritual,
-                              mana_conditional, copy_limit, forge_name, forge_supported, metadata_source, in_catalog, updated_at)
+                              mana_conditional, copy_limit, ai_playable, forge_name, forge_supported, metadata_source, in_catalog, updated_at)
            VALUES ($id, $name, $cost, $mv, $colors, $ci, $type, $text, $power, $tough, $layout, $land, $basic, $creature, $faces, $apis,
-                   $keywords, $produces, $tap, $ritual, $conditional, $copyLimit, $name, 1, 'forge', 1, $now)
+                   $keywords, $produces, $tap, $ritual, $conditional, $copyLimit, $aiPlayable, $name, 1, 'forge', 1, $now)
            ON CONFLICT(id) DO UPDATE SET name = excluded.name, mana_cost = excluded.mana_cost, mana_value = excluded.mana_value,
              colors = excluded.colors, color_identity = excluded.color_identity, type_line = excluded.type_line,
              oracle_text = excluded.oracle_text, power = excluded.power, toughness = excluded.toughness, layout = excluded.layout,
              is_land = excluded.is_land, is_basic_land = excluded.is_basic_land, is_creature = excluded.is_creature,
              faces = excluded.faces, apis = excluded.apis, keywords = excluded.keywords, mana_produces = excluded.mana_produces,
              mana_tap = excluded.mana_tap, mana_ritual = excluded.mana_ritual, mana_conditional = excluded.mana_conditional,
-             copy_limit = excluded.copy_limit, forge_name = excluded.forge_name, forge_supported = 1,
+             copy_limit = excluded.copy_limit, ai_playable = excluded.ai_playable, forge_name = excluded.forge_name, forge_supported = 1,
              metadata_source = 'forge', in_catalog = 1, updated_at = excluded.updated_at`,
           {
             id,
@@ -241,6 +250,7 @@ export class CatalogRepository {
             ritual: c.mana.ritual,
             conditional: c.mana.conditional,
             copyLimit: c.copyLimit ?? null,
+            aiPlayable: c.aiPlayable === undefined ? null : c.aiPlayable,
             now,
           },
         );
@@ -270,6 +280,7 @@ export class CatalogRepository {
     const count = (sql: string) => this.db.get<{ n: number }>(sql)?.n ?? 0;
     const status: CatalogStatus = {
       ready: true,
+      formatVersion: CATALOG_FORMAT_VERSION,
       engineCommit: meta.engineCommit,
       engineVersion: meta.engineVersion,
       cards: count('SELECT COUNT(*) AS n FROM cards WHERE in_catalog = 1'),
@@ -381,22 +392,13 @@ export class CatalogRepository {
         conditional: r.mana_conditional === 1,
       },
       copyLimit: r.copy_limit,
+      aiPlayable: r.ai_playable === null || r.ai_playable === undefined ? null : r.ai_playable === 1,
     };
   }
 
   private toSummary(r: CardDb): CardSummary {
     return {
-      ...toRow(r),
-      isBasicLand: r.is_basic_land === 1,
-      isCreature: r.is_creature === 1,
-      colorIdentity: r.color_identity ?? '',
-      mana: {
-        produces: r.mana_produces ?? '',
-        tapAbility: r.mana_tap === 1,
-        ritual: r.mana_ritual === 1,
-        conditional: r.mana_conditional === 1,
-      },
-      copyLimit: r.copy_limit,
+      ...this.toSummaryBase(r),
       roles: this.roles(r.id).effective,
       setCodes: this.db
         .all<{ s: string }>("SELECT DISTINCT set_code AS s FROM card_printings WHERE card_id = $id AND in_catalog = 1 ORDER BY set_code", { id: r.id })

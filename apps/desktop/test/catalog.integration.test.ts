@@ -44,6 +44,10 @@ describe.skipIf(missingArtifacts(paths).length > 0)('card catalog from Forge (re
     const venom = store.catalog.card('Psychic Venom')!;
     expect(venom.printings.map((p) => p.setCode)).toContain('LEA');
     expect(venom.roles).toEqual(expect.arrayContaining(['threat', 'mana_denial']));
+    // Forge's own hint that its AI cannot play a card well (AI:RemoveDeck:All).
+    const hints = store.catalog.lookup(['Twiddle', 'Counterspell']);
+    expect(hints.Twiddle?.aiPlayable).toBe(false);
+    expect(hints.Counterspell?.aiPlayable).toBe(true);
     const maze = store.catalog.lookup(['Maze of Ith'])['Maze of Ith']!;
     expect(maze).toMatchObject({ isLand: true, mana: { produces: '' } });
   });

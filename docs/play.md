@@ -49,9 +49,13 @@ Forge will accept a click on is outlined on the table **and** listed under the p
 * **Questions** (choose cards, order triggers, choose X, yes/no, divide damage) appear as a small
   form in the panel. X costs accept any number; Forge then checks whether you can pay.
 
+* **Combat damage** (several blockers, or trample): the panel lists the blockers in Forge's damage
+  order with the lethal damage Forge computed for each (1 with deathtouch) and, with trample, the
+  defending player. Enter the split and press **Assign**; Forge rejects a split that skips a
+  blocker's lethal damage and says why. **Forge's recommendation** assigns for you.
+
 If Forge ever asks something this version cannot display, the panel says so in red, names the
-question, answers nothing for you, and offers to concede or abandon. Combat damage among several
-blockers currently uses Forge's recommended assignment (or lets another attacker go first).
+question, answers nothing for you, and offers to concede or abandon.
 
 ### Keyboard
 
