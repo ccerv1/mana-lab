@@ -33,6 +33,12 @@ export function SettingsPage() {
     onSuccess: () => setMessage({ tone: 'good', text: 'Image cache cleared.' }),
     onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
   });
+  const backup = useMutation({
+    mutationFn: () => api.data.backup(),
+    onSuccess: (r) => r.saved && setMessage({ tone: 'good', text: `Backup saved to ${r.path} (${num((r.sizeBytes ?? 0) / 1e6, 1)} MB).` }),
+    onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
+  });
+  const restore = useMutation({ mutationFn: () => api.data.restore(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
   const catalog = useCatalog();
   const rebuild = useMutation({ mutationFn: () => api.catalog.rebuild(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
   if (!draft) return null;
@@ -212,6 +218,18 @@ export function SettingsPage() {
               <dd className="break-all font-mono text-ink">{info.data?.databasePath}</dd>
             </div>
           </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" disabled={backup.isPending} onClick={() => backup.mutate()}>
+              {backup.isPending ? 'Backing up…' : 'Back up database…'}
+            </Button>
+            <Button size="sm" variant="danger" disabled={restore.isPending} onClick={() => restore.mutate()}>
+              Restore from backup…
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-ink-3">
+            A backup is one file with every deck version, your collection, experiments, games and optimizations; it is safe to make while experiments run. Restoring
+            checks the file, keeps the current database as before-restore-…sqlite and restarts Mana Lab.
+          </p>
         </Card>
         <Card title="About">
           <dl className="space-y-1.5 text-xs">

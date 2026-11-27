@@ -44,6 +44,7 @@ export function HomePage() {
         </Banner>
       )}
 
+      <StartupNotice />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Decks" value={num(deckCount)} detail={`${num((decks.data ?? []).reduce((n, d) => n + d.versionCount, 0))} versions`} />
         <Stat label="Experiments" value={num(experiments.data?.length ?? 0)} />
@@ -112,5 +113,41 @@ export function HomePage() {
         </Card>
       )}
     </>
+  );
+}
+
+/** Crash recovery: what the previous session left interrupted, and whether it quit normally. */
+function StartupNotice() {
+  const info = useAppInfo();
+  const [closed, setClosed] = useState(false);
+  const s = info.data?.startup;
+  if (!s || closed) return null;
+  const { experiments, optimizations, games } = s.interrupted;
+  const parts = [
+    experiments ? `${experiments} experiment${experiments === 1 ? '' : 's'}` : null,
+    optimizations ? `${optimizations} optimization${optimizations === 1 ? '' : 's'}` : null,
+    games ? `${games} game${games === 1 ? '' : 's'}` : null,
+  ].filter(Boolean);
+  if (!s.uncleanShutdown && parts.length === 0) return null;
+  return (
+    <Banner tone={s.uncleanShutdown ? 'warning' : 'info'} onClose={() => setClosed(true)}>
+      <span data-testid="startup-notice">
+        {s.uncleanShutdown ? 'Mana Lab did not close normally last time. ' : ''}
+        {parts.length > 0
+          ? `${parts.join(', ')} ${parts.length === 1 && (experiments + optimizations + games === 1) ? 'was' : 'were'} interrupted; every finished game was kept. `
+          : 'No work was lost. '}
+        {experiments > 0 && (
+          <button type="button" className="mr-2 text-accent hover:underline" onClick={() => navigate({ name: 'lab' })}>
+            Resume experiments
+          </button>
+        )}
+        {optimizations > 0 && (
+          <button type="button" className="mr-2 text-accent hover:underline" onClick={() => navigate({ name: 'optimize' })}>
+            Resume optimizations
+          </button>
+        )}
+        {games > 0 && <span className="text-ink-2">Interrupted games are listed under Play; they never count as losses.</span>}
+      </span>
+    </Banner>
   );
 }

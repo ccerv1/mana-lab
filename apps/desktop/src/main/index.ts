@@ -11,6 +11,8 @@ import { EnginePool } from './engine-pool.js';
 import { ExperimentScheduler } from './experiment-scheduler.js';
 import { GameService } from './game-service.js';
 import { OptimizerService } from './optimizer-service.js';
+import { restoreDatabase } from './backup.js';
+import { beginSession, endSession, logCrash } from './session-marker.js';
 import { registerIpc } from './ipc.js';
 import { resolveJava } from './java.js';
 import { installMenu } from './menu.js';
@@ -31,6 +33,15 @@ let pool: EnginePool | null = null;
 let scheduler: ExperimentScheduler | null = null;
 let games: GameService | null = null;
 let optimizer: OptimizerService | null = null;
+let appPaths: ReturnType<typeof resolveAppPaths> | null = null;
+
+/** Interrupts runs (resumable) and stops every engine process: no orphaned JVMs. */
+async function stopEverything(): Promise<void> {
+  await optimizer?.shutdown();
+  await scheduler?.shutdown();
+  await games?.shutdown();
+  await pool?.shutdown();
+}
 let shuttingDown = false;
 
 function broadcast(event: AppEvent): void {
@@ -64,6 +75,11 @@ function createWindow(): void {
     if (/^https:\/\//.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
+  // A crashed renderer is logged and reloaded; the main process, database and engines keep running.
+  mainWindow.webContents.on('render-process-gone', (_e, details) => {
+    if (appPaths) logCrash(appPaths.logDir, 'renderer', `${details.reason} (exit code ${details.exitCode})`);
+    if (details.reason !== 'clean-exit' && mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+  });
   mainWindow.webContents.on('will-navigate', (e, url) => {
     if (url !== mainWindow?.webContents.getURL()) e.preventDefault();
   });
@@ -78,11 +94,26 @@ async function start(): Promise<void> {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
 
   const paths = resolveAppPaths();
+  appPaths = paths;
+  // Crash recovery: note whether the last session quit cleanly, and log failures locally.
+  const previous = beginSession(paths.dataDir);
+  process.on('uncaughtException', (e) => logCrash(paths.logDir, 'main', e));
+  process.on('unhandledRejection', (e) => logCrash(paths.logDir, 'main (unhandled rejection)', e));
   store = openStore(paths.databaseFile);
   const interrupted = store.experiments.markInterrupted();
   if (interrupted.length > 0) console.log(`[mana-lab] ${interrupted.length} experiment(s) were interrupted and can be resumed`);
-  store.games.interruptStale();
-  store.optimizations.markInterrupted();
+  const interruptedGames = store.games.interruptStale();
+  const interruptedOptimizations = store.optimizations.markInterrupted();
+  const startup = {
+    uncleanShutdown: previous.unclean,
+    previousStartedAt: previous.startedAt,
+    interrupted: {
+      // Experiments that belong to an optimization are resumed through it.
+      experiments: interrupted.filter((id) => !store?.experiments.get(id)?.optimizationId).length,
+      optimizations: interruptedOptimizations.length,
+      games: interruptedGames,
+    },
+  };
 
   const s = store;
   const loadSettings = (): AppSettings => {
@@ -145,6 +176,18 @@ async function start(): Promise<void> {
     images,
     games,
     optimizer,
+    startup,
+    restoreAndRestart: async (backupFile) => {
+      shuttingDown = true;
+      await stopEverything();
+      store?.db.close();
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      restoreDatabase(paths.databaseFile, backupFile, path.join(path.dirname(paths.databaseFile), `before-restore-${stamp}.sqlite`));
+      endSession(paths.dataDir);
+      // Tests set MANA_LAB_NO_RELAUNCH so the restarted app does not escape the test runner.
+      if (!process.env.MANA_LAB_NO_RELAUNCH) app.relaunch();
+      app.exit(0);
+    },
     collectionChanged: () => broadcast({ type: 'collection.changed' }),
     settings: () => settings,
     saveSettings: (next) => {
@@ -198,12 +241,10 @@ app.on('before-quit', (e) => {
   e.preventDefault();
   void (async () => {
     try {
-      await optimizer?.shutdown();
-      await scheduler?.shutdown();
-      await games?.shutdown();
-      await pool?.shutdown();
+      await stopEverything();
     } finally {
       store?.db.close();
+      if (appPaths) endSession(appPaths.dataDir);
       app.exit(0);
     }
   })();

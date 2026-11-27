@@ -63,6 +63,8 @@ export const Channels = {
   playGameLog: 'play:gameLog',
   replayGet: 'replay:get',
   replayExport: 'replay:export',
+  dataBackup: 'data:backup',
+  dataRestore: 'data:restore',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
   event: 'manalab:event',

@@ -4,7 +4,9 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: Phase 5 (deck optimization) complete.** Search for better versions of a deck within your
+**Status: Phase 6 (distribution) in progress; Phases 0–5 complete.** Installers carry their own
+Java runtime; the database can be backed up and restored, and an interrupted session is reported
+with what can be resumed ([`docs/distribution.md`](docs/distribution.md)). Search for better versions of a deck within your
 collection: one-card substitutions under your constraints, screened by successive halving and
 checked again on fresh games before anything is recommended; save the result as a new deck
 version. Replay any played or recorded game and see why it ended the way it did; run round robins,

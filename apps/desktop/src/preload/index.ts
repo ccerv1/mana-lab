@@ -84,6 +84,7 @@ const api: ManaLabApi = {
     gameLog: call(Channels.playGameLog),
   },
   replay: { get: call(Channels.replayGet), exportText: call(Channels.replayExport) },
+  data: { backup: call(Channels.dataBackup), restore: call(Channels.dataRestore) },
   settings: { get: call(Channels.settingsGet), update: call(Channels.settingsUpdate) },
   onEvent(listener: (event: AppEvent) => void) {
     const wrapped = (_e: Electron.IpcRendererEvent, event: AppEvent) => listener(event);

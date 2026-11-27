@@ -244,6 +244,19 @@ export interface AppInfo {
   /** The Java executable the engine runs on and whether it is the runtime bundled with the app. */
   java: { path: string; bundled: boolean };
   bundledDecks: string[];
+  /** How this session started: whether the previous one quit cleanly, and what it left interrupted. */
+  startup: StartupStatus;
+}
+
+export interface StartupStatus {
+  uncleanShutdown: boolean;
+  previousStartedAt: string | null;
+  interrupted: { experiments: number; optimizations: number; games: number };
+}
+
+export interface RestoreResult {
+  /** False when the user cancelled; on success the app restarts and never returns. */
+  restored: boolean;
 }
 
 export interface DeckDetail {
@@ -428,6 +441,10 @@ export interface ManaLabApi {
   replay: {
     get(input: InputOf<'replay:get'>): Promise<ReplayData | null>;
     exportText(input: InputOf<'replay:export'>): Promise<ExportResult>;
+  };
+  data: {
+    backup(): Promise<ExportResult & { sizeBytes: number | null }>;
+    restore(): Promise<RestoreResult>;
   };
   settings: { get(): Promise<AppSettings>; update(input: InputOf<'settings:update'>): Promise<AppSettings> };
   onEvent(listener: (event: AppEvent) => void): () => void;

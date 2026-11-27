@@ -33,8 +33,8 @@
 | `pnpm test:integration` | TypeScript ↔ real engine tests (~30 s) |
 | `pnpm spike` | benchmarks and evidence, refreshes protocol fixtures |
 | `pnpm dev` | desktop app with hot reload |
-| `pnpm test:e2e` | build the app and run the Playwright acceptance tests: laboratory, collection/deck builder, a full game against Forge AI (real engine; needs a display, `xvfb-run -a` on Linux) |
-| `pnpm engine:stage [--verify]` | copy the engine subset a packaged app needs into `apps/desktop/build/engine` |
+| `pnpm test:e2e` | build the app and run the Playwright acceptance tests: laboratory, collection/deck builder, a full game against Forge AI, optimization, crash recovery and backup/restore (real engine; needs a display, `xvfb-run -a` on Linux) |
+| `pnpm engine:stage [--verify] [--no-jre]` | copy the engine subset a packaged app needs into `apps/desktop/build/engine` and link a private Java runtime (`jre/`) with jlink |
 | `pnpm package` / `pnpm package:dir` | stage the engine and build installers / an unpacked app for the current OS |
 
 Run `pnpm typecheck && pnpm test` before every commit; run `pnpm test:engine && pnpm test:integration`
@@ -58,8 +58,8 @@ after any change under `engine/bridge`, `packages/engine-client` or `apps/deskto
   validate in `src/main/ipc.ts`. File dialogs and writes happen in main.
 * Main-process services (`engine-pool.ts`, `experiment-scheduler.ts`, `game-service.ts`,
   `deck-service.ts`, `catalog-service.ts`, `optimizer-service.ts`, `optimizer-report.ts`,
-  `templates.ts`, `reports.ts`) must not import `electron`, so they stay testable under Vitest with
-  the real engine.
+  `templates.ts`, `backup.ts`, `session-marker.ts`, `reports.ts`) must not import `electron`, so
+  they stay testable under Vitest with the real engine.
 * The optimizer only proposes and orders variants. Every candidate passes house rules and Forge's
   `decks.validate` before it plays, every rate it shows is recomputed from stored games, and a
   recommendation's verdict comes from the independent validation games only (ADR 0008).

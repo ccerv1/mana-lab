@@ -41,6 +41,9 @@ TypeScript code displays, schedules, stores and analyses, but never decides lega
   card database load once (~2–4 s); a game then costs ~1.4 s.
 * The main process spawns workers with argument arrays (no shell), gives each a private
   `user.home` for Forge's profile files, and kills them on shutdown or when unhealthy.
+* Packaged builds run the engine on the Java runtime linked into `resources/engine/jre` (jlink,
+  only the modules the bridge needs); an explicit Java path in Settings overrides it
+  (`docs/distribution.md`).
 
 ## Bridge threads
 

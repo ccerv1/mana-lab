@@ -8,7 +8,7 @@ import { Badge, Banner, Button, Card, inputClass, Modal, PageHeader, ProgressBar
 import { api } from '../lib/api';
 import { useProgress } from '../lib/events';
 import { ci, duration, errorMessage, num, pct, when } from '../lib/format';
-import { keys, useExperiment } from '../lib/queries';
+import { keys, queryClient, useExperiment } from '../lib/queries';
 import { navigate } from '../lib/router';
 
 const PAGE = 50;
@@ -346,7 +346,16 @@ export function ExperimentPage({ experimentId }: { experimentId: string }) {
   const fail = (e: unknown) => setError(errorMessage(e));
   const cancel = useMutation({ mutationFn: () => api.experiments.cancel({ experimentId }), onError: fail });
   const resume = useMutation({ mutationFn: () => api.experiments.start({ experimentId }), onError: fail });
-  const del = useMutation({ mutationFn: () => api.experiments.delete({ experimentId }), onError: fail, onSuccess: () => navigate({ name: 'lab' }) });
+  const del = useMutation({
+    mutationFn: () => api.experiments.delete({ experimentId }),
+    onError: fail,
+    onSuccess: () => {
+      // The list must not show the deleted experiment from its cache.
+      queryClient.removeQueries({ queryKey: keys.experiment(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: keys.experiments });
+      navigate({ name: 'lab' });
+    },
+  });
   const rerun = useMutation({
     mutationFn: () => api.experiments.rerun({ experimentId }),
     onError: fail,

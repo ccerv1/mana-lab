@@ -120,8 +120,16 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 
 ## Phase 6 — distribution
 
-- [ ] jlink runtime, electron-builder per platform, resources outside ASAR, license notices
-      (GPL-3.0 corresponding source, OpenJDK, Scryfall terms, artwork not redistributed).
+- [x] jlink runtime in every build (`pnpm engine:stage`), preferred over any installed Java;
+      verified by `engine:stage --verify` and the packaged-app test with JAVA_HOME unset.
+- [x] Release workflow: per-OS installers (macOS arm64 and x64, Windows, Linux), packaged-app
+      test, checksums, draft GitHub release; signing and notarization when secrets exist.
+- [x] Database backup (VACUUM INTO) and checked restore that keeps the previous database.
+- [x] Crash recovery: unclean-shutdown notice with resume links, local crash log, renderer
+      reload; e2e kills the app mid-experiment.
+- [ ] Signing certificates and notarization credentials (owner).
+- [ ] Prefetch card images for offline use.
+- [ ] License notices screen (GPL-3.0 corresponding source, OpenJDK, Scryfall terms).
 
 ## Known engine-side gaps
 

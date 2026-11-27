@@ -4,7 +4,8 @@ import path from 'node:path';
 import { randomInt } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { Store } from '@mana-lab/database';
-import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult, type ReplayData } from '../shared/api.js';
+import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult, type ReplayData, type StartupStatus } from '../shared/api.js';
+import { backupDatabase, inspectBackup } from './backup.js';
 import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings.js';
 import { collectionCsv, parseCollection } from '@mana-lab/card-data';
 import type { CatalogService } from './catalog-service.js';
@@ -36,6 +37,9 @@ export interface IpcDeps {
   saveSettings: (s: AppSettings) => void;
   /** Tells windows that collection data changed (counts, conflicts). */
   collectionChanged: () => void;
+  startup: StartupStatus;
+  /** Stops every engine, closes the database, swaps in the backup and restarts the app. */
+  restoreAndRestart: (backupFile: string) => Promise<void>;
 }
 
 const MAX_IMPORT_BYTES = 1_000_000;
@@ -143,6 +147,7 @@ export function registerIpc(d: IpcDeps): void {
       return { path: java, bundled: java === d.paths.bundledJava };
     })(),
     bundledDecks: bundledDeckFiles(d.paths.decksDir).map((f) => path.basename(f)),
+    startup: d.startup,
   }));
 
   handle(Channels.engineStatus, () => d.pool.status);
@@ -423,6 +428,44 @@ export function registerIpc(d: IpcDeps): void {
     const p = parse('replay:export', input);
     const safe = p.fileName.replace(/[^\w .()-]+/g, '_');
     return saveText(e, safe.endsWith('.txt') ? safe : `${safe}.txt`, [{ name: 'Text', extensions: ['txt'] }], () => p.text);
+  });
+
+  // ------------------------------------------------------------ data: backup and restore
+  handle(Channels.dataBackup, async (_input, e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined;
+    const stamp = new Date().toISOString().slice(0, 10);
+    const options = { defaultPath: path.join(app.getPath('documents'), `mana-lab-backup-${stamp}.sqlite`), filters: [{ name: 'Mana Lab backup', extensions: ['sqlite'] }] };
+    const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+    if (r.canceled || !r.filePath) return { saved: false, path: null, sizeBytes: null };
+    if (path.resolve(r.filePath) === path.resolve(d.paths.databaseFile)) throw new Error('Choose a different file than the live database');
+    const { sizeBytes } = backupDatabase(d.store, r.filePath);
+    return { saved: true, path: r.filePath, sizeBytes };
+  });
+  handle(Channels.dataRestore, async (_input, e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined;
+    const options = { defaultPath: app.getPath('documents'), filters: [{ name: 'Mana Lab backup', extensions: ['sqlite'] }], properties: ['openFile' as const] };
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    const file = r.filePaths[0];
+    if (r.canceled || !file) return { restored: false };
+    const info = inspectBackup(file);
+    if (!info.ok) throw new Error(`This file cannot be restored: ${info.problems.join(' ')}`);
+    const c = info.counts;
+    const box = {
+      type: 'warning' as const,
+      buttons: ['Cancel', 'Replace and restart'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Restore from backup',
+      message: 'Replace all current Mana Lab data with this backup?',
+      detail:
+        `${path.basename(file)} holds ${c.decks} deck(s) with ${c.versions} version(s), ${c.collectionEntries} collection entr${c.collectionEntries === 1 ? 'y' : 'ies'}, ` +
+        `${c.experiments} experiment(s) and ${c.games} played game(s).\n\nRunning experiments and games stop. The current database is kept next to it ` +
+        `as before-restore-<time>.sqlite, so this can be undone. Mana Lab restarts afterwards.`,
+    };
+    const answer = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box);
+    if (answer.response !== 1) return { restored: false };
+    await d.restoreAndRestart(file);
+    return { restored: true };
   });
 
   // ------------------------------------------------------------ settings

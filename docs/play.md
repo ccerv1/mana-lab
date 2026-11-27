@@ -15,7 +15,8 @@ Forge offers and sends your clicks back to Forge, which accepts or rejects each 
 | Watch AI vs AI | Forge's AI plays both decks. Pause, step, fast-forward and change the delay between actions; optionally show both hands. Spectator controls change pacing only. |
 
 Pick exact deck versions (the latest by default), the AI profile (only profiles that exist in the
-pinned Forge build are listed), and who starts (Forge's coin flip by default). Starting a game
+pinned Forge build are listed), and who starts (Forge's coin flip by default). An optional
+**shuffle seed** gives the same shuffles again (Forge's AI may still play differently). Starting a game
 launches a dedicated Forge process, which takes a few seconds; it stops when the game ends.
 
 A game keeps running if you visit other screens; **Play** shows a "Live" marker meanwhile.
