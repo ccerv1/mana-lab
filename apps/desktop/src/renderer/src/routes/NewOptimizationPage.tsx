@@ -4,7 +4,8 @@ import { BUDGET_PRESETS, budgetProblems, plannedGames, type BudgetPreset, type O
 import { Banner, Button, Card, Field, inputClass, PageHeader, Stat } from '../components/ui';
 import { api } from '../lib/api';
 import { duration, errorMessage, num } from '../lib/format';
-import { keys, useAppInfo, useDecks, useEngine, useSettings } from '../lib/queries';
+import { keys, useAppInfo, useDecks, useEngine, useExperiments, useSettings } from '../lib/queries';
+import { measuredGamesPerMinute } from '../lib/throughput';
 import { navigate } from '../lib/router';
 
 const COLORS = [
@@ -40,6 +41,9 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
   const settings = useSettings();
   const engine = useEngine();
   const info = useAppInfo();
+  const experiments = useExperiments();
+  const measured = measuredGamesPerMinute(experiments.data ?? []);
+  const gamesPerMinute = measured?.gamesPerMinute ?? REFERENCE_GAMES_PER_MINUTE;
   const [deck, setDeck] = useState({ deckId: deckId ?? '', versionId: versionId ?? '' });
   const [opponents, setOpponents] = useState<Record<string, number>>({});
   const [holdouts, setHoldouts] = useState<string[]>([]);
@@ -485,8 +489,10 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
             detail={`baseline ${num(planned.baseline)} · search ${num(planned.search)} · validation ${num(planned.validation)}`}
           />
           <p className="text-xs text-ink-3">
-            At {REFERENCE_GAMES_PER_MINUTE} games per minute (four workers on the reference machine) that is up to about {duration((planned.total / REFERENCE_GAMES_PER_MINUTE) * 60)}. You can
-            cancel and resume at any time; finished games are kept.
+            {measured
+              ? `At ${num(gamesPerMinute, 0)} games per minute (the median of your last ${measured.basis} completed experiment${measured.basis === 1 ? '' : 's'} on this computer)`
+              : `At ${REFERENCE_GAMES_PER_MINUTE} games per minute (four workers on the reference machine; run an experiment to measure this computer)`}{' '}
+            that is up to about {duration((planned.total / gamesPerMinute) * 60)}. You can cancel and resume at any time; finished games are kept.
           </p>
           <Button variant="primary" className="w-full" disabled={!ready || create.isPending} onClick={() => create.mutate()}>
             {create.isPending ? 'Starting…' : 'Start optimization'}

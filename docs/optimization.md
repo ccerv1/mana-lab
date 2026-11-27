@@ -57,9 +57,10 @@ candidate deck (`decks.validate`); a deck Forge rejects never plays and is liste
 | Standard | 200 | 32 × 50 → 8 × 200 → 2 × 800 | 1,000 |
 | Thorough | 500 | 100 × 50 → 25 × 200 → 5 × 1,000 | 3,000 |
 
-The form shows the most games a run can take; rounds that find no improvement end the run early.
-At about 60 games per minute (four workers on the reference machine) Quick takes about half an hour
-per opponent and round.
+The form shows the most games a run can take; rounds that find no improvement end the run early,
+and an estimated duration from this computer's measured speed (the median games per minute of
+your recent completed experiments; 60 games/min, four workers on the reference machine, until
+there are some). On the reference machine Quick takes about half an hour per opponent and round.
 
 ## Reading the result
 

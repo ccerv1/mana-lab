@@ -81,7 +81,8 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       bridge enforces the order Forge's own dialog enforces (scenario test).
 - [x] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) on the deck page and in
       experiment card tables.
-- [ ] Choose an alternative printing's artwork on the battlefield; drag-and-drop.
+- [x] The battlefield inspector shows each card's printing from the deck (set code from Forge).
+- [ ] Choose a different printing's artwork than the deck's on the battlefield; drag-and-drop.
 - [ ] Evaluate Forge's `UndoManager` for live undo (currently disabled; spec 15.2).
 
 ## Phase 4 — spectator mode and telemetry
@@ -118,7 +119,7 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Save a recommendation as a new deck version (note records changes and validation).
 - [x] Bundled experiment templates (spec 16.1), each variant validated by Forge.
 - [ ] Multi-card moves per round and sideboard-aware searches.
-- [ ] Throughput-based time estimates from this machine's measured games per minute.
+- [x] Time estimates from this computer's measured games per minute (median of recent experiments).
 
 ## Phase 6 — distribution and polish
 
