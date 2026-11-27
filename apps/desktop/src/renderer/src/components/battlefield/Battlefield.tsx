@@ -38,7 +38,7 @@ export function TurnBar({ state, name }: { state: GameState | null; name: (id: s
           <li
             key={s.step}
             aria-current={current === s.step ? 'step' : undefined}
-            className={cx('rounded px-1.5 py-0.5', current === s.step ? 'bg-accent text-white' : 'text-ink-3')}
+            className={cx('rounded px-1.5 py-0.5', current === s.step ? 'bg-accent-solid text-white' : 'text-ink-3')}
           >
             {s.label}
           </li>
@@ -123,7 +123,7 @@ function GameLog({ lines, showMinor, onToggleMinor }: { lines: LogLine[]; showMi
           <input type="checkbox" checked={showMinor} onChange={onToggleMinor} /> details
         </label>
       </div>
-      <ol ref={ref} className="min-h-0 flex-1 space-y-0.5 overflow-y-auto text-xs" data-testid="game-log">
+      <ol ref={ref} tabIndex={0} aria-label="Game log" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" data-testid="game-log">
         {lines.map((l) => (
           <li
             key={l.sequence}

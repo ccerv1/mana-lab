@@ -70,7 +70,7 @@ const api: ManaLabApi = {
     cancel: call(Channels.optimizerCancel),
     save: call(Channels.optimizerSave),
   },
-  images: { clear: call(Channels.imagesClear) },
+  images: { clear: call(Channels.imagesClear), prefetch: call(Channels.imagesPrefetch) },
   play: {
     start: call(Channels.playStart),
     snapshot: call(Channels.playSnapshot),

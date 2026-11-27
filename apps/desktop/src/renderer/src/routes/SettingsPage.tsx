@@ -39,6 +39,22 @@ export function SettingsPage() {
     onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }),
   });
   const restore = useMutation({ mutationFn: () => api.data.restore(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
+  const [prefetchProgress, setPrefetchProgress] = useState<{ done: number; total: number } | null>(null);
+  useEffect(() => api.onEvent((e) => e.type === 'images.prefetch' && setPrefetchProgress({ done: e.done, total: e.total })), []);
+  const prefetch = useMutation({
+    mutationFn: () => api.images.prefetch(),
+    onSuccess: (r) => {
+      setPrefetchProgress(null);
+      setMessage({
+        tone: r.failed > 0 ? 'critical' : 'good',
+        text: `Images for offline use: ${num(r.downloaded)} downloaded, ${num(r.cached)} already cached${r.failed ? `, ${num(r.failed)} unavailable` : ''} (of ${num(r.total)} printings).`,
+      });
+    },
+    onError: (e) => {
+      setPrefetchProgress(null);
+      setMessage({ tone: 'critical', text: errorMessage(e) });
+    },
+  });
   const catalog = useCatalog();
   const rebuild = useMutation({ mutationFn: () => api.catalog.rebuild(), onError: (e) => setMessage({ tone: 'critical', text: errorMessage(e) }) });
   if (!draft) return null;
@@ -185,9 +201,14 @@ export function SettingsPage() {
             <Field label="Image cache size (MB)">
               <input type="number" min={50} max={20000} step={50} className={inputClass} value={draft.imageCacheMb} onChange={(e) => set('imageCacheMb', int(e.target.value, draft.imageCacheMb))} />
             </Field>
-            <Button size="sm" disabled={clearImages.isPending} onClick={() => clearImages.mutate()}>
-              Clear image cache
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={prefetch.isPending || !draft.downloadImages} onClick={() => prefetch.mutate()}>
+                {prefetch.isPending ? `Downloading… ${prefetchProgress ? `${num(prefetchProgress.done)} / ${num(prefetchProgress.total)}` : ''}` : 'Download images for my decks and collection'}
+              </Button>
+              <Button size="sm" disabled={clearImages.isPending} onClick={() => clearImages.mutate()}>
+                Clear image cache
+              </Button>
+            </div>
             <dl className="space-y-1.5 border-t border-line pt-3 text-xs">
               <div className="flex justify-between gap-3">
                 <dt className="text-ink-3">Card catalog</dt>
@@ -236,8 +257,8 @@ export function SettingsPage() {
             <div className="flex justify-between gap-3"><dt className="text-ink-3">Mana Lab</dt><dd className="text-ink">{info.data?.appVersion}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-ink-3">Electron / Node</dt><dd className="text-ink">{info.data?.versions.electron} / {info.data?.versions.node}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-ink-3">Platform</dt><dd className="text-ink">{info.data?.platform}</dd></div>
-            <div className="text-ink-3">GPL-3.0-or-later. Rules by Forge (GPL-3.0). Magic: The Gathering is © Wizards of the Coast.</div>
           </dl>
+          <p className="mt-1.5 text-xs text-ink-3">GPL-3.0-or-later. Rules by Forge (GPL-3.0). Magic: The Gathering is © Wizards of the Coast.</p>
         </Card>
       </div>
       <div className="mt-5 flex justify-end gap-2">

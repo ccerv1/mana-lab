@@ -10,6 +10,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
+import { expectAccessible } from './axe';
 
 const appDir = path.resolve(import.meta.dirname, '..');
 const shots = path.resolve(appDir, '..', '..', 'test-results', 'screens');
@@ -127,6 +128,7 @@ test('play a complete game against Forge AI through the battlefield', async () =
     if (i === 30) {
       await page.screenshot({ path: path.join(shots, 'battlefield.png') });
       await expectOpponentHandHidden(page);
+      await expectAccessible(page, 'battlefield');
     }
     await waitForChange(page, id);
   }
@@ -171,6 +173,7 @@ test('play a complete game against Forge AI through the battlefield', async () =
   await page.keyboard.press('End');
   await page.getByRole('button', { name: 'Last step' }).click();
   await page.screenshot({ path: path.join(shots, 'replay.png') });
+  await expectAccessible(page, 'replay report');
   await page.getByRole('tab', { name: 'Log' }).click();
   await expect(page.getByTestId('replay-log')).toContainText('Turn 1');
   // The recorded view is the player's: the AI's hand is never in the replay either.

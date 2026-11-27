@@ -7,7 +7,7 @@ import { Badge, Banner, Button, Card, PageHeader, ProgressBar, Spinner } from '.
 import { api } from '../lib/api';
 import { useOptimizerProgress } from '../lib/events';
 import { ci, errorMessage, isNum, num, pct, when } from '../lib/format';
-import { keys } from '../lib/queries';
+import { keys, queryClient } from '../lib/queries';
 import { navigate } from '../lib/router';
 import { VerdictBadge } from './OptimizePage';
 
@@ -59,7 +59,13 @@ function Recommendation({ d }: { d: OptimizationDetail }) {
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: () => api.optimizer.save({ optimizationId: d.optimization.id }),
-    onSuccess: (r) => setSaved({ versionNumber: r.versionNumber }),
+    onSuccess: (r) => {
+      setSaved({ versionNumber: r.versionNumber });
+      // The run now records the saved version; the deck has a new version.
+      void queryClient.invalidateQueries({ queryKey: keys.optimization(d.optimization.id) });
+      void queryClient.invalidateQueries({ queryKey: keys.decks });
+      void queryClient.invalidateQueries({ queryKey: ['deck', d.deck.deckId] });
+    },
     onError: (e) => setError(errorMessage(e)),
   });
   const validated = v?.status === 'completed';

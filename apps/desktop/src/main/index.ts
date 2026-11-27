@@ -189,6 +189,7 @@ async function start(): Promise<void> {
       app.exit(0);
     },
     collectionChanged: () => broadcast({ type: 'collection.changed' }),
+    broadcast,
     settings: () => settings,
     saveSettings: (next) => {
       settings = next;

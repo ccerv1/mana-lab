@@ -117,7 +117,7 @@ export function CardSearch({
                 onClick={() => setColors(on ? colors.filter((x) => x !== c.key) : [...colors, c.key])}
                 className={cx(
                   'h-7 w-7 rounded-full border text-xs font-semibold',
-                  on ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface-2 text-ink-2 hover:text-ink',
+                  on ? 'border-accent bg-accent-solid text-white' : 'border-line-strong bg-surface-2 text-ink-2 hover:text-ink',
                 )}
               >
                 {c.key}

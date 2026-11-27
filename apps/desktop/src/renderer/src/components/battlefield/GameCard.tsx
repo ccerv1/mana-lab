@@ -19,6 +19,7 @@ export function GameCard({ card, size = 'md', option, chosen, onAct, onInspect, 
     return (
       <div
         className={cx(dims, 'shrink-0 rounded-md border border-line-strong bg-[repeating-linear-gradient(45deg,var(--surface-3),var(--surface-3)_6px,var(--surface-2)_6px,var(--surface-2)_12px)]')}
+        role="img"
         aria-label="Hidden card"
         title="Hidden card"
       />
@@ -41,7 +42,8 @@ export function GameCard({ card, size = 'md', option, chosen, onAct, onInspect, 
         dims,
         'relative flex shrink-0 flex-col overflow-hidden rounded-md border bg-surface-2 p-1 text-left transition-transform',
         size === 'sm' ? 'text-[9px]' : 'text-[10px]',
-        card.tapped && 'rotate-[10deg] opacity-65',
+        // Tapped: turned, labelled "↷ tapped"; not dimmed, so its text stays readable.
+        card.tapped && 'rotate-[10deg]',
         actionable ? 'cursor-pointer border-accent ring-2 ring-accent' : 'border-line-strong',
         chosen && 'bg-accent/20 ring-2 ring-ink',
         card.attacking && 'translate-y-[-6px]',

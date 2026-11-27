@@ -45,4 +45,22 @@ describe('ImageCache', () => {
     for (const n of ['1', '2', '3', '4']) await cache.get({ name: 'x', scryfallSet: 'lea', collectorNumber: n });
     expect(cache.usage().bytes).toBeLessThanOrEqual(2500);
   });
+
+  it('prefetches printings for offline use, skipping cached ones', async () => {
+    const log: string[] = [];
+    const cache = new ImageCache({ dir: mkdtempSync(path.join(tmpdir(), 'img-')), fetch: fakeFetch(log), enabled: () => true, maxBytes: () => 1e9, minIntervalMs: 0 });
+    await cache.get({ name: 'Island', scryfallSet: 'lea', collectorNumber: '288' });
+    const progress: number[] = [];
+    const r = await cache.prefetch(
+      [
+        { name: 'Island', scryfallSet: 'lea', collectorNumber: '288' },
+        { name: 'Counterspell', scryfallSet: 'lea', collectorNumber: '54' },
+        { name: 'Brainstorm', scryfallSet: null, collectorNumber: null },
+      ],
+      (p) => progress.push(p.done),
+    );
+    expect(r).toEqual({ total: 3, cached: 1, downloaded: 2, failed: 0 });
+    expect(log).toHaveLength(3); // one on-demand download, two prefetched
+    expect(progress.at(-1)).toBe(3);
+  });
 });

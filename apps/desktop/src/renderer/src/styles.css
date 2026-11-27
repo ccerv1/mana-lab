@@ -11,8 +11,11 @@
   --border-strong: rgba(255, 255, 255, 0.16);
   --ink: #eceef2;
   --ink-2: #a3a9b5;
-  --ink-3: #737a87;
+  /* --ink-3 and every text color meet WCAG AA (4.5:1) on all surfaces (checked by e2e/a11y). */
+  --ink-3: #8f95a1;
   --accent: #338ced;
+  /* filled controls with white text */
+  --accent-solid: #2468b8;
   --accent-ink: #ffffff;
   /* categorical slots 1-2 (validated): deck A, deck B */
   --deck-a: #338ced;
@@ -28,7 +31,7 @@
   --good: #0aac23;
   --warning: #fbb315;
   --serious: #f18a59;
-  --critical: #dc3c3d;
+  --critical: #ee5a5b;
   --grid: #2a2e36;
   --axis: #474b54;
 }
@@ -44,8 +47,9 @@
     --border-strong: rgba(11, 11, 11, 0.18);
     --ink: #191919;
     --ink-2: #555b66;
-    --ink-3: #7c828d;
-    --accent: #257de0;
+    --ink-3: #656b76;
+    --accent: #1a6bc7;
+    --accent-solid: #1a6bc7;
     --deck-a: #257de0;
     --deck-b: #f47230;
     --curve-creature: #257de0;
@@ -53,10 +57,11 @@
     --div-pos: #257de0;
     --div-neg: #ec4647;
     --div-mid: #efefef;
-    --good: #0aac23;
-    --warning: #c98a00;
-    --serious: #e06a33;
-    --critical: #dc3c3d;
+    /* darker status inks on light surfaces (text contrast) */
+    --good: #087a1c;
+    --warning: #8f6200;
+    --serious: #b4501f;
+    --critical: #c62828;
     --grid: #e7e7e7;
     --axis: #c2c2c2;
   }
@@ -73,6 +78,7 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
   --color-deck-a: var(--deck-a);
   --color-deck-b: var(--deck-b);
   --color-good: var(--good);

@@ -250,6 +250,27 @@ export class CollectionRepository {
     );
   }
 
+  /**
+   * Printings shown for the user's active decks (latest versions) and collection, as image
+   * requests use them (Scryfall set code, collector number; none when the printing is unknown).
+   */
+  imagePrintings(): Array<{ name: string; scryfallSet: string | null; collectorNumber: string | null }> {
+    const ref = `CASE WHEN p.set_code IS NULL OR p.set_code = '*' THEN NULL ELSE COALESCE(s.scryfall_code, lower(p.set_code)) END AS scryfallSet,
+                 CASE WHEN p.set_code IS NULL OR p.set_code = '*' THEN NULL ELSE NULLIF(p.collector_number, '') END AS collectorNumber`;
+    return this.db.all(
+      `WITH ${ALLOCATION_CTE}
+       SELECT DISTINCT c.name AS name, ${ref}
+         FROM deck_cards dc JOIN latest l ON l.version_id = dc.deck_version_id JOIN cards c ON c.id = dc.card_id
+         LEFT JOIN card_printings p ON p.id = dc.printing_id LEFT JOIN card_sets s ON s.code = p.set_code
+       UNION
+       SELECT DISTINCT c.name AS name, ${ref}
+         FROM collection_entries e JOIN card_printings p ON p.id = e.printing_id JOIN cards c ON c.id = p.card_id
+         LEFT JOIN card_sets s ON s.code = p.set_code
+        WHERE e.quantity > 0
+       ORDER BY name`,
+    );
+  }
+
   /** Cards whose copies needed across all active decks exceed the copies owned. */
   conflicts(): AllocationConflict[] {
     const rows = this.db.all<{ cardId: string; name: string; owned: number; required: number }>(

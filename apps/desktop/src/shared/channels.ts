@@ -51,6 +51,7 @@ export const Channels = {
   collectionDeckAvailability: 'collection:deckAvailability',
   collectionDraftAvailability: 'collection:draftAvailability',
   imagesClear: 'images:clear',
+  imagesPrefetch: 'images:prefetch',
   playStart: 'play:start',
   playSnapshot: 'play:snapshot',
   playSubmit: 'play:submit',

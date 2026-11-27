@@ -82,6 +82,25 @@ export class ImageCache {
     return result;
   }
 
+  /**
+   * Downloads the images of many printings for offline use, one request at a time (the same
+   * spacing as on-demand downloads). Already cached images are skipped.
+   */
+  async prefetch(refs: readonly PrintingRef[], onProgress: (p: { done: number; total: number; downloaded: number; failed: number }) => void = () => {}) {
+    let done = 0;
+    let downloaded = 0;
+    let failed = 0;
+    let cached = 0;
+    for (const ref of refs) {
+      if (existsSync(path.join(this.options.dir, imageCachePath(ref)))) cached++;
+      else if (await this.get(ref)) downloaded++;
+      else failed++;
+      done++;
+      if (done % 5 === 0 || done === refs.length) onProgress({ done, total: refs.length, downloaded, failed });
+    }
+    return { total: refs.length, cached, downloaded, failed };
+  }
+
   read(file: string): Buffer {
     return readFileSync(file);
   }

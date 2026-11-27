@@ -8,6 +8,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
+import { expectAccessible } from './axe';
 
 const appDir = path.resolve(import.meta.dirname, '..');
 const shots = path.resolve(appDir, '..', '..', 'test-results', 'screens');
@@ -41,6 +42,7 @@ test('optimize a deck within the collection, validate independently and save the
   await page.getByRole('button', { name: /Blue Tempo: 22 vs\. 23 Islands/ }).click();
   const template = page.getByRole('dialog', { name: 'Blue Tempo: 22 vs. 23 Islands' });
   await expect(template.getByText('+1 Island, −1 Phantasmal Terrain')).toBeVisible();
+  await expectAccessible(page, 'template dialog');
   await template.getByLabel('Balancing card').selectOption('Twiddle');
   await expect(template.getByText('+1 Island, −1 Twiddle')).toBeVisible();
   await expect(template.getByRole('button', { name: 'Run experiment' })).toBeEnabled();
@@ -79,6 +81,7 @@ test('optimize a deck within the collection, validate independently and save the
   await expect(page.getByRole('table', { name: 'Round 1 candidates' }).getByText('Starting deck (reference)')).toBeVisible();
   await page.getByRole('table', { name: 'Round 1 candidates' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(shots, 'optimize-rounds.png') });
+  await expectAccessible(page, 'optimization run');
   await page.getByRole('heading', { name: 'Blue Tempo vs 1 opponent' }).scrollIntoViewIfNeeded();
 
   const changes = page.getByTestId('recommended-changes');
@@ -90,6 +93,11 @@ test('optimize a deck within the collection, validate independently and save the
     await page.screenshot({ path: path.join(shots, 'optimize-result.png'), fullPage: true });
     await page.getByRole('button', { name: 'Save as a new version of Blue Tempo' }).click();
     await expect(page.getByText('Saved as v2')).toBeVisible();
+    await page.getByRole('button', { name: 'Validation games' }).click();
+    await expect(page.getByTestId('experiment-status')).toHaveAttribute('data-status', 'completed');
+    await expectAccessible(page, 'validation experiment');
+    await nav(page, 'Optimize');
+    await page.getByRole('button', { name: 'Blue Tempo vs 1 opponent' }).click();
     await page.getByRole('button', { name: 'Open deck' }).click();
     await expect(page.getByText(/Optimizer recommendation/).first()).toBeVisible();
   } else {

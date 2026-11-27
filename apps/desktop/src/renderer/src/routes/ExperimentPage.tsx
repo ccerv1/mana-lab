@@ -208,7 +208,8 @@ function GameLog({ experimentId, m }: { experimentId: string; m: MatchupReport }
 
 /** Cell fill: gray at 50%, toward blue when the row deck wins more, red when it wins less. Text carries the number. */
 function divergingFill(rate: number): string {
-  const strength = Math.round(Math.min(1, Math.abs(rate - 0.5) * 2) * 60);
+  // At most half color: cell text (ink) keeps 4.5:1 contrast in both themes.
+  const strength = Math.round(Math.min(1, Math.abs(rate - 0.5) * 2) * 50);
   return `color-mix(in oklab, ${rate >= 0.5 ? 'var(--div-pos)' : 'var(--div-neg)'} ${strength}%, var(--div-mid))`;
 }
 
@@ -241,7 +242,7 @@ function MatchupMatrixCard({ matchups }: { matchups: MatchupReport[] }) {
                   return (
                     <td key={col.id} className="tnum min-w-24 rounded p-1.5 text-center text-ink" style={{ background: divergingFill(c.winRate.point) }} title={`${c.wins}–${c.losses} in decisive games`}>
                       <div className="font-semibold">{pct(c.winRate.point, 0)}</div>
-                      <div className="text-[10px] text-ink-2">{ci(c.winRate, 0)}</div>
+                      <div className="text-[10px] text-ink">{ci(c.winRate, 0)}</div>
                     </td>
                   );
                 })}

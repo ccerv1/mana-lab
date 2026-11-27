@@ -32,7 +32,9 @@ folder and is never touched by updates or uninstalls.
 
 After the first start (which builds the card catalog from Forge, about 15 s) Mana Lab works
 offline. The only network access is optional Scryfall image downloads (Settings → Cards and
-images), which can be switched off; cached images keep working.
+images), which can be switched off; cached images keep working. **Download images for my decks
+and collection** fetches every printing your active decks and collection use ahead of time (one
+request at a time, the same pace as on-demand downloads), so they show without a connection.
 
 ## Backup and restore
 
@@ -75,6 +77,16 @@ Signing is optional and needs the owner's certificates as repository secrets:
 Without them the builds are unsigned: on macOS, open the app the first time with right-click →
 Open. Signed macOS builds use the hardened runtime with the JIT entitlements Electron and the Java
 runtime need (`build-resources/entitlements.mac.plist`).
+
+## Accessibility
+
+* Every screen is checked with axe-core's WCAG 2 A/AA rules in the dark and light themes
+  (`e2e/a11y.e2e.ts`), and the battlefield, replay, experiment, template and optimization pages are
+  checked inside their own end-to-end tests; serious or critical findings fail the build.
+* Text colors meet 4.5:1 contrast on every surface; filled buttons use a darker accent
+  (`--accent-solid`). Status is never shown by color alone (icon and label).
+* Everything is reachable by keyboard (the game log and other scrolling regions included), and the
+  battlefield has its own shortcuts (`docs/play.md`).
 
 ## Licenses
 

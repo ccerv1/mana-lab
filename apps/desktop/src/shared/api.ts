@@ -352,6 +352,7 @@ export type AppEvent =
   | { type: 'navigate'; route: 'settings' | 'home' }
   | { type: 'catalog.status'; status: CatalogBuildStatus }
   | { type: 'collection.changed' }
+  | { type: 'images.prefetch'; done: number; total: number; downloaded: number; failed: number }
   | { type: 'optimization.progress'; progress: OptimizationProgress }
   | { type: 'optimization.finished'; optimizationId: string; status: OptimizationStatus; error: string | null }
   | PlayEvent;
@@ -425,7 +426,11 @@ export interface ManaLabApi {
     deckAvailability(input: InputOf<'collection:deckAvailability'>): Promise<DeckAvailabilityLine[]>;
     draftAvailability(input: InputOf<'collection:draftAvailability'>): Promise<DeckAvailabilityLine[]>;
   };
-  images: { clear(): Promise<{ files: number; bytes: number }> };
+  images: {
+    clear(): Promise<{ files: number; bytes: number }>;
+    /** Downloads images of every printing in the user's decks and collection for offline use. */
+    prefetch(): Promise<{ total: number; cached: number; downloaded: number; failed: number }>;
+  };
   play: {
     start(input: InputOf<'play:start'>): Promise<PlaySnapshot>;
     snapshot(): Promise<PlaySnapshot | null>;

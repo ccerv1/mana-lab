@@ -20,7 +20,7 @@ export function Button({
       className={cx(
         'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-sm',
-        variant === 'primary' && 'bg-accent text-white hover:brightness-110',
+        variant === 'primary' && 'bg-accent-solid text-white hover:brightness-110',
         variant === 'secondary' && 'border border-line-strong bg-surface-2 text-ink hover:bg-surface-3',
         variant === 'ghost' && 'text-ink-2 hover:bg-surface-3 hover:text-ink',
         variant === 'danger' && 'border border-line-strong bg-surface-2 text-critical hover:bg-surface-3',

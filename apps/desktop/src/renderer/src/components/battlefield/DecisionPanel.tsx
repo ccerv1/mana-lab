@@ -26,7 +26,7 @@ function DialogFrame({ d, onSubmit, canSubmit, submitLabel = 'Confirm', children
             Cancel
           </Button>
         )}
-        <button type="submit" data-dialog-submit disabled={!canSubmit} className="inline-flex h-9 items-center rounded-md bg-accent px-3.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-45">
+        <button type="submit" data-dialog-submit disabled={!canSubmit} className="inline-flex h-9 items-center rounded-md bg-accent-solid px-3.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-45">
           {submitLabel}
         </button>
       </div>

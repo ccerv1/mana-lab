@@ -127,8 +127,11 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Database backup (VACUUM INTO) and checked restore that keeps the previous database.
 - [x] Crash recovery: unclean-shutdown notice with resume links, local crash log, renderer
       reload; e2e kills the app mid-experiment.
+- [x] Accessibility audit (axe-core, WCAG 2 A/AA) on every screen in both themes; fixed contrast
+      of muted text, filled buttons and light-theme status inks, tapped-card dimming, keyboard
+      access to the game log, ARIA on hidden cards, matchup-matrix cell text.
 - [ ] Signing certificates and notarization credentials (owner).
-- [ ] Prefetch card images for offline use.
+- [x] Prefetch card images of active decks and the collection for offline use.
 - [ ] License notices screen (GPL-3.0 corresponding source, OpenJDK, Scryfall terms).
 
 ## Known engine-side gaps

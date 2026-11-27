@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomInt } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { Store } from '@mana-lab/database';
-import { Channels, Inputs, type AppInfo, type DeckDetail, type ExportResult, type ReplayData, type StartupStatus } from '../shared/api.js';
+import { Channels, Inputs, type AppEvent, type AppInfo, type DeckDetail, type ExportResult, type ReplayData, type StartupStatus } from '../shared/api.js';
 import { backupDatabase, inspectBackup } from './backup.js';
 import { AppSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings.js';
 import { collectionCsv, parseCollection } from '@mana-lab/card-data';
@@ -37,6 +37,7 @@ export interface IpcDeps {
   saveSettings: (s: AppSettings) => void;
   /** Tells windows that collection data changed (counts, conflicts). */
   collectionChanged: () => void;
+  broadcast: (event: AppEvent) => void;
   startup: StartupStatus;
   /** Stops every engine, closes the database, swaps in the backup and restarts the app. */
   restoreAndRestart: (backupFile: string) => Promise<void>;
@@ -398,6 +399,10 @@ export function registerIpc(d: IpcDeps): void {
   handle(Channels.collectionDraftAvailability, (input) => {
     const { deckId, cards } = parse('collection:draftAvailability', input);
     return d.store.collection.availability(cards, deckId);
+  });
+  handle(Channels.imagesPrefetch, async () => {
+    if (!d.settings().downloadImages || process.env.MANA_LAB_NO_IMAGE_DOWNLOADS) throw new Error('Image downloads are switched off (Settings → Cards and images)');
+    return d.images.prefetch(d.store.collection.imagePrintings(), (p) => d.broadcast({ type: 'images.prefetch', ...p }));
   });
   handle(Channels.imagesClear, () => {
     d.images.clear();

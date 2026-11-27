@@ -170,4 +170,18 @@ describe('collection', () => {
     // A brand-new deck (no id yet) counts every saved deck as "elsewhere".
     expect(s.collection.availability([{ name: 'Counterspell', quantity: 1 }], null)[0]).toMatchObject({ neededElsewhere: 3, sharedConflict: true });
   });
+
+  it('lists the printings to download for offline use (active decks and the collection)', () => {
+    const s = setup();
+    s.collection.importRows(parseCollectionText('3 Counterspell|LEA\n1 Sol Ring').rows);
+    s.decks.create(parsePlainList('2 Lightning Bolt\n20 Island', 'Red'));
+    const archived = s.decks.create(parsePlainList("4 Lim-Dûl's Vault", 'Old'));
+    s.decks.setArchived(archived.deck.id, true);
+    expect(s.collection.imagePrintings()).toEqual([
+      { name: 'Counterspell', scryfallSet: 'lea', collectorNumber: '54' },
+      { name: 'Island', scryfallSet: null, collectorNumber: null },
+      { name: 'Lightning Bolt', scryfallSet: null, collectorNumber: null },
+      { name: 'Sol Ring', scryfallSet: null, collectorNumber: null },
+    ]);
+  });
 });
