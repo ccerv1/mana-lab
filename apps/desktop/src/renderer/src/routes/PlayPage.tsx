@@ -99,6 +99,7 @@ function Setup({ onStarted, initial }: { onStarted: () => void; initial: StartIn
   const [starting, setStarting] = useState<'random' | '0' | '1'>('random');
   const [names, setNames] = useState({ a: 'Player 1', b: 'Player 2' });
   const [revealHands, setRevealHands] = useState(false);
+  const [seed, setSeed] = useState('');
   const [localError, setError] = useState<string | null>(null);
   const playError = usePlay((s) => s.error);
   const error = localError ?? playError;
@@ -125,12 +126,18 @@ function Setup({ onStarted, initial }: { onStarted: () => void; initial: StartIn
     mutationFn: () => {
       const seatA = mode === 'ai_vs_ai' ? { deckVersionId: a.versionId, controller: 'ai' as const, aiProfile } : { deckVersionId: a.versionId, controller: 'human' as const, ...(mode === 'hotseat' ? { name: names.a } : {}) };
       const seatB = mode === 'human_vs_ai' || mode === 'ai_vs_ai' ? { deckVersionId: b.versionId, controller: 'ai' as const, aiProfile } : { deckVersionId: b.versionId, controller: 'human' as const, name: names.b };
-      return api.play.start({ mode, seats: [seatA, seatB], startingSeat: starting === 'random' ? null : (Number(starting) as 0 | 1), ...(mode === 'ai_vs_ai' ? { revealHands } : {}) });
+      return api.play.start({
+        mode,
+        seats: [seatA, seatB],
+        startingSeat: starting === 'random' ? null : (Number(starting) as 0 | 1),
+        ...(seed.trim() ? { seed: Number(seed) } : {}),
+        ...(mode === 'ai_vs_ai' ? { revealHands } : {}),
+      });
     },
     onSuccess: onStarted,
     onError: (e) => setError(errorMessage(e)),
   });
-  const ready = !!a.versionId && !!b.versionId && engine.data?.state !== 'error';
+  const ready = !!a.versionId && !!b.versionId && engine.data?.state !== 'error' && /^\d{0,9}$/.test(seed.trim());
 
   return (
     <>
@@ -196,6 +203,12 @@ function Setup({ onStarted, initial }: { onStarted: () => void; initial: StartIn
                     <option value="0">{mode === 'human_vs_ai' ? 'You' : 'First deck'}</option>
                     <option value="1">{mode === 'human_vs_ai' ? 'Forge AI' : 'Second deck'}</option>
                   </select>
+                </Field>
+                <Field
+                  label="Shuffle seed"
+                  hint={/^\d{0,9}$/.test(seed.trim()) ? 'Optional. The same seed gives the same shuffles; the AI may still play differently.' : 'Use a whole number up to 9 digits.'}
+                >
+                  <input aria-label="Shuffle seed" className={inputClass} value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="random" inputMode="numeric" />
                 </Field>
               </div>
               {mode === 'ai_vs_ai' && (
