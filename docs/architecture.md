@@ -5,15 +5,17 @@ TypeScript code displays, schedules, stores and analyses, but never decides lega
 
 ```
 ┌─────────────────────── Electron renderer (React) ───────────────────────────┐
-│ home · decks · laboratory · settings   (collection, play: later phases)     │
+│ home · collection · decks · deck editor · laboratory · settings  (play: P3) │
 └───────────────▲──────────── typed IPC (preload / contextBridge) ────────────┘
                 │
 ┌───────────────┴─────────────── Electron main process ───────────────────────┐
-│ EnginePool · ExperimentScheduler · DeckService · reports/exports · IPC       │
+│ EnginePool · ExperimentScheduler · DeckService · CatalogService · ImageCache │
+│ reports/exports · IPC                                                        │
 │   @mana-lab/database        SQLite via node:sqlite, migrations, repositories │
+│   @mana-lab/card-data       roles, collection import/export, image URLs      │
 │                                                                              │
 │   @mana-lab/engine-client   EngineClient (JSON-RPC over stdio, Zod-validated)│
-│   @mana-lab/analytics       Wilson CIs, hypergeometric, matchup & card stats │
+│   @mana-lab/analytics       Wilson CIs, hypergeometric, matchup, card & deck │
 │   @mana-lab/domain          shared schemas: protocol, game, decisions, decks │
 └───────────────▲──────────────────────────────────────────────────────────────┘
                 │ newline-delimited JSON-RPC 2.0 (stdin/stdout), one JVM per worker
@@ -55,9 +57,9 @@ asking thread waits on. Cancellation releases both kinds of wait.
 
 | Source | Responsibility |
 |---|---|
-| Forge | card implementations, legality, abilities, rules, AI, game events |
-| Scryfall (planned) | artwork, printings, identifiers, descriptive metadata |
-| Mana Lab | collection ownership, deck versions, experiments, statistics |
+| Forge | card implementations, legality, abilities, rules, AI, game events, and the card catalog (Oracle text, types, costs, printings, sets; ADR 0006) |
+| Scryfall | card images only, downloaded on first view and cached locally |
+| Mana Lab | collection ownership, deck versions, role overrides, house rules, experiments, statistics |
 
 ## Packages
 
@@ -67,10 +69,11 @@ asking thread waits on. Cancellation releases both kinds of wait.
 | `engine/bridge` | Java bridge (Maven), JUnit tests |
 | `packages/domain` | schemas and deck formats, unit + contract tests |
 | `packages/engine-client` | engine process client, Forge CLI wrapper, real-engine integration tests |
-| `packages/analytics` | statistics, unit tests |
-| `packages/database` | SQLite schema (immutable deck versions, experiments, per-game results, per-card stats), unit tests |
+| `packages/analytics` | statistics, deck analysis and house rules, unit tests |
+| `packages/card-data` | role classification, collection CSV/text formats, Scryfall image URLs, unit tests |
+| `packages/database` | SQLite schema (catalog with FTS5, collection, immutable deck versions, experiments, per-game results, per-card stats), unit tests |
 | `apps/desktop` | Electron app: main-process services, typed preload API, React renderer; real-engine scheduler tests and a Playwright e2e |
-| `packages/card-data`, `optimizer`, `ui` | not started (Phases 2, 5) |
+| `packages/optimizer`, `ui` | not started (Phase 5) |
 
 ## Desktop app
 
@@ -80,12 +83,16 @@ asking thread waits on. Cancellation releases both kinds of wait.
   experiment into batches of contiguous game indices, runs them on N workers, persists each game in
   its own transaction as it arrives, replaces crashed or unhealthy workers (retrying their missing
   games once), and supports cancel/resume. On quit, runs are interrupted (resumable) and all JVMs
-  are stopped.
+  are stopped. `CatalogService` builds the local card catalog from a dedicated eager-loading engine
+  on first start or when the Forge commit changes; `ImageCache` serves card images through the
+  `manalab-img:` scheme from disk, downloading from Scryfall only when allowed.
 * **Preload** exposes one object, `window.manaLab`, with a fixed set of invoke channels and one
   event channel. No filesystem, shell or process access reaches the renderer.
 * **IPC** inputs are validated with Zod in main (`src/shared/api.ts`); only the app's own frame may
   call. File dialogs and file writes happen in main.
 * **Renderer**: React 19, TanStack Query for data, Zustand for live progress and routing,
-  Tailwind CSS with semantic color tokens (dark and light), Plotly for the game-length chart.
+  Tailwind CSS with semantic color tokens (dark and light), Plotly for charts (game length, mana
+  curves). Deck analysis and house-rule checks run in the renderer from `@mana-lab/analytics` on
+  catalog metadata; they are counts, never rules decisions.
   `contextIsolation`, `sandbox`, no `nodeIntegration`, strict CSP, navigation and new windows blocked,
   permission requests denied.

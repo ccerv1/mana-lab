@@ -33,9 +33,10 @@ private profile directories). Updating the app never touches it.
 * Every import and every edit is checked by **Forge** (`Forge-valid` / `Problems`). Forge decides
   whether a card exists and is implemented and whether the deck meets Constructed rules (60 cards
   minimum, four copies). Card types and mana costs on the deck page come from Forge too.
-* **Edit list** opens the deck as Forge text. Saving creates a **new version** with an optional
-  note; earlier versions — and every result recorded with them — never change. Identical content
-  does not create a version.
+* **Open in editor** edits the deck card by card with live analysis (see
+  [collection.md](collection.md#deck-editor)); **Edit as text** opens it as Forge text. Saving
+  creates a **new version** with an optional note; earlier versions — and every result recorded
+  with them — never change. Identical content does not create a version.
 * **Duplicate** branches a version into a new deck (e.g. "Dark Dreams — no Howling Mine").
 * **Export .dck** writes the exact version Forge plays.
 

@@ -59,6 +59,9 @@ after any change under `engine/bridge`, `packages/engine-client` or `apps/deskto
 * Main-process services (`engine-pool.ts`, `experiment-scheduler.ts`, `deck-service.ts`,
   `reports.ts`) must not import `electron`, so they stay testable under Vitest with the real engine.
 * Statistics shown in the UI come from `@mana-lab/analytics` over persisted engine results only.
+* Card search, the collection and deck analysis read the local catalog imported from Forge
+  (`cards.catalog`, ADR 0006). Scryfall is used for images only, through `ImageCache`; set
+  `MANA_LAB_NO_IMAGE_DOWNLOADS=1` in tests.
 * Status colors (good/warning/critical) are reserved for state and always carry an icon and label;
   deck A/B use the validated categorical pair (`--deck-a`, `--deck-b`).
 

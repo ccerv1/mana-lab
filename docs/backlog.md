@@ -7,8 +7,10 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Real deck files for Blue Tempo and Dark Dreams (supplied 2026-11-27, in `resources/decks/`).
 - [ ] Check the quantities of Ray of Command, Dark Ritual and the dual lands against the physical
       decks, and the specific printings owned (files default to each card's earliest set).
-- [ ] Confirm target OS for the first installer (spec 19.1). Linux builds are verified here;
-      macOS and Windows builds must be produced on those systems (or in CI).
+- [x] Target OS for the first installer: **macOS** (2026-11-27). CI is configured to build dmg/zip
+      for arm64 and x64 on a macOS runner and to run the packaged-app experiment test there. Builds are unsigned
+      until Phase 6: open the app the first time with right-click → Open (or
+      `xattr -dr com.apple.quarantine "Mana Lab.app"`).
 
 ## Phase 1 — simulation desktop application (done)
 
@@ -29,13 +31,27 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       several matchups per experiment).
 - [ ] Bundle a Java runtime (Phase 6) — today the app needs Java 17+ installed.
 
-## Phase 2 — collection and deck builder
+## Phase 2 — collection and deck builder (done)
 
-- [ ] `packages/card-data`: Scryfall bulk data import, Forge-name ↔ Oracle-id mapping with an
-      unresolved-card report (split cards, alternate names, tokens), printings, image cache.
-- [ ] Collection CRUD, CSV/text import/export, multi-location entries, allocation conflicts.
-- [ ] Deck builder: search, printings, analysis (curve, colors, mana sources vs lands — Maze of Ith
-      and Bazaar of Baghdad are lands without mana abilities), roles, version history, branching.
+- [x] Card catalog from Forge (`cards.catalog`, `cards.sets`; ADR 0006): 33,943 cards, 98,528
+      printings, 687 sets imported into SQLite with FTS5 search in ~15 s, rebuilt when the Forge
+      commit changes. Scryfall only for images (on-demand, rate-limited, cached with a budget).
+- [x] `packages/card-data`: role classification (rules + curated + user overrides), collection
+      CSV/text parsing and CSV export, Scryfall image URLs.
+- [x] Collection: entries per printing/condition/location, paste and file import with per-line
+      errors, export, allocation conflicts across active decks, per-deck and draft availability.
+- [x] Deck editor: search with color/type/set/ownership filters, quantities, printings, main ↔
+      sideboard, live analysis, house rules, availability, save as immutable version with Forge
+      validation, branch to a new deck, simulate immediately.
+- [x] Analysis (`@mana-lab/analytics`): curve, pips vs land/nonland sources (lands without mana
+      abilities, rocks, creatures, rituals and conditional sources reported separately), early
+      plays, opening-hand probabilities, roles; version comparison.
+- [x] House rules in Settings (deck size, copies, sideboard, banned, restricted, allowed sets with
+      an Old School preset).
+- [ ] Rebuild the catalog automatically when the bridge's export format changes (today: on a Forge
+      commit change, or manually from Settings).
+- [ ] Collection by location views, bulk edit, and undo for deletions.
+- [ ] Prices, Oracle IDs and rulings as optional Scryfall enrichment (not needed so far).
 
 ## Phase 3 — interactive gameplay
 
@@ -71,5 +87,5 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 ## Known engine-side gaps
 
 - No explicit "spell countered" event; currently visible as stack→graveyard zone changes.
-- `cards.search` not implemented in the engine (by design; use local metadata).
+- `cards.search` not implemented in the engine (by design; the app searches its local catalog).
 - Hot-seat perspective follows the deciding player; the renderer must hide the screen between turns.

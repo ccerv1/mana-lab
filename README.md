@@ -4,16 +4,29 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: Phase 1 (simulation desktop application) complete.** The Electron app imports and
-versions decks, validates them with Forge, runs head-to-head experiments on parallel Forge workers,
-and reports win rates with confidence intervals, game lengths, excluded games and per-card
-statistics, with CSV/JSON export. Phase 0 evidence: [`docs/forge-integration.md`](docs/forge-integration.md).
-Using the app: [`docs/laboratory.md`](docs/laboratory.md).
+**Status: Phase 2 (collection and deck builder) complete.** The Electron app keeps your physical
+collection, builds and edits decks against it with live analysis and house rules, flags cards your
+decks compete for, versions every change, validates decks with Forge, runs head-to-head experiments
+on parallel Forge workers, and reports win rates with confidence intervals, game lengths, excluded
+games and per-card statistics. Phase 0 evidence: [`docs/forge-integration.md`](docs/forge-integration.md).
+Using the app: [`docs/collection.md`](docs/collection.md) (collection and deck builder) and
+[`docs/laboratory.md`](docs/laboratory.md) (experiments). First target platform: macOS.
 
 ## What works today
 
-- **Desktop app** (Electron, React): Home, Decks, Laboratory and Settings screens. Collection and
-  Play are stubs for Phases 2–3.
+- **Desktop app** (Electron, React): Home, Collection, Decks (with editor and comparison),
+  Laboratory and Settings screens. Play is a stub for Phase 3.
+- **Card catalog** built from Forge itself (every card Forge can play, every printing and set),
+  searchable offline by name, rules text, color, type, set and ownership. Card images come from
+  Scryfall on first view and are cached; nothing else touches the network.
+- **Collection**: paste or import lists and CSV files (unknown cards and printings are reported,
+  never guessed), per-printing entries with condition and location, CSV export, and allocation
+  conflicts when your active decks together need more copies than you own.
+- **Deck editor**: add cards from search, choose printings, move cards to the sideboard, see the mana
+  curve, colored symbols against land and nonland sources (Maze of Ith counted as a land without
+  mana, rituals separately), opening-hand odds and roles while you edit; house rules (deck size,
+  copies, banned/restricted, allowed sets with an Old School preset); save an immutable version and
+  simulate it right away; branch variants; compare any two versions.
 - **Decks**: import Forge `.dck` files or plain lists (file picker, paste, or the bundled examples),
   immutable versions with history and notes ("23 Islands, cut Twiddle"), Forge validation, card
   types and costs from Forge, duplicate/branch, `.dck` export.
@@ -97,10 +110,11 @@ apps/desktop/           Electron app: main (engine pool, scheduler, IPC), preloa
 packages/domain/        shared schemas (protocol, game state, decisions, simulations) and deck formats
 packages/database/      SQLite (node:sqlite) schema, migrations and repositories
 packages/engine-client/ engine process client and Forge CLI wrapper
-packages/analytics/     statistics: Wilson intervals, hypergeometric, matchup and card reports
+packages/analytics/     statistics: Wilson intervals, hypergeometric, matchup, card and deck analysis, house rules
+packages/card-data/     card roles, collection CSV/text formats, Scryfall image URLs
 resources/decks/        example decks: the owner's Blue Tempo and Dark Dreams, plus two opponents
 fixtures/               recorded engine output used by tests
-docs/                   architecture, protocol, methodology, spike report, ADRs, backlog
+docs/                   user guides, architecture, protocol, methodology, spike report, ADRs, backlog
 scripts/                bootstrap, engine build/stage, spike report
 ```
 
