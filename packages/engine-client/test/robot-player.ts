@@ -25,6 +25,7 @@ export interface RobotStats {
   forgeInputs: Record<string, number>;
   rejected: number;
   actionsTaken: number;
+  loopsBroken?: number;
 }
 
 /** Chooses responses; `answer` returns null when the decision should be left alone. */
@@ -33,6 +34,8 @@ export class RobotPlayer {
   private readonly rng: () => number;
   private actionsThisTurn = 0;
   private turn = -1;
+  private lastPrompt = '';
+  private repeats = 0;
 
   constructor(seed: number) {
     this.rng = mulberry32(seed);
@@ -59,6 +62,17 @@ export class RobotPlayer {
     const cards = enabled.filter((o) => o.id.startsWith('card:'));
     const click = (id: string): DecisionResponse => ({ ...base, selectedOptionIds: [id] });
     const okOr = (fallback?: string): DecisionResponse => click(ok?.id ?? fallback ?? cancel?.id ?? enabled[0]?.id ?? 'button:ok');
+
+    // Guard against loops (e.g. toggling one selection forever): vary the answer when the same
+    // prompt keeps coming back.
+    const sig = `${d.kind}|${d.prompt}|${d.options.map((o) => o.id).join(',')}`;
+    this.repeats = sig === this.lastPrompt ? this.repeats + 1 : 0;
+    this.lastPrompt = sig;
+    if (this.repeats > 25) {
+      this.stats.loopsBroken = (this.stats.loopsBroken ?? 0) + 1;
+      const pick = this.pick(enabled);
+      if (pick) return click(pick.id);
+    }
 
     if (d.interaction === 'prompt') {
       const chosen = Array.isArray(d.metadata.chosenIds) ? (d.metadata.chosenIds as string[]) : [];

@@ -152,14 +152,10 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         if (input instanceof InputPayMana pay && pay.isActivatingManaAbility()) {
             return; // payment in progress on the game thread; Forge redraws the prompt when it ends
         }
-        if (session.hasPendingInputDecision(playerId(), input)) {
-            return;
-        }
-
         final String kind = inputKind(input);
         final DecisionBuilder b = new DecisionBuilder(kind, PendingDecision.Type.INPUT, input);
         b.prompt = promptMessage;
-        b.meta.addProperty("forgeInput", input.getClass().getSimpleName());
+        b.meta.addProperty("forgeInput", inputName(input));
         if (rejectionReason != null) {
             b.meta.addProperty("previousActionRejected", true);
             b.meta.addProperty("rejectionReason", rejectionReason);
@@ -228,7 +224,23 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         chosen.forEach(chosenArr::add);
         b.meta.add("chosenIds", chosenArr);
         b.d.cancellable = false;
+        // Forge redraws prompts often. Publish again only when what the player sees changed: the
+        // same input can first be drawn in a transitional state (e.g. buttons still disabled) and
+        // a later redraw must replace that decision, or the client is left unable to answer.
+        b.d.signature = b.prompt + '\u0000' + b.opts + '\u0000' + b.meta;
+        if (session.hasPendingInputDecision(playerId(), input, b.d.signature)) {
+            return;
+        }
         session.publish(b.d, b.toRequest());
+    }
+
+    /**
+     * Forge's desktop shows "Waiting for opponent..." (buttons disabled) from a timer while the
+     * opponent acts. Headless, that prompt only races with the real prompt Forge draws next.
+     */
+    @Override
+    public void awaitNextInput() {
+        // intentionally empty
     }
 
     private static String describeCardAction(final PlayerControllerHuman pc, final CardView c) {
@@ -242,8 +254,20 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         return action == null || action.isBlank() ? name : action + ": " + name;
     }
 
+    /**
+     * Forge often uses anonymous subclasses (e.g. the cleanup discard is an anonymous
+     * InputSelectCardsFromList); their simple name is empty, so use the nearest named class.
+     */
+    static String inputName(final Input input) {
+        Class<?> c = input.getClass();
+        while (c.getSimpleName().isEmpty() && c.getSuperclass() != null) {
+            c = c.getSuperclass();
+        }
+        return c.getSimpleName();
+    }
+
     static String inputKind(final Input input) {
-        final String n = input.getClass().getSimpleName();
+        final String n = inputName(input);
         return switch (n) {
             case "InputPassPriority" -> "priority";
             case "InputAttack" -> "choose_attackers";

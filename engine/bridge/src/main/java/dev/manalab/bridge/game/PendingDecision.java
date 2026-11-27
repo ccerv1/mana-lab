@@ -44,6 +44,8 @@ final class PendingDecision {
     Integer assignAmount;
     boolean assignAtLeastOne;
     JsonObject request;
+    /** Prompt content as published (INPUT only), to republish when Forge redraws it differently. */
+    String signature;
 
     PendingDecision(final String decisionId, final String playerId, final long stateRevision, final String kind,
                     final Type type, final BridgeGuiGame gui, final Input input) {

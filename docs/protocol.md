@@ -80,7 +80,14 @@ interface DecisionRequest {
 * `stateRevision` equals the revision of the `game.stateChanged` sent immediately before the
   decision. A response must echo it.
 * At most one open decision per player. A newer decision supersedes an older one; answering the
-  older one fails with `StaleDecision`.
+  older one fails with `StaleDecision`. When Forge redraws an open prompt with different content
+  (message, buttons, options), the bridge publishes it again as a new decision; an identical redraw
+  is not republished.
+* `metadata.forgeInput` names the Forge input class (for anonymous subclasses, the nearest named
+  superclass, e.g. the cleanup discard is `InputSelectCardsFromList`).
+* `game.concede` takes effect immediately when the player has an open decision (Forge's game thread
+  is waiting for them); otherwise it is applied the next time Forge waits for that player, so
+  Forge's state is never changed while its game thread is running.
 * `choose_number` for X costs comes with Forge's bound, which is effectively unbounded
   (`2^31-1`); clients should offer a free number field. Very large X values make Forge's payment
   checks slow.

@@ -86,6 +86,8 @@ public final class GameSession {
     private final Object playbackLock = new Object();
     private volatile boolean paused;
     private volatile int delayMs;
+    /** Human players whose concession waits for the next moment Forge waits for them. */
+    private final java.util.Set<String> concedeRequested = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private volatile int stepsAllowed;
 
     private GameSession(final String id, final JsonRpcServer rpc, final List<Seat> seats, final PerspectiveMode mode,
@@ -367,14 +369,56 @@ public final class GameSession {
         if (gui == null) {
             throw new RpcException(RpcException.INVALID_PARAMS, "Only a human seat can concede: " + playerId);
         }
-        // Answer any open question first so the asking thread is free to observe the game ending.
-        edt.execute(() -> gui.controller().concede());
-        final PendingDecision d = pending.remove(playerId);
-        if (d != null && d.type == PendingDecision.Type.DIALOG) {
-            final JsonObject c = new JsonObject();
-            c.addProperty("cancelled", true);
-            d.future.complete(c);
+        // Forge's concede() changes the game, so it must not run while the game thread is busy (the
+        // AI acting, a spell resolving): that raced and ended games with a
+        // ConcurrentModificationException. Concede now if the game thread is parked waiting for this
+        // player; otherwise at the moment Forge next waits for them.
+        synchronized (this) {
+            final PendingDecision d = pending.remove(playerId);
+            if (d == null) {
+                concedeRequested.add(playerId);
+                return;
+            }
+            completedDecisionIds.add(d.decisionId);
+            edt.execute(() -> {
+                try {
+                    gui.controller().concede();
+                } finally {
+                    if (d.type == PendingDecision.Type.DIALOG) {
+                        d.future.complete(cancelledAnswer());
+                    }
+                }
+            });
         }
+    }
+
+    private static JsonObject cancelledAnswer() {
+        final JsonObject c = new JsonObject();
+        c.addProperty("cancelled", true);
+        return c;
+    }
+
+    /**
+     * Applies a deferred concession instead of publishing d. Runs where the decision is published:
+     * on forge-edt for prompts (the game thread is about to wait on the input) or on the asking
+     * game thread for dialogs; either way the game thread is not changing the game meanwhile.
+     */
+    private boolean applyDeferredConcession(final PendingDecision d) {
+        if (!concedeRequested.remove(d.playerId)) {
+            return false;
+        }
+        completedDecisionIds.add(d.decisionId);
+        final BridgeGuiGame gui = guiFor(d.playerId);
+        try {
+            if (gui != null) {
+                gui.controller().concede();
+            }
+        } finally {
+            if (d.type == PendingDecision.Type.DIALOG) {
+                d.future.complete(cancelledAnswer());
+            }
+        }
+        return true;
     }
 
     /** Releases every waiting thread: open questions and Forge input latches. */
@@ -481,9 +525,10 @@ public final class GameSession {
         return new PendingDecision("d" + decisionCounter.incrementAndGet(), playerId, revision.get(), kind, type, gui, input);
     }
 
-    boolean hasPendingInputDecision(final String playerId, final forge.gamemodes.match.input.Input input) {
+    /** True when this exact prompt (same input, same visible content) is already published. */
+    boolean hasPendingInputDecision(final String playerId, final forge.gamemodes.match.input.Input input, final String signature) {
         final PendingDecision d = pending.get(playerId);
-        return d != null && d.type == PendingDecision.Type.INPUT && d.input == input;
+        return d != null && d.type == PendingDecision.Type.INPUT && d.input == input && java.util.Objects.equals(d.signature, signature);
     }
 
     synchronized void publish(final PendingDecision d, final JsonObject request) {
@@ -493,6 +538,9 @@ public final class GameSession {
                 c.addProperty("cancelled", true);
                 d.future.complete(c);
             }
+            return;
+        }
+        if (applyDeferredConcession(d)) {
             return;
         }
         final PendingDecision previous = pending.put(d.playerId, d);

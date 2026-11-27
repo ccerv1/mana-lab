@@ -156,6 +156,7 @@ describe.skipIf(missingArtifacts(paths).length > 0)('complete games against Forg
           `kinds: ${JSON.stringify(g.stats.kinds)}\ninputs: ${JSON.stringify(g.stats.forgeInputs)}`,
       );
       expect(g.errors).toEqual([]);
+      expect(g.stats.loopsBroken ?? 0).toBe(0); // the same prompt never came back endlessly
       expect(['win', 'draw']).toContain(g.completed.outcome);
       expect(g.stats.actionsTaken).toBeGreaterThan(3);
       expect(g.events.some((e) => e.type === 'land_played' && e.playerId === g.humanId)).toBe(true);
@@ -163,6 +164,16 @@ describe.skipIf(missingArtifacts(paths).length > 0)('complete games against Forg
       expectNoLeaks(g);
     }, 450_000);
   }
+
+  it('concedes cleanly at any moment, including while the AI is acting', async () => {
+    // Conceding from the state stream hits arbitrary points of the game (AI turns, resolution).
+    for (let seed = 1; seed <= 10; seed++) {
+      const g = await playFullGame(client, 'blue-tempo', 'green-aggro', seed, 1 + (seed % 3));
+      expect(g.errors).toEqual([]);
+      expect(g.completed).toMatchObject({ outcome: 'win', winnerPlayerId: g.aiId, error: null });
+      expect(g.completed.players.find((p) => p.playerId === g.humanId)?.lossReason).toBe('Conceded');
+    }
+  }, 300_000);
 
   it('never emitted an invalid protocol message', () => {
     expect(protocolErrors.map((e) => e.message)).toEqual([]);
