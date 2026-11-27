@@ -1,0 +1,22 @@
+{
+  "blue-tempo.dck": {
+    "archetype": "Tempo / disruption",
+    "tags": ["mono-blue", "owner"],
+    "provenance": "Owner's list (Forge file supplied 2026-11-27). Check Ray of Command quantity against the physical deck."
+  },
+  "dark-dreams.dck": {
+    "archetype": "Creatureless control",
+    "tags": ["grixis", "owner"],
+    "provenance": "Owner's list (Forge file supplied 2026-11-27). Check Dark Ritual and dual-land quantities against the physical deck."
+  },
+  "azorius-control.dck": {
+    "archetype": "Creature control",
+    "tags": ["white-blue", "representative"],
+    "provenance": "Representative opponent, not a verified copy of a real deck."
+  },
+  "green-aggro.dck": {
+    "archetype": "Creature aggression",
+    "tags": ["mono-green", "representative"],
+    "provenance": "Representative opponent, not a verified copy of a real deck."
+  }
+}
