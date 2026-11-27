@@ -89,6 +89,26 @@ describe.skipIf(missingArtifacts(paths).length > 0)('AI quality benchmarks (real
     );
   });
 
+  it('counters a lethal Lightning Bolt', async () => {
+    await bench(
+      'counter-lethal-bolt',
+      'Counter a lethal Lightning Bolt (AI at 3 life with Counterspell up).',
+      setup({ humanbattlefield: lands('Mountain', 1), humanhand: 'Lightning Bolt', aibattlefield: lands('Island', 2), aihand: 'Counterspell', ailife: 3 }),
+      async (s) => {
+        await s.play('Lightning Bolt');
+        await s.click((o) => o.id === `player:${s.aiId}`, 'choose_targets');
+        await s.autoPay();
+        try {
+          await s.settle();
+        } catch (e) {
+          if ((e as Error).message !== 'the game ended') throw e;
+        }
+        const countered = !!s.card('ai', 'Counterspell', 'graveyard');
+        return { passed: countered && s.player('ai').life === 3, observed: countered ? 'countered the Bolt' : `let it resolve (life ${s.player('ai').life})` };
+      },
+    );
+  });
+
   it('kills Savannah Lions with Prodigal Sorcerer', async () => {
     await bench(
       'sorcerer-kills-lions',

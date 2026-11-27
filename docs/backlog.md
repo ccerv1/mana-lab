@@ -75,8 +75,8 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       Counterspell, Mirror Universe, Control Magic, Unstable Mutation, Ray of Command, Recall, Copy
       Artifact, Pirate Ship with and without Phantasmal Terrain, Flood's targets, Maze of Ith,
       Bazaar of Baghdad (`packages/engine-client/test/scenarios.integration.test.ts`).
-- [ ] Fork copying a Counterspell (needs the AI to cast into two open counters; Fork's copy and
-      retarget is covered with Lightning Bolt).
+- [x] Fork copying the opponent's Counterspell: the copy counters it and the original spell
+      resolves (with a lethal Fireball, which Forge's AI counters; it lets a lethal Bolt resolve).
 - [x] Manual combat damage division (several blockers, trample) with Forge's lethal amounts; the
       bridge enforces the order Forge's own dialog enforces (scenario test).
 - [x] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) on the deck page and in
@@ -141,8 +141,8 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 
 ## Spec 14.4 / 20.3 additions
 
-- [x] AI quality benchmarks: eight tactical positions where Forge's AI acts; results recorded, not
-      asserted (`docs/ai-benchmarks.md`: 6 of 8 found on Forge 2.0.16).
+- [x] AI quality benchmarks: nine tactical positions where Forge's AI acts; results recorded, not
+      asserted (`docs/ai-benchmarks.md`: 6 of 9 found on Forge 2.0.16).
 - [x] Forge's AI:RemoveDeck:All hints in the catalog; AI-limited cards listed on the deck page and
       marked in experiment card tables.
 - [x] Failure tests: engine that cannot start (fails fast, clear message), database write failure

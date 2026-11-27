@@ -135,6 +135,55 @@ describe.skipIf(missingArtifacts(paths).length > 0)('card interaction scenarios 
     expect(s.player('ai').life).toBe(14);
   });
 
+  it("Fork copying the opponent's Counterspell counters it, so the original spell resolves", async () => {
+    // A lethal Fireball is a spell Forge's AI counters (docs/ai-benchmarks.md; it lets a lethal
+    // Lightning Bolt resolve instead).
+    s = await Scenario.start(
+      client,
+      setup({ humanbattlefield: lands('Mountain', 6), humanhand: 'Fireball;Fork', aibattlefield: lands('Island', 2), aihand: 'Counterspell', ailife: 3 }),
+    );
+    await s.play('Fireball');
+    await s.respond({ numberValue: 3 }, 'choose_number');
+    await s.click((o) => o.playerId === s!.aiId, 'choose_targets');
+    const more = await s.decision();
+    if (more.kind === 'choose_targets' && more.options.some((o) => o.id === 'button:ok' && !o.disabled)) await s.respond({ selectedOptionIds: ['button:ok'] });
+    await s.autoPay();
+    await s.passTo((sc, d) => d.kind === 'priority' && sc.state.stack.length >= 2);
+    const counter = s.state.stack.find((i) => i.controllerId === s!.aiId && (i.description ?? '').includes('Counterspell'));
+    expect(counter, 'the AI countered the lethal Fireball').toBeDefined();
+    await s.play('Fork');
+    const target = await s.decision();
+    // The AI's Counterspell on the stack ("Counterspell (id) - Counter Fireball"), not Fork's own entry.
+    const pick = (d: typeof target) => d.options.find((o) => !o.disabled && (o.id === `stack:${counter!.id}` || o.label.startsWith('Counterspell')));
+    if (target.interaction === 'dialog') await s.respond({ selectedOptionIds: [pick(target)!.id] });
+    else await s.click((o) => o === pick(target), 'choose_targets');
+    await s.autoPay();
+    // Resolve: the copy of Counterspell gets a new target, the AI's Counterspell.
+    let retargeted = false;
+    for (let i = 0; i < 30; i++) {
+      let d;
+      try {
+        d = await s.decision();
+      } catch (e) {
+        if ((e as Error).message === 'the game ended') break;
+        throw e;
+      }
+      if (d.kind === 'priority' && s.state.stack.length === 0) break;
+      if (d.kind === 'priority') await s.click('button:ok');
+      else if (d.kind === 'confirm') await s.respond(d.interaction === 'dialog' ? { confirmed: true } : { selectedOptionIds: ['button:ok'] });
+      else if ((d.kind === 'choose_targets' || d.kind === 'choose_option') && pick(d)) {
+        // Forge asks for the copy's new target ("Select target card" over the stack).
+        retargeted = true;
+        if (d.interaction === 'dialog') await s.respond({ selectedOptionIds: [pick(d)!.id] });
+        else await s.click((o) => o === pick(d));
+      } else await s.respond({ selectedOptionIds: [d.options[0]!.id] });
+    }
+    expect(retargeted, 'Forge offered a new target for the copy').toBe(true);
+    // The AI's Counterspell was countered by the copy: the Fireball resolved for 3.
+    expect(s.player('ai').life).toBeLessThanOrEqual(0);
+    expect(s.card('ai', 'Counterspell', 'graveyard')).toBeDefined();
+  });
+
   it('Control Magic: the enchanted creature changes controller', async () => {
     s = await Scenario.start(client, setup({ humanbattlefield: lands('Island', 4), humanhand: 'Control Magic', aibattlefield: 'Grizzly Bears' }));
     const bears = s.card('ai', 'Grizzly Bears')!;
