@@ -1,0 +1,570 @@
+{
+  "generatedAt": "2026-11-27T05:52:06.789Z",
+  "host": {
+    "platform": "linux",
+    "cpus": 4,
+    "node": "v22.23.5"
+  },
+  "forge": {
+    "repository": "https://github.com/Card-Forge/forge.git",
+    "tag": "forge-2.0.16",
+    "commit": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
+    "version": "2.0.16",
+    "javaRelease": 17,
+    "notes": "Upstream release tag. Forge is consumed unmodified; engine/patches is empty."
+  },
+  "note": "Blue Tempo and Dark Dreams are placeholder lists pending reconciliation with the owner's deck files; results describe engine behaviour, not the real decks.",
+  "singleWorker": {
+    "games": 100,
+    "engineStartupMs": 2287,
+    "wallMs": 143395,
+    "gamesPerMinute": 41.8,
+    "peakRssMb": 824,
+    "status": {
+      "simulationId": "sim-1795758466634-zcztvg",
+      "status": "completed",
+      "completedGames": 100,
+      "totalGames": 100,
+      "winsBySeat": [
+        55,
+        45
+      ],
+      "outcomes": {
+        "win": 100
+      },
+      "workerHealthy": true
+    }
+  },
+  "parallel": {
+    "workers": 4,
+    "games": 100,
+    "engineStartupMs": 8050,
+    "wallMs": 95735,
+    "gamesPerMinute": 62.7,
+    "peakRssMbPerWorker": [
+      852,
+      864,
+      796,
+      876
+    ]
+  },
+  "reproducibility": {
+    "comparedGames": 100,
+    "identicalAcrossProcesses": 100
+  },
+  "matchup": {
+    "deckA": "blue-tempo",
+    "deckB": "dark-dreams",
+    "totalGames": 100,
+    "decisiveGames": 100,
+    "winsA": 55,
+    "winsB": 45,
+    "outcomes": {
+      "win": 100,
+      "draw": 0,
+      "turn_limit": 0,
+      "timeout": 0,
+      "error": 0,
+      "cancelled": 0
+    },
+    "excludedGames": 0,
+    "winRateA": {
+      "point": 0.55,
+      "low": 0.4524460292190725,
+      "high": 0.643854620904028
+    },
+    "drawRate": 0,
+    "onThePlayA": {
+      "games": 50,
+      "wins": 29,
+      "winRate": {
+        "point": 0.58,
+        "low": 0.4423344166337506,
+        "high": 0.706249967337671
+      }
+    },
+    "onTheDrawA": {
+      "games": 50,
+      "wins": 26,
+      "winRate": {
+        "point": 0.52,
+        "low": 0.38511744790185476,
+        "high": 0.6520286480910008
+      }
+    },
+    "turns": {
+      "mean": 24.58,
+      "median": 24,
+      "histogram": [
+        [
+          11,
+          1
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          14,
+          2
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          16,
+          2
+        ],
+        [
+          17,
+          9
+        ],
+        [
+          18,
+          6
+        ],
+        [
+          19,
+          4
+        ],
+        [
+          20,
+          5
+        ],
+        [
+          21,
+          2
+        ],
+        [
+          22,
+          6
+        ],
+        [
+          23,
+          5
+        ],
+        [
+          24,
+          7
+        ],
+        [
+          25,
+          4
+        ],
+        [
+          26,
+          9
+        ],
+        [
+          27,
+          4
+        ],
+        [
+          28,
+          6
+        ],
+        [
+          29,
+          3
+        ],
+        [
+          30,
+          4
+        ],
+        [
+          31,
+          4
+        ],
+        [
+          32,
+          2
+        ],
+        [
+          33,
+          2
+        ],
+        [
+          34,
+          2
+        ],
+        [
+          35,
+          2
+        ],
+        [
+          36,
+          2
+        ],
+        [
+          39,
+          2
+        ],
+        [
+          42,
+          1
+        ],
+        [
+          51,
+          1
+        ]
+      ]
+    },
+    "durationMs": {
+      "mean": 1427.64,
+      "median": 1276.5
+    },
+    "mulliganRate": {
+      "A": 0.4,
+      "B": 0.61
+    },
+    "averageFinalLifeOfWinner": 11.67
+  },
+  "blueTempoCards": [
+    {
+      "card": "Island",
+      "games": 100,
+      "gamesDrawn": 100,
+      "gamesInOpeningHand": 100,
+      "gamesCast": 100,
+      "copiesDrawn": 820,
+      "copiesCast": 748,
+      "drawFrequency": 1,
+      "openingHandFrequency": 1,
+      "castFrequency": 1,
+      "castConversion": 0.9121951219512195,
+      "winRateWhenDrawn": {
+        "point": 0.55,
+        "low": 0.4524460292190725,
+        "high": 0.643854620904028
+      },
+      "winRateWhenCast": {
+        "point": 0.55,
+        "low": 0.4524460292190725,
+        "high": 0.643854620904028
+      },
+      "winRateWhenNotDrawn": {
+        "point": null,
+        "low": null,
+        "high": null
+      }
+    },
+    {
+      "card": "Unsummon",
+      "games": 100,
+      "gamesDrawn": 89,
+      "gamesInOpeningHand": 36,
+      "gamesCast": 66,
+      "copiesDrawn": 155,
+      "copiesCast": 94,
+      "drawFrequency": 0.89,
+      "openingHandFrequency": 0.36,
+      "castFrequency": 0.66,
+      "castConversion": 0.6064516129032258,
+      "winRateWhenDrawn": {
+        "point": 0.550561797752809,
+        "low": 0.4472633307265038,
+        "high": 0.6496761196919466
+      },
+      "winRateWhenCast": {
+        "point": 0.5303030303030303,
+        "low": 0.4115768563683983,
+        "high": 0.6456957158841155
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.5454545454545454,
+        "low": 0.2800915357859759,
+        "high": 0.7872872851236217
+      }
+    },
+    {
+      "card": "Prodigal Sorcerer",
+      "games": 100,
+      "gamesDrawn": 87,
+      "gamesInOpeningHand": 32,
+      "gamesCast": 82,
+      "copiesDrawn": 149,
+      "copiesCast": 144,
+      "drawFrequency": 0.87,
+      "openingHandFrequency": 0.32,
+      "castFrequency": 0.82,
+      "castConversion": 0.9664429530201343,
+      "winRateWhenDrawn": {
+        "point": 0.5517241379310345,
+        "low": 0.44724547665357534,
+        "high": 0.6518282294585254
+      },
+      "winRateWhenCast": {
+        "point": 0.573170731707317,
+        "low": 0.4652120794468402,
+        "high": 0.6745805121095769
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.5384615384615384,
+        "low": 0.29143795558562896,
+        "high": 0.7679393232503864
+      }
+    },
+    {
+      "card": "Psychic Venom",
+      "games": 100,
+      "gamesDrawn": 87,
+      "gamesInOpeningHand": 34,
+      "gamesCast": 87,
+      "copiesDrawn": 136,
+      "copiesCast": 134,
+      "drawFrequency": 0.87,
+      "openingHandFrequency": 0.34,
+      "castFrequency": 0.87,
+      "castConversion": 0.9852941176470589,
+      "winRateWhenDrawn": {
+        "point": 0.5402298850574713,
+        "low": 0.43602826786739096,
+        "high": 0.6410290591086873
+      },
+      "winRateWhenCast": {
+        "point": 0.5402298850574713,
+        "low": 0.43602826786739096,
+        "high": 0.6410290591086873
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.6153846153846154,
+        "low": 0.3552289133643685,
+        "high": 0.8229029231436777
+      }
+    },
+    {
+      "card": "Counterspell",
+      "games": 100,
+      "gamesDrawn": 83,
+      "gamesInOpeningHand": 37,
+      "gamesCast": 67,
+      "copiesDrawn": 153,
+      "copiesCast": 110,
+      "drawFrequency": 0.83,
+      "openingHandFrequency": 0.37,
+      "castFrequency": 0.67,
+      "castConversion": 0.7189542483660131,
+      "winRateWhenDrawn": {
+        "point": 0.5301204819277109,
+        "low": 0.4238096636472054,
+        "high": 0.6337665224787615
+      },
+      "winRateWhenCast": {
+        "point": 0.5373134328358209,
+        "low": 0.41916457514953387,
+        "high": 0.6514155636414831
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.6470588235294118,
+        "low": 0.4130036331490377,
+        "high": 0.8269027970331224
+      }
+    },
+    {
+      "card": "Power Sink",
+      "games": 100,
+      "gamesDrawn": 83,
+      "gamesInOpeningHand": 43,
+      "gamesCast": 58,
+      "copiesDrawn": 139,
+      "copiesCast": 81,
+      "drawFrequency": 0.83,
+      "openingHandFrequency": 0.43,
+      "castFrequency": 0.58,
+      "castConversion": 0.5827338129496403,
+      "winRateWhenDrawn": {
+        "point": 0.5421686746987951,
+        "low": 0.4355004296348313,
+        "high": 0.6451062309415223
+      },
+      "winRateWhenCast": {
+        "point": 0.603448275862069,
+        "low": 0.4749321585092225,
+        "high": 0.7191124228618908
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.5882352941176471,
+        "low": 0.3600544248492146,
+        "high": 0.7838894332600814
+      }
+    },
+    {
+      "card": "Phantom Monster",
+      "games": 100,
+      "gamesDrawn": 77,
+      "gamesInOpeningHand": 29,
+      "gamesCast": 74,
+      "copiesDrawn": 111,
+      "copiesCast": 106,
+      "drawFrequency": 0.77,
+      "openingHandFrequency": 0.29,
+      "castFrequency": 0.74,
+      "castConversion": 0.954954954954955,
+      "winRateWhenDrawn": {
+        "point": 0.5714285714285714,
+        "low": 0.46010531975159,
+        "high": 0.6759634765346312
+      },
+      "winRateWhenCast": {
+        "point": 0.5675675675675675,
+        "low": 0.4541274317217848,
+        "high": 0.6743388142057157
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.4782608695652174,
+        "low": 0.2923715729307258,
+        "high": 0.6703726279555817
+      }
+    },
+    {
+      "card": "Unstable Mutation",
+      "games": 100,
+      "gamesDrawn": 72,
+      "gamesInOpeningHand": 26,
+      "gamesCast": 60,
+      "copiesDrawn": 117,
+      "copiesCast": 94,
+      "drawFrequency": 0.72,
+      "openingHandFrequency": 0.26,
+      "castFrequency": 0.6,
+      "castConversion": 0.8034188034188035,
+      "winRateWhenDrawn": {
+        "point": 0.4861111111111111,
+        "low": 0.374326744458874,
+        "high": 0.5993024548009882
+      },
+      "winRateWhenCast": {
+        "point": 0.5166666666666667,
+        "low": 0.39307809940223737,
+        "high": 0.6382495054966217
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.7142857142857143,
+        "low": 0.5294071141762103,
+        "high": 0.8474600402068736
+      }
+    },
+    {
+      "card": "Merfolk of the Pearl Trident",
+      "games": 100,
+      "gamesDrawn": 70,
+      "gamesInOpeningHand": 18,
+      "gamesCast": 69,
+      "copiesDrawn": 101,
+      "copiesCast": 100,
+      "drawFrequency": 0.7,
+      "openingHandFrequency": 0.18,
+      "castFrequency": 0.69,
+      "castConversion": 0.9900990099009901,
+      "winRateWhenDrawn": {
+        "point": 0.5714285714285714,
+        "low": 0.4547783646975474,
+        "high": 0.680646911989842
+      },
+      "winRateWhenCast": {
+        "point": 0.5797101449275363,
+        "low": 0.4620740533681233,
+        "high": 0.6889388473746505
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.5,
+        "low": 0.33154125522739103,
+        "high": 0.6684587447726089
+      }
+    },
+    {
+      "card": "Twiddle",
+      "games": 100,
+      "gamesDrawn": 69,
+      "gamesInOpeningHand": 24,
+      "gamesCast": 0,
+      "copiesDrawn": 105,
+      "copiesCast": 0,
+      "drawFrequency": 0.69,
+      "openingHandFrequency": 0.24,
+      "castFrequency": 0,
+      "castConversion": 0,
+      "winRateWhenDrawn": {
+        "point": 0.4927536231884058,
+        "low": 0.3783242292407155,
+        "high": 0.6079473252372141
+      },
+      "winRateWhenCast": {
+        "point": null,
+        "low": null,
+        "high": null
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.6774193548387096,
+        "low": 0.5014100916911381,
+        "high": 0.8143057351769827
+      }
+    },
+    {
+      "card": "Flood",
+      "games": 100,
+      "gamesDrawn": 61,
+      "gamesInOpeningHand": 19,
+      "gamesCast": 59,
+      "copiesDrawn": 76,
+      "copiesCast": 59,
+      "drawFrequency": 0.61,
+      "openingHandFrequency": 0.19,
+      "castFrequency": 0.59,
+      "castConversion": 0.7763157894736842,
+      "winRateWhenDrawn": {
+        "point": 0.5573770491803278,
+        "low": 0.43303367598280756,
+        "high": 0.6749219456329054
+      },
+      "winRateWhenCast": {
+        "point": 0.5423728813559322,
+        "low": 0.4165783651498536,
+        "high": 0.6629869423558923
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.5384615384615384,
+        "low": 0.3856944815828638,
+        "high": 0.6843311449559597
+      }
+    },
+    {
+      "card": "Pirate Ship",
+      "games": 100,
+      "gamesDrawn": 52,
+      "gamesInOpeningHand": 16,
+      "gamesCast": 40,
+      "copiesDrawn": 64,
+      "copiesCast": 52,
+      "drawFrequency": 0.52,
+      "openingHandFrequency": 0.16,
+      "castFrequency": 0.4,
+      "castConversion": 0.8125,
+      "winRateWhenDrawn": {
+        "point": 0.4807692307692308,
+        "low": 0.3510411435112893,
+        "high": 0.6131431733015742
+      },
+      "winRateWhenCast": {
+        "point": 0.475,
+        "low": 0.329354700094151,
+        "high": 0.6250263800287721
+      },
+      "winRateWhenNotDrawn": {
+        "point": 0.625,
+        "low": 0.48362763408726595,
+        "high": 0.747847333225614
+      }
+    }
+  ],
+  "interactive": {
+    "decisionsBeforeLand": 8,
+    "landPlayed": true,
+    "decisionRoundTripMs": 32,
+    "kinds": [
+      "mulligan",
+      "priority"
+    ]
+  }
+}

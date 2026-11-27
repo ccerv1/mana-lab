@@ -1,0 +1,162 @@
+# Engine protocol (v0.1.0)
+
+Newline-delimited JSON-RPC 2.0 over the bridge process's stdin/stdout. Stdout carries protocol
+messages only; Forge's own diagnostics are redirected to stderr. The protocol is versioned
+independently of the application (`protocolVersion` in capabilities). TypeScript schemas:
+`packages/domain/src/{protocol,game,simulation}.ts`. Every message is validated on receipt.
+
+Null-valued fields are always present on the wire (`"winnerSeat": null`), never omitted.
+
+## Lifecycle
+
+1. Spawn `java -Xmx… -Duser.home=<forge-home> -jar mana-lab-bridge.jar` (argument array, no shell).
+2. `engine.initialize {assetsDir, lazyCardScripts?}` → `EngineCapabilities` (also sent as `engine.ready`).
+3. Use `game.*` or `simulation.*`. **One running game or simulation per process.**
+4. `engine.shutdown` → process exits. The client kills it if it does not exit within a grace period.
+
+## Methods
+
+| Method | Params | Result |
+|---|---|---|
+| `engine.initialize` | `{assetsDir, lazyCardScripts?}` | `EngineCapabilities` |
+| `engine.capabilities` | – | `EngineCapabilities` |
+| `engine.health` | – | `{ready, heapUsedMb, heapMaxMb, activeGames, activeSimulations}` |
+| `engine.shutdown` | – | `{}` |
+| `cards.resolve` | `{names: string[]}` | `CardResolution[]` (Forge name, supported, default set, cost, type, Oracle text) |
+| `decks.validate` | `{deck: dckText}` | `DeckValidation` (Forge's verdict: unsupported cards, Constructed conformance) |
+| `game.create` | `CreateGameInput` | `GameDescription` (seat → playerId) |
+| `game.start` | `{gameId}` | `GameDescription` |
+| `game.describe` | `{gameId}` | `GameDescription` |
+| `game.getState` | `{gameId, viewer?}` | `GameState` for the session perspective (or an allowed `viewer`) |
+| `game.submitDecision` | `{gameId, response: DecisionResponse}` | `{accepted, decisionId}` |
+| `game.concede` | `{gameId, playerId}` | `{}` (human seats only) |
+| `game.cancel` | `{gameId}` | `{}` |
+| `game.setPlayback` | `{gameId, paused?, delayMs?, step?}` | `{paused, delayMs}` (spectated games) |
+| `game.setPriorityStops` | `{gameId, playerId, ownTurn: Phase[], opponentTurn: Phase[]}` | `GameDescription` |
+| `simulation.start` | `SimulationBatchInput` | `SimulationStatus` |
+| `simulation.cancel` | `{simulationId}` | `SimulationStatus` |
+| `simulation.getStatus` | `{simulationId}` | `SimulationStatus` |
+
+`cards.search` from the specification is not implemented by the engine; card search will use local
+Scryfall metadata (capability `cardSearch: false`).
+
+## Notifications
+
+| Notification | Payload |
+|---|---|
+| `engine.ready` | `EngineCapabilities` |
+| `game.stateChanged` | `{gameId, state: GameState}` — throttled to ≤10/s, always sent before a decision and at the end |
+| `game.decisionRequested` | `DecisionRequest` |
+| `game.decisionRejected` | `{gameId, decisionId, playerId, reason}` — Forge refused a replayed click; a fresh decision follows |
+| `game.event` | `GameEvent` (normalized Forge event, perspective-filtered) |
+| `game.message` | `{gameId, playerId, title, message, level}` — Forge informational text (e.g. invalid block explanation) |
+| `game.reveal` | `{gameId, playerId, message, items, cardInstanceIds}` — Forge revealing cards to a player |
+| `game.completed` | `GameCompleted` |
+| `simulation.progress` | `SimulationStatus` |
+| `simulation.gameCompleted` | `SimulationGameResult` |
+| `simulation.completed` | `SimulationStatus` |
+
+## Identifiers
+
+`p<id>` players, `c<id>` card instances, `s<id>` stack items — Forge's own ids, prefixed so the type
+is visible. Ids are stable within a game.
+
+## Decisions
+
+```ts
+interface DecisionRequest {
+  decisionId: string; gameId: string; stateRevision: number; playerId: string;
+  kind: DecisionKind; prompt: string; options: DecisionOption[];
+  minSelections?: number; maxSelections?: number; minValue?: number; maxValue?: number;
+  cancellable: boolean;
+  interaction: 'prompt' | 'dialog';
+  metadata: Record<string, unknown>;
+}
+```
+
+* `stateRevision` equals the revision of the `game.stateChanged` sent immediately before the
+  decision. A response must echo it.
+* At most one open decision per player. A newer decision supersedes an older one; answering the
+  older one fails with `StaleDecision`.
+
+### `interaction: "prompt"` — Forge interactive inputs
+
+Options are what Forge marks as clickable: `button:ok` / `button:cancel` (labels from Forge, e.g.
+"Keep"/"Mulligan", "Play"/"Draw", "OK"/"End Turn", "Auto"/"Cancel", "OK"/"Alpha Strike"; `disabled`
+when Forge disabled the button), `card:c<id>`, `player:p<id>`, `stack:s<id>`, `mana:<W|U|B|R|G|C>`.
+`selectedOptionIds` is replayed **in order** as clicks, so one response can carry a sequence:
+
+```jsonc
+// declare two attackers and confirm
+{"decisionId":"d31","stateRevision":96,"selectedOptionIds":["card:c54","card:c12","button:ok"]}
+// block: select the attacker, then the blocker, then confirm
+{"decisionId":"d40","stateRevision":120,"selectedOptionIds":["card:c12","card:c81","button:ok"]}
+```
+
+For `priority` and `pay_cost`, `metadata.acceptsAnyVisibleCard` is true: the client may click any
+card the player can see, as in Forge's own GUI; Forge decides what it means.
+
+If the same prompt is still open after the clicks (e.g. one attacker selected), a new decision with
+the updated state is published. `metadata.previousActionRejected`/`rejectionReason` explain refusals.
+
+| `kind` | Forge input |
+|---|---|
+| `priority` | `InputPassPriority` (options: OK = pass, Cancel = end turn, actionable cards) |
+| `mulligan` | `InputConfirmMulligan`, `InputLondonMulligan` |
+| `confirm` | `InputConfirm` (e.g. play or draw) |
+| `choose_attackers` | `InputAttack` (+ opponents as defenders) |
+| `choose_blockers` | `InputBlock` (+ current attackers) |
+| `choose_targets` | `InputSelectTargets`, `InputSelectStackItems` |
+| `pay_cost` | `InputPayMana*` |
+| `choose_cards` | `InputSelectCardsFromList`, `InputSelectEntitiesFromList`, convoke/improvise |
+| `choose_option` | anything else (`metadata.forgeInput` names the class) |
+
+### `interaction: "dialog"` — Forge blocking questions
+
+| `kind` | Answer field | Forge call |
+|---|---|---|
+| `choose_cards` / `choose_option` | `selectedOptionIds` within `[minSelections, maxSelections]` | `getChoices`, `one`, `oneOrNone`, `many`, `chooseSingleEntityForEffect`, `chooseEntitiesForEffect`, `getAbilityToPlay`, `showOptionDialog` |
+| `order_items` | `selectedOptionIds` in the desired order | `order`, `manipulateCardList` |
+| `choose_number` | `numberValue` in `[minValue, maxValue]` | `getInteger` (X costs) |
+| `confirm` | `confirmed` or `selectedOptionIds: ["yes"|"no"]` | `confirm`, `showConfirmDialog` |
+| `input_text` | `textValue` | `showInputDialog` without options |
+| `assign_damage` (combat) | `selectedOptionIds: ["auto"]` or `["skip"]` | `assignCombatDamage` — Forge's recommended assignment |
+| `assign_damage` (divide) | `assignments: {optionId: amount}` totalling `metadata.amount` | `assignGenericAmount` |
+
+`cancelled: true` is accepted only when `cancellable` is true.
+
+## Errors
+
+| Code | Meaning |
+|---|---|
+| -32700 | Parse error (response id is `null`) |
+| -32600 | Invalid request |
+| -32601 | Method not found |
+| -32602 | Invalid params |
+| -32603 | Internal error (bridge bug; details on stderr) |
+| -32000 | Engine not initialized |
+| -32001 | Unknown game / simulation / viewer |
+| -32002 | Stale decision (unknown, already answered, superseded, or wrong `stateRevision`) |
+| -32003 | Invalid decision (wrong player, unoffered or disabled option, constraint violated) |
+| -32004 | Unsupported (e.g. more than two players) |
+| -32005 | Busy (a game or simulation already runs in this process) |
+| -32006 | Deck invalid (data: the `DeckValidation` report) |
+
+## Simulation batches
+
+```ts
+interface SimulationBatchInput {
+  simulationId?: string;
+  decks: [{id, deck}, {id, deck}];          // Forge .dck text of immutable deck versions
+  games: number; gameIndexOffset?: number;  // contiguous game indices; seeds and starting seats derive from the index
+  startingPlayer?: 'alternating' | 'random';
+  baseSeed?: number | null;                 // game i uses baseSeed + i
+  maxTurns?: number | null;                 // exceeded => outcome "turn_limit"
+  gameTimeoutMs?: number;                   // exceeded => outcome "timeout" (never a draw)
+  aiProfiles?: [string | null, string | null];
+  cardTelemetry?: boolean;                  // default true: per-card drawn/openingHand/cast/landsPlayed
+}
+```
+
+Outcomes: `win`, `draw`, `turn_limit`, `timeout`, `error`, `cancelled`. If a game thread cannot be
+stopped after a timeout, the batch ends with `workerHealthy: false` and the process must be replaced.

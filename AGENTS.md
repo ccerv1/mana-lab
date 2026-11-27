@@ -1,0 +1,53 @@
+# Guidance for coding agents
+
+## Non-negotiables
+
+1. **Forge is the only rules authority.** TypeScript must never decide whether a spell can be cast,
+   whether a creature can attack or block, target legality, damage assignment, resolution, win/loss,
+   or effect interactions. The bridge forwards options Forge offers and replays answers into Forge.
+   If you need a rule answer, get it from Forge.
+2. **Never modify `engine/forge`.** Put integration code in `engine/bridge`. A patch is a last
+   resort and goes in `engine/patches/` with a documented reason.
+3. **Validate every message** crossing the Java/TypeScript boundary with the schemas in
+   `packages/domain`. Change the Java emitter, the schema and `docs/protocol.md` together, and
+   refresh `fixtures/protocol` with `pnpm spike --interactive-only` (or a full `pnpm spike`).
+4. **No fabricated results.** Mock data only in clearly labelled unit-test fixtures. Never present
+   synthetic numbers as engine output. Timeouts/errors are never losses.
+5. **Hidden information** is filtered in the bridge (`StateProjector`, `EventMapper`) using Forge's
+   visibility rules. Never send an opponent's hidden cards to a player perspective.
+6. **Local-first.** No network calls at runtime except optional Scryfall metadata/artwork downloads.
+   No telemetry. Spawn subprocesses with argument arrays, never through a shell.
+7. **Immutable deck versions**: every game and simulation references a deck version and records the
+   Forge commit.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | install workspace dependencies |
+| `pnpm bootstrap` | init the Forge submodule and build Forge + bridge |
+| `pnpm engine:build` | rebuild the bridge (and Forge if missing) |
+| `pnpm typecheck` | `tsc -b` over all packages |
+| `pnpm test` | unit + contract tests (no Java) |
+| `pnpm test:engine` | bridge JUnit tests (real card database) |
+| `pnpm test:integration` | TypeScript ↔ real engine tests (~30 s) |
+| `pnpm spike` | benchmarks and evidence, refreshes protocol fixtures |
+
+Run `pnpm typecheck && pnpm test` before every commit; run `pnpm test:engine && pnpm test:integration`
+after any change under `engine/bridge` or `packages/engine-client`.
+
+## Bridge internals you must respect
+
+* One running game or simulation per bridge process (Forge static state).
+* Forge GUI calls happen on `forge-edt` (see `HeadlessGuiBase`). Replay clicks there; never block it
+  waiting for a client answer (dialog answers complete futures directly).
+* Publish a prompt decision only after Forge finished drawing it (queued from `showPromptMessage`),
+  and never while `InputPayMana.isActivatingManaAbility()` is true.
+* `game.getPlayers()` drops players who lost — use the seating captured at game creation.
+* Stdout of the bridge is protocol-only; Forge's `System.out` is redirected to stderr in `Main`.
+
+## Conventions
+
+* TypeScript strict mode, ESM, `.js` import suffixes, Zod for runtime types (`z.infer`).
+* Java 17 language level, no new dependencies beyond what Forge already ships (Gson is used).
+* Docs live in `docs/`; record significant decisions as ADRs in `docs/decisions/`.
