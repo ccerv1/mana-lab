@@ -27,9 +27,8 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Head-to-head experiments with win rate (Wilson CI), play/draw split, game-length chart,
       outcome breakdown, card performance, game log, history, CSV/JSON export.
 - [x] Packaging config (electron-builder) and engine staging (`pnpm engine:stage`).
-- [ ] Round-robin and variant-comparison modes in the UI (the scheduler and schema already handle
-      several matchups per experiment).
-- [ ] Bundle a Java runtime (Phase 6) — today the app needs Java 17+ installed.
+- [x] Round-robin and variant-comparison modes in the UI (Phase 4).
+- [x] Bundle a Java runtime (Phase 6: jlink runtime in every build).
 
 ## Phase 2 — collection and deck builder (done)
 
@@ -48,9 +47,9 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       plays, opening-hand probabilities, roles; version comparison.
 - [x] House rules in Settings (deck size, copies, sideboard, banned, restricted, allowed sets with
       an Old School preset).
-- [ ] Rebuild the catalog automatically when the bridge's export format changes (today: on a Forge
-      commit change, or manually from Settings).
-- [ ] Collection by location views, bulk edit, and undo for deletions.
+- [x] Rebuild the catalog automatically when the Forge commit or the bridge's export format
+      changes (catalog format version), or manually from Settings.
+- [ ] (Optional, beyond the spec) collection by location views, bulk edit, undo for deletions.
 - [ ] Prices, Oracle IDs and rulings as optional Scryfall enrichment (not needed so far).
 
 ## Phase 3 — interactive gameplay (done)
@@ -82,8 +81,9 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) on the deck page and in
       experiment card tables.
 - [x] The battlefield inspector shows each card's printing from the deck (set code from Forge).
-- [ ] Choose a different printing's artwork than the deck's on the battlefield; drag-and-drop.
-- [ ] Evaluate Forge's `UndoManager` for live undo (currently disabled; spec 15.2).
+- [ ] (Optional) choose a different printing's artwork than the deck's on the battlefield; drag-and-drop.
+- [ ] Live undo: deferred by spec 15.2 until engine-supported checkpointing is proven (Forge's
+      `UndoManager` stays disabled). Replays cover historical state.
 
 ## Phase 4 — spectator mode and telemetry
 
@@ -118,7 +118,7 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       Agresti–Caffo intervals; data-only rationale.
 - [x] Save a recommendation as a new deck version (note records changes and validation).
 - [x] Bundled experiment templates (spec 16.1), each variant validated by Forge.
-- [ ] Multi-card moves per round and sideboard-aware searches.
+- [ ] (Optional, beyond spec 13.3's local search) multi-card moves per round and sideboard-aware searches.
 - [x] Time estimates from this computer's measured games per minute (median of recent experiments).
 
 ## Phase 6 — distribution and polish

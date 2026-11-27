@@ -4,8 +4,10 @@ A local-first desktop laboratory for playing, simulating, analysing and optimizi
 Gathering decks — with the [Forge](https://github.com/Card-Forge/forge) rules engine as the sole
 authority on the rules.
 
-**Status: all roadmap phases (0–6) implemented; signed releases wait for the owner's
-certificates.** Installers carry their own Java runtime; the database can be backed up and
+**Status: all roadmap phases (0–6) and the spec's requirements implemented; signed releases wait
+for the owner's certificates.** Per-card metrics with conservative attribution, Forge AI benchmarks
+([`docs/ai-benchmarks.md`](docs/ai-benchmarks.md)), manual combat damage assignment and a licenses
+screen complete the spec. Installers carry their own Java runtime; the database can be backed up and
 restored; an interrupted session is reported with what can be resumed; every screen passes an
 automated WCAG AA audit; card images can be downloaded ahead for offline use
 ([`docs/distribution.md`](docs/distribution.md)). Search for better versions of a deck within your
