@@ -249,4 +249,53 @@ CREATE TABLE card_role_overrides (
 );
 `,
   },
+  {
+    version: 3,
+    description: 'Phase 3: played games (spec 9.4) with seats and full event logs (spec 9.5)',
+    sql: `
+CREATE TABLE games (
+  id TEXT PRIMARY KEY,
+  mode TEXT NOT NULL CHECK (mode IN ('human_vs_ai', 'ai_vs_ai', 'hotseat')),
+  engine_version TEXT NOT NULL,
+  engine_commit TEXT NOT NULL,
+  ruleset TEXT NOT NULL,
+  -- Recorded for reference only: Forge randomness is not verified to be reproducible (spec 9.4).
+  seed TEXT,
+  status TEXT NOT NULL CHECK (status IN ('running', 'completed', 'cancelled', 'error', 'interrupted')),
+  outcome TEXT CHECK (outcome IN ('win', 'draw', 'cancelled', 'error')),
+  winner_seat INTEGER,
+  outcome_reason TEXT,
+  error TEXT,
+  total_turns INTEGER,
+  duration_ms INTEGER,
+  perspective TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  completed_at TEXT
+);
+CREATE INDEX games_by_start ON games(started_at);
+
+CREATE TABLE game_players (
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  seat INTEGER NOT NULL CHECK (seat IN (0, 1)),
+  name TEXT NOT NULL,
+  controller TEXT NOT NULL CHECK (controller IN ('human', 'ai')),
+  ai_profile TEXT,
+  deck_version_id TEXT NOT NULL REFERENCES deck_versions(id),
+  forge_player_id TEXT,
+  final_life INTEGER,
+  mulligans INTEGER,
+  PRIMARY KEY (game_id, seat)
+);
+
+-- The engine events as this app received them (already filtered for the recorded perspective).
+CREATE TABLE game_events (
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  sequence INTEGER NOT NULL,
+  turn INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  event_json TEXT NOT NULL,
+  PRIMARY KEY (game_id, sequence)
+);
+`,
+  },
 ];

@@ -5,6 +5,7 @@ export * from './decks.js';
 export * from './experiments.js';
 export * from './catalog.js';
 export * from './collection.js';
+export * from './games.js';
 
 import { CardRepository } from './cards.js';
 import { CatalogRepository } from './catalog.js';
@@ -12,6 +13,7 @@ import { CollectionRepository } from './collection.js';
 import { Database } from './db.js';
 import { DeckRepository } from './decks.js';
 import { ExperimentRepository, SettingsRepository } from './experiments.js';
+import { GameRepository } from './games.js';
 
 /** All repositories over one connection. */
 export interface Store {
@@ -22,6 +24,7 @@ export interface Store {
   settings: SettingsRepository;
   catalog: CatalogRepository;
   collection: CollectionRepository;
+  games: GameRepository;
 }
 
 export function openStore(file: string): Store {
@@ -34,5 +37,6 @@ export function openStore(file: string): Store {
     settings: new SettingsRepository(db),
     catalog: new CatalogRepository(db),
     collection: new CollectionRepository(db),
+    games: new GameRepository(db),
   };
 }
