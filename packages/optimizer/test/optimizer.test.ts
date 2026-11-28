@@ -138,6 +138,45 @@ describe('candidate generation', () => {
     const again = generateSubstitutions({ deck, info, pool: all, constraints, signals, exclude: new Set([r.candidates[0]!.key]) });
     expect(again.candidates.some((c) => c.key === r.candidates[0]!.key)).toBe(false);
   });
+
+  it('swaps several copies of one card when allowed, within the same constraints', () => {
+    const two = applySubstitution(deck, { remove: 'Power Sink', add: 'Spell Blast', copies: 2 });
+    expect(countOf(two, 'Power Sink')).toBe(2);
+    expect(countOf(two, 'Spell Blast')).toBe(2);
+    expect(() => applySubstitution([{ name: 'Power Sink', quantity: 1 }], { remove: 'Power Sink', add: 'Spell Blast', copies: 2 })).toThrow(/fewer than 2/);
+    // Split lines of one card (e.g. two printings) are cut from the last line first.
+    const split = applySubstitution([{ name: 'Island', quantity: 1 }, { name: 'Island', quantity: 1 }, { name: 'Power Sink', quantity: 1 }], { remove: 'Island', add: 'Power Sink', copies: 2 });
+    expect(split).toEqual([{ name: 'Power Sink', quantity: 3 }]);
+
+    const single = generateSubstitutions({ deck, info, pool: all, constraints });
+    expect(single.candidates.every((c) => c.substitution.copies === undefined)).toBe(true);
+
+    const pool = [{ ...spellBlast, available: 3 }, island, counterspell, powerSink, prodigal, serendib, unsummon];
+    const r = generateSubstitutions({ deck, info, pool, constraints: { ...constraints, maxCopies: 4 } });
+    const of = (remove: string, add: string) => r.candidates.filter((c) => c.substitution.remove === remove && c.substitution.add === add).map((c) => c.substitution.copies ?? 1);
+    expect(of('Power Sink', 'Spell Blast')).toEqual([1, 2, 3]); // only 3 Spell Blast available
+    expect(of('Power Sink', 'Island')).toEqual([1]); // lands 20 -> 21 at most
+    expect(of('Island', 'Power Sink')).toEqual([1]); // lands 20 -> 19 at least
+    expect(of('Prodigal Sorcerer', 'Serendib Efreet')).toEqual([1, 2, 3, 4]);
+    for (const c of r.candidates) {
+      const n = c.substitution.copies ?? 1;
+      expect(c.main).toEqual(applySubstitution(deck, c.substitution));
+      expect(countOf(c.main, c.substitution.remove)).toBe(countOf(deck, c.substitution.remove) - n);
+      if (n > 1) expect(c.reasons).toContain(`Swaps ${n} copies: ${c.substitution.remove} 4 → ${4 - n}.`);
+    }
+    expect(new Set(r.candidates.map((c) => c.key)).size).toBe(r.candidates.length);
+    // One-copy swaps still lead: the first N candidates cover N different cuts with one copy each.
+    const removable = new Set(r.candidates.map((c) => c.substitution.remove)).size;
+    expect(r.candidates.slice(0, removable).every((c) => c.substitution.copies === undefined)).toBe(true);
+    // Skipped counts describe the one-copy swaps only, so they match the single-copy search.
+    expect(r.skipped).toEqual(generateSubstitutions({ deck, info, pool, constraints }).skipped);
+
+    // A multi-copy land cut that leaves no source for a color in use is never proposed.
+    const twoColor = [{ name: 'Island', quantity: 18 }, { name: 'Swamp', quantity: 2 }, { name: 'Dark Ritual', quantity: 4 }, { name: 'Counterspell', quantity: 4 }];
+    const mana = generateSubstitutions({ deck: twoColor, info, pool: all, constraints: { ...constraints, allowedColors: 'UB', roleMatching: 'any', maxCopies: 2 } });
+    expect(mana.candidates.some((c) => c.substitution.remove === 'Swamp' && c.substitution.add === 'Island' && c.substitution.copies === 2)).toBe(false);
+    expect(mana.candidates.some((c) => c.substitution.remove === 'Swamp' && c.substitution.add === 'Island' && c.substitution.copies === undefined)).toBe(true);
+  });
 });
 
 describe('objective', () => {

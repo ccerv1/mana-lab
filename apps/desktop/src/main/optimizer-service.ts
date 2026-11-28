@@ -48,18 +48,24 @@ interface ActiveRun {
 
 const BASICS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
 
-/** One copy out, one copy in, keeping the printings of the untouched copies. */
+/** `copies` copies out (from the last lines first), as many in, keeping the printings of the untouched copies. */
 export function applyToList(list: DeckList, s: Substitution): DeckList {
+  const n = s.copies ?? 1;
   const main = list.main.map((e) => ({ ...e }));
   const lower = (x: string) => x.toLowerCase();
-  let idx = -1;
-  for (let i = main.length - 1; i >= 0; i--) if (lower(main[i]!.name) === lower(s.remove)) { idx = i; break; }
-  if (idx < 0) throw new Error(`${s.remove} is not in the deck`);
-  main[idx]!.quantity -= 1;
+  const have = main.filter((e) => lower(e.name) === lower(s.remove)).reduce((t, e) => t + e.quantity, 0);
+  if (have < n) throw new Error(have === 0 ? `${s.remove} is not in the deck` : `The deck has fewer than ${n} ${s.remove}`);
+  let left = n;
+  for (let i = main.length - 1; i >= 0 && left > 0; i--) {
+    if (lower(main[i]!.name) !== lower(s.remove)) continue;
+    const take = Math.min(main[i]!.quantity, left);
+    main[i]!.quantity -= take;
+    left -= take;
+  }
   let add = -1;
   for (let i = main.length - 1; i >= 0; i--) if (lower(main[i]!.name) === lower(s.add)) { add = i; break; }
-  if (add >= 0) main[add]!.quantity += 1;
-  else main.push({ name: s.add, quantity: 1 });
+  if (add >= 0) main[add]!.quantity += n;
+  else main.push({ name: s.add, quantity: n });
   return { ...list, main: main.filter((e) => e.quantity > 0) };
 }
 
@@ -74,7 +80,7 @@ export function mainEntries(list: DeckList): Array<{ name: string; quantity: num
 }
 
 export function describeChanges(changes: readonly Substitution[]): string {
-  return changes.map((c) => `−1 ${c.remove}, +1 ${c.add}`).join('; ');
+  return changes.map((c) => `−${c.copies ?? 1} ${c.remove}, +${c.copies ?? 1} ${c.add}`).join('; ');
 }
 
 /** The settings that decide which substitutions are possible. */

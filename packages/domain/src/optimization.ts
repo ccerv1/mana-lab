@@ -10,6 +10,8 @@ export const SearchConstraintsSchema = z.object({
   allowedColors: z.string().regex(/^[WUBRG]*$/),
   preferredSets: z.array(z.string().min(1).max(10)).max(300).nullable(),
   roleMatching: z.enum(['same_role', 'same_type', 'any']),
+  /** Most copies one change may swap (default 1). */
+  maxCopies: z.number().int().min(1).max(4).optional(),
 });
 
 export const OptimizationConfigSchema = z
@@ -27,7 +29,7 @@ export const OptimizationConfigSchema = z
     collection: z.enum(['owned', 'unassigned', 'any']),
     /** Basic lands count as unlimited (most players do not record them). */
     basicLandsUnlimited: z.boolean(),
-    /** Rounds of one-copy substitutions (each round starts from the previous round's best deck). */
+    /** Rounds of substitutions (each round starts from the previous round's best deck). */
     maxSubstitutions: z.number().int().min(1).max(10),
     budget: z.object({
       baselineGames: z.number().int().min(1).max(100_000),
@@ -48,7 +50,8 @@ export const OptimizationConfigSchema = z
   });
 export type OptimizationConfig = z.infer<typeof OptimizationConfigSchema>;
 
-const SubstitutionSchema = z.object({ remove: z.string(), add: z.string() });
+/** `copies` copies of `remove` out, as many of `add` in (one copy when absent). */
+const SubstitutionSchema = z.object({ remove: z.string(), add: z.string(), copies: z.number().int().min(1).max(4).optional() });
 
 /** Search bookkeeping. Every win rate is recomputed from the experiments it names. */
 export const OptimizationStateSchema = z.object({

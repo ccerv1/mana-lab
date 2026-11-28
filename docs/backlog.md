@@ -118,7 +118,10 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       Agresti–Caffo intervals; data-only rationale.
 - [x] Save a recommendation as a new deck version (note records changes and validation).
 - [x] Bundled experiment templates (spec 16.1), each variant validated by Forge.
-- [ ] (Optional, beyond spec 13.3's local search) multi-card moves per round and sideboard-aware searches.
+- [x] (Optional, beyond spec 13.3's local search) multi-copy changes: *Copies per change* lets a
+      round swap up to four copies of one card for as many of another (same constraints, same
+      Forge validation).
+- [ ] (Optional) changes to several different cards in one round; sideboard-aware searches.
 - [x] Time estimates from this computer's measured games per minute (median of recent experiments).
 
 ## Phase 6 — distribution and polish

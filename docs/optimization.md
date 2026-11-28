@@ -25,7 +25,8 @@ that you can save as a new version of the deck.
 | Preferred sets | Optional set codes a new card must have a printing in (basic lands exempt). |
 | Never add these cards | Names that are never added. |
 | Keep every copy of (locked) | Cards that are never cut, e.g. both Howling Mines in Dark Dreams because you enjoy them. |
-| Rounds | Most cards changed: each round changes one copy, starting from the previous round's best deck. |
+| Rounds | Most changes: each round makes one change, starting from the previous round's best deck. |
+| Copies per change | *One copy* (default), or up to 2, 3 or 4: a change may then also swap several copies of one card for as many copies of another (−2 Psychic Venom +2 Power Sink), within the same collection, land and color limits. |
 | Budget | Quick, Standard, Thorough (the spec's funnel) or Custom; see below. |
 
 The side panel previews how many substitutions the constraints allow, the first few that would be
@@ -42,6 +43,11 @@ candidate deck (`decks.validate`); a deck Forge rejects never plays and is liste
    deck (fewer lands). Cuts whose draws coincided with losses or that were rarely cast are tried
    first, interleaved so the first *N* candidates cut *N* different cards; replacements that
    resemble the cut card come first. This only orders the hypotheses; games decide.
+   With *Copies per change* above one, each pair is also tried with 2, 3 … copies while the deck
+   has that many, the collection allows them, the land range holds and every color in use keeps a
+   source. A multi-copy swap ranks just after the one-copy swaps that resemble the cut card as
+   much, so a small first stage still covers different cuts one copy at a time; the counts of
+   ruled-out substitutions describe the one-copy swaps.
 3. **Successive halving.** Stage 1 gives each candidate a few games per opponent; the best part
    by win rate so far moves on to stage 2 with more games, and so on. The starting deck plays every
    stage with the same seeds as a reference.
@@ -104,8 +110,9 @@ stopped (also after quitting the app).
 
 ## What it does not do
 
-* It changes one copy per round; it does not search sideboards, swap many cards at once, or invent
-  card choices from text.
+* It makes one change per round (one copy, or several copies of one card for as many of another);
+  it does not search sideboards, change several different cards in one round, or invent card
+  choices from text.
 * Role tags, colors and mana sources only filter and order candidates; they never decide whether a
   deck is legal (Forge does) or good (games do).
 * Results describe Forge's AI playing both decks. A change that suits the AI may not suit you.

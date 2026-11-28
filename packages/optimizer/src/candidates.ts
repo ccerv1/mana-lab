@@ -1,8 +1,9 @@
 import type { CardSignal, DeckEntry, PoolCard, SearchConstraints, Substitution } from './types.js';
 
 /**
- * Candidate generation (spec 13.3): every one-copy substitution that respects the user's
- * constraints, ordered so that a small budget still covers different cards.
+ * Candidate generation (spec 13.3): every substitution that respects the user's constraints (one
+ * copy, or up to `maxCopies` copies of one card for as many of another), ordered so that a small
+ * budget still covers different cards.
  *
  * Ordering is a heuristic for which hypotheses to test first, never a verdict: cards whose draws
  * coincided with losses (or that were rarely cast) are tried as removals first, and replacements
@@ -64,14 +65,26 @@ export function deckKey(main: readonly DeckEntry[]): string {
     .join('\n');
 }
 
+/** Copies a substitution swaps (1 when not stated). */
+export function copiesOf(s: Substitution): number {
+  return s.copies ?? 1;
+}
+
 export function applySubstitution(main: readonly DeckEntry[], s: Substitution): DeckEntry[] {
+  const n = copiesOf(s);
   const out = main.map((e) => ({ ...e }));
-  const r = out.find((e) => lower(e.name) === lower(s.remove));
-  if (!r || r.quantity < 1) throw new Error(`${s.remove} is not in the deck`);
-  r.quantity -= 1;
+  if (countOf(out, s.remove) < n) throw new Error(`The deck has fewer than ${n} ${s.remove}`);
+  let left = n;
+  for (let i = out.length - 1; i >= 0 && left > 0; i--) {
+    const e = out[i]!;
+    if (lower(e.name) !== lower(s.remove)) continue;
+    const take = Math.min(e.quantity, left);
+    e.quantity -= take;
+    left -= take;
+  }
   const a = out.find((e) => lower(e.name) === lower(s.add));
-  if (a) a.quantity += 1;
-  else out.push({ name: s.add, quantity: 1 });
+  if (a) a.quantity += n;
+  else out.push({ name: s.add, quantity: n });
   return out.filter((e) => e.quantity > 0);
 }
 
@@ -155,8 +168,10 @@ function signalReason(card: PoolCard, s: CardSignal | undefined): string | null 
 }
 
 /**
- * All one-copy substitutions allowed by the constraints, interleaved across removed cards so the
- * first N cover N different cuts. Each removed card's replacements are ordered by resemblance.
+ * All substitutions allowed by the constraints, interleaved across removed cards so the first N
+ * cover N different cuts. Each removed card's replacements are ordered by resemblance; swapping
+ * more copies of the same pair ranks slightly after the one-copy swap. Skipped counts describe the
+ * one-copy swaps (a pair ruled out for one copy is ruled out for more).
  */
 export function generateSubstitutions(input: GenerationInput): GenerationResult {
   const { deck, info, pool, constraints: c, signals = {} } = input;
@@ -166,6 +181,7 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
   const preferred = c.preferredSets ? new Set(c.preferredSets.map((s) => s.toUpperCase())) : null;
   const lands = landCount(deck, info);
   const needed = neededColors(deck, info);
+  const maxCopies = Math.max(1, Math.min(4, Math.floor(c.maxCopies ?? 1)));
 
   const removable: PoolCard[] = [];
   for (const e of deck) {
@@ -223,27 +239,35 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
           continue;
         }
       }
-      const main = applySubstitution(deck, { remove: removed.name, add: added.name });
-      const sources = sourceColors(main, info);
-      const unmet = [...(added.isLand ? needed : new Set([...needed, ...added.colors]))].filter(
-        (x) => (COLOR_LETTERS as readonly string[]).includes(x) && !sources.has(x),
-      );
-      if (unmet.length > 0) {
-        skipped.mana++;
-        continue;
-      }
-      const key = deckKey(main);
-      if (input.exclude?.has(key)) continue;
       const aff = affinity(removed, added, inDeck > 0);
-      const reasons: string[] = [];
-      const why = signalReason(removed, signalOf(removed.name));
-      if (why) reasons.push(why);
-      if (aff.shared.length > 0) reasons.push(`${added.name} shares ${aff.shared.join(', ').replace(/_/g, ' ')} with ${removed.name}.`);
-      if (removed.isLand !== added.isLand) reasons.push(`Lands ${lands} → ${newLands}.`);
-      if (inDeck > 0) reasons.push(`${added.name} ${inDeck} → ${inDeck + 1} copies.`);
-      group.push({ key, substitution: { remove: removed.name, add: added.name }, main, priority: rp + aff.score, reasons });
+      const have = countOf(deck, removed.name);
+      const needs = added.isLand ? needed : new Set([...needed, ...added.colors]);
+      for (let n = 1; n <= Math.min(maxCopies, have); n++) {
+        // n = 1 passed the collection and land checks above; larger swaps stop at the first failure.
+        const landsAfter = lands - (removed.isLand ? n : 0) + (added.isLand ? n : 0);
+        if (inDeck + n > added.available) break;
+        if (landsAfter !== lands && (landsAfter < c.minLands || landsAfter > c.maxLands)) break;
+        const substitution: Substitution = n === 1 ? { remove: removed.name, add: added.name } : { remove: removed.name, add: added.name, copies: n };
+        const main = applySubstitution(deck, substitution);
+        const sources = sourceColors(main, info);
+        const unmet = [...needs].filter((x) => (COLOR_LETTERS as readonly string[]).includes(x) && !sources.has(x));
+        if (unmet.length > 0) {
+          if (n === 1) skipped.mana++;
+          break;
+        }
+        const key = deckKey(main);
+        if (input.exclude?.has(key)) continue;
+        const reasons: string[] = [];
+        const why = signalReason(removed, signalOf(removed.name));
+        if (why) reasons.push(why);
+        if (aff.shared.length > 0) reasons.push(`${added.name} shares ${aff.shared.join(', ').replace(/_/g, ' ')} with ${removed.name}.`);
+        if (n > 1) reasons.push(`Swaps ${n} copies: ${removed.name} ${have} → ${have - n}.`);
+        if (removed.isLand !== added.isLand) reasons.push(`Lands ${lands} → ${landsAfter}.`);
+        if (inDeck > 0) reasons.push(`${added.name} ${inDeck} → ${inDeck + n} copies.`);
+        group.push({ key, substitution, main, priority: rp + aff.score - 0.05 * (n - 1), reasons });
+      }
     }
-    group.sort((a, b) => b.priority - a.priority || a.substitution.add.localeCompare(b.substitution.add));
+    group.sort((a, b) => b.priority - a.priority || a.substitution.add.localeCompare(b.substitution.add) || copiesOf(a.substitution) - copiesOf(b.substitution));
     if (group.length > 0) groups.push(group);
   }
 

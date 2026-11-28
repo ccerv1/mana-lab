@@ -39,5 +39,6 @@ result may be fabricated (AGENTS.md 4); Forge alone decides legality (AGENTS.md 
 * A run can be inspected at any depth with existing screens and survives restarts.
 * Candidate versions accumulate in hidden decks; they are small (one row per card line) and are
   what makes every recorded game traceable.
-* Local search with one-copy changes is deliberately simple (spec 13.3); larger moves need more
-  rounds or a future search strategy.
+* Local search with one change per round is deliberately simple (spec 13.3). A change may swap
+  up to four copies of one card for as many of another (*Copies per change*, off by default);
+  changes to several different cards still need more rounds or a future search strategy.

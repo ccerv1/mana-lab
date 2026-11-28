@@ -17,7 +17,8 @@ import { DeckService } from '../src/main/deck-service.js';
 import { EnginePool } from '../src/main/engine-pool.js';
 import { ExperimentScheduler } from '../src/main/experiment-scheduler.js';
 import { optimizationDetail, optimizationList } from '../src/main/optimizer-report.js';
-import { mainEntries, OptimizerService } from '../src/main/optimizer-service.js';
+import { deckKey } from '@mana-lab/optimizer';
+import { applyToList, mainEntries, OptimizerService } from '../src/main/optimizer-service.js';
 import { applyTemplate, EXPERIMENT_TEMPLATES, type VariantTemplate } from '../src/shared/templates.js';
 
 const repo = path.resolve(import.meta.dirname, '../../..');
@@ -150,5 +151,23 @@ describe.skipIf(missingArtifacts(paths).length > 0)('OptimizerService (real engi
     }
     expect(optimizationList(store).map((o) => o.status)).toEqual(['completed']);
     console.log(`games: ${total}; skipped ${JSON.stringify(round.skipped)}; rejected ${round.rejected.length}`);
+
+    // Multi-copy changes: more variants under the same constraints, and Forge accepts a two-copy swap.
+    const multiConstraints = { ...config.constraints, maxCopies: 2 };
+    const single = optimizer.preview(config);
+    const multi = optimizer.preview({ ...config, constraints: multiConstraints });
+    expect(multi.possible).toBeGreaterThan(single.possible);
+    expect(multi.skipped).toEqual(single.skipped);
+    const { gen, list } = optimizer.proposals(tempo.deck.id, { ...config, constraints: multiConstraints }, tempo.version.id);
+    const twoCopy = gen.candidates.find((c) => c.substitution.copies === 2 && c.substitution.add !== 'Island');
+    expect(twoCopy, 'a two-copy swap of a spell').toBeDefined();
+    const next = applyToList(list, twoCopy!.substitution);
+    expect(deckKey(mainEntries(next))).toBe(twoCopy!.key);
+    const own = owned.get(twoCopy!.substitution.add)!;
+    expect(mainEntries(next).find((e) => e.name === twoCopy!.substitution.add)!.quantity).toBeLessThanOrEqual(own.owned - own.neededElsewhere);
+    const variant = store.decks.create({ ...next, name: 'Blue Tempo (two-copy variant)' }).version;
+    const accepted = await decks.validate(variant.id);
+    expect(accepted.valid, accepted.problems.join('; ')).toBe(true);
+    console.log(`two-copy variant: ${JSON.stringify(twoCopy!.substitution)}; ${single.possible} → ${multi.possible} possible`);
   });
 });

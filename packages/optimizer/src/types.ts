@@ -51,12 +51,18 @@ export interface SearchConstraints {
    * kind (creature / noncreature), or anything. Land swaps are always considered.
    */
   roleMatching: 'same_role' | 'same_type' | 'any';
+  /**
+   * Most copies one change may swap (1–4, default 1): with 2, "−2 Power Sink +2 Spell Blast" is a
+   * candidate next to the one-copy swaps.
+   */
+  maxCopies?: number;
 }
 
-/** One-copy change: remove one copy of `remove`, add one copy of `add`. */
+/** One change: remove `copies` copies of `remove` (default 1), add as many copies of `add`. */
 export interface Substitution {
   remove: string;
   add: string;
+  copies?: number;
 }
 
 /** Card-level observations from the current deck's games, used only to order hypotheses. */

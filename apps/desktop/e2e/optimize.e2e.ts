@@ -59,6 +59,13 @@ test('optimize a deck within the collection, validate independently and save the
   const preview = page.getByTestId('optimizer-preview');
   await expect(preview).toContainText(/Possible substitutions\s*[1-9]/);
   await expect(preview).not.toContainText('Psychic Venom +');
+  // Allowing two-copy changes adds variants under the same constraints.
+  const possible = async () => Number((await preview.locator('.text-2xl').innerText()).replace(/\D/g, ''));
+  const oneCopy = await possible();
+  await page.getByLabel('Copies per change').selectOption({ label: 'Up to 2 copies' });
+  await expect.poll(possible).toBeGreaterThan(oneCopy);
+  await page.getByLabel('Copies per change').selectOption({ label: 'One copy' });
+  await expect.poll(possible).toBe(oneCopy);
 
   // A tiny custom budget keeps the test short.
   await page.getByRole('radio', { name: 'Custom' }).click();

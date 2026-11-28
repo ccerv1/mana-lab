@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Interval } from '@mana-lab/analytics';
-import type { OptimizationDetail, RateWithInterval } from '../../../shared/optimizer';
+import { formatSubstitution, type OptimizationDetail, type RateWithInterval } from '../../../shared/optimizer';
 import { ExperimentStatusBadge } from '../components/status';
 import { Badge, Banner, Button, Card, PageHeader, ProgressBar, Spinner } from '../components/ui';
 import { api } from '../lib/api';
@@ -251,7 +251,7 @@ function RoundCard({ d, round }: { d: OptimizationDetail; round: OptimizationDet
                 <tr key={r.versionId} className="border-t border-line align-top">
                   <td className="py-1.5 pr-3">
                     <div className={r.substitution ? 'text-ink' : 'italic text-ink-2'}>
-                      {r.substitution ? `−${r.substitution.remove} +${r.substitution.add}` : 'Starting deck (reference)'} {winner && <Badge tone="good">kept</Badge>}
+                      {r.substitution ? formatSubstitution(r.substitution) : 'Starting deck (reference)'} {winner && <Badge tone="good">kept</Badge>}
                     </div>
                     {r.reasons.length > 0 && (
                       <details className="text-xs text-ink-3">
@@ -299,7 +299,7 @@ function RoundCard({ d, round }: { d: OptimizationDetail; round: OptimizationDet
           <ul className="mt-1 space-y-0.5">
             {round.rejected.map((r, i) => (
               <li key={i}>
-                −{r.substitution.remove} +{r.substitution.add}: {r.reason}
+                {formatSubstitution(r.substitution)}: {r.reason}
               </li>
             ))}
           </ul>
@@ -414,7 +414,7 @@ export function OptimizationPage({ optimizationId }: { optimizationId: string })
           <dt className="text-ink-2">Budget</dt>
           <dd className="text-ink">
             baseline {cfg.budget.baselineGames}; {cfg.budget.stages.map((s) => `${s.candidates}×${s.games}`).join(' → ')}; validation {cfg.budget.validationGames}; up to {cfg.maxSubstitutions}{' '}
-            round(s)
+            round(s){(cfg.constraints.maxCopies ?? 1) > 1 && ` of up to ${cfg.constraints.maxCopies} copies`}
           </dd>
           <dt className="text-ink-2">Objective</dt>
           <dd className="text-ink">

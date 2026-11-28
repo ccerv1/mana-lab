@@ -7,6 +7,7 @@ import { duration, errorMessage, num } from '../lib/format';
 import { keys, useAppInfo, useDecks, useEngine, useExperiments, useSettings } from '../lib/queries';
 import { measuredGamesPerMinute } from '../lib/throughput';
 import { navigate } from '../lib/router';
+import { formatSubstitution } from '../../../shared/optimizer';
 
 const COLORS = [
   ['W', 'White'],
@@ -58,6 +59,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
   const [roleMatching, setRoleMatching] = useState<'same_role' | 'same_type' | 'any'>('same_role');
   const [setsText, setSetsText] = useState('');
   const [rounds, setRounds] = useState(2);
+  const [maxCopies, setMaxCopies] = useState(1);
   const [preset, setPreset] = useState<BudgetPreset | 'custom'>('quick');
   const [budget, setBudget] = useState<OptimizerBudget>(BUDGET_PRESETS.quick);
   const [seed, setSeed] = useState('');
@@ -116,6 +118,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
     allowedColors: colors,
     preferredSets: splitNames(setsText).length ? splitNames(setsText).map((s) => s.toUpperCase()) : null,
     roleMatching,
+    maxCopies,
   };
   const previewInput = { baselineVersionId: deck.versionId, constraints, collection, basicLandsUnlimited: basicsUnlimited };
   const preview = useQuery({
@@ -176,7 +179,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
 
   return (
     <>
-      <PageHeader title="New optimization" subtitle="One-card substitutions, screened with more games for the promising ones, then checked again on fresh games." />
+      <PageHeader title="New optimization" subtitle="Card substitutions, screened with more games for the promising ones, then checked again on fresh games." />
       {error && <Banner tone="critical" onClose={() => setError(null)}>{error}</Banner>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
@@ -337,8 +340,16 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
               <Field label="Never add these cards" hint="One per line or comma separated.">
                 <textarea aria-label="Never add these cards" className={`${inputClass} h-20 py-1.5`} value={excludedText} onChange={(e) => setExcludedText(e.target.value)} />
               </Field>
-              <Field label="Rounds (most cards changed)" hint="Each round changes one card, starting from the previous round's best deck; it stops early when nothing beats the current deck.">
+              <Field label="Rounds (most changes)" hint="Each round makes one change, starting from the previous round's best deck; it stops early when nothing beats the current deck.">
                 {numberInput('Rounds', rounds, setRounds, 10)}
+              </Field>
+              <Field label="Copies per change" hint="With more than one, a change may also swap several copies of a card for as many of another (e.g. −2 Psychic Venom +2 Power Sink). More variants share the same first-stage budget.">
+                <select aria-label="Copies per change" className={inputClass} value={maxCopies} onChange={(e) => setMaxCopies(Number(e.target.value))}>
+                  <option value={1}>One copy</option>
+                  <option value={2}>Up to 2 copies</option>
+                  <option value={3}>Up to 3 copies</option>
+                  <option value={4}>Up to 4 copies</option>
+                </select>
               </Field>
             </div>
             <fieldset className="mt-4">
@@ -464,8 +475,8 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
                 {preview.data.first.length > 0 && (
                   <ul className="mt-2 space-y-0.5 text-xs text-ink-2">
                     {preview.data.first.slice(0, 5).map((s) => (
-                      <li key={`${s.remove}>${s.add}`}>
-                        −{s.remove} +{s.add}
+                      <li key={`${s.remove}>${s.add}>${s.copies ?? 1}`}>
+                        {formatSubstitution(s)}
                       </li>
                     ))}
                   </ul>

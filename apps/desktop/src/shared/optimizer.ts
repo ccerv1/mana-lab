@@ -9,6 +9,14 @@ export type OptimizationStatus = 'pending' | 'running' | 'completed' | 'cancelle
 export interface Substitution {
   remove: string;
   add: string;
+  /** Copies swapped; one when absent. */
+  copies?: number;
+}
+
+/** "−Power Sink +Spell Blast", or "−2 Power Sink +2 Spell Blast" for a multi-copy change. */
+export function formatSubstitution(s: Substitution): string {
+  const n = s.copies ?? 1;
+  return n === 1 ? `−${s.remove} +${s.add}` : `−${n} ${s.remove} +${n} ${s.add}`;
 }
 
 export interface OptimizationProgress {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { OptimizationListRow, Verdict } from '../../../shared/optimizer';
+import { formatSubstitution, type OptimizationListRow, type Verdict } from '../../../shared/optimizer';
 import { ExperimentStatusBadge } from '../components/status';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
@@ -15,7 +15,7 @@ export function VerdictBadge({ verdict }: { verdict: Verdict | null }) {
 }
 
 export function changesText(changes: OptimizationListRow['changes']): string {
-  return changes.length === 0 ? '—' : changes.map((c) => `−${c.remove} +${c.add}`).join(', ');
+  return changes.length === 0 ? '—' : changes.map(formatSubstitution).join(', ');
 }
 
 export function OptimizePage() {
@@ -41,7 +41,7 @@ export function OptimizePage() {
             </Button>
           }
         >
-          Pick a deck, the opponents it should beat and the cards it may use. Mana Lab tries one-card substitutions, spends more games on
+          Pick a deck, the opponents it should beat and the cards it may use. Mana Lab tries card substitutions, spends more games on
           the promising ones, and checks the best deck again on fresh games before recommending it.
         </EmptyState>
       )}

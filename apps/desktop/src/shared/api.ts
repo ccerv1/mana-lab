@@ -398,7 +398,7 @@ export interface OptimizerPreview {
   /** Cards that may be added. */
   poolSize: number;
   skipped: Record<string, number>;
-  first: Array<{ remove: string; add: string }>;
+  first: Array<{ remove: string; add: string; copies?: number }>;
 }
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */

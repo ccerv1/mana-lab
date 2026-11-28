@@ -11,7 +11,7 @@ screen complete the spec. Installers carry their own Java runtime; the database 
 restored; an interrupted session is reported with what can be resumed; every screen passes an
 automated WCAG AA audit; card images can be downloaded ahead for offline use
 ([`docs/distribution.md`](docs/distribution.md)). Search for better versions of a deck within your
-collection: one-card substitutions under your constraints, screened by successive halving and
+collection: card substitutions under your constraints, screened by successive halving and
 checked again on fresh games before anything is recommended; save the result as a new deck
 version. Replay any played or recorded game and see why it ended the way it did; run round robins,
 variant comparisons and the bundled experiment templates. Play your decks against Forge's AI,
@@ -32,7 +32,7 @@ Using the app: [`docs/play.md`](docs/play.md) (playing games and replays),
   (with replays), Laboratory, Optimize and Settings screens.
 - **Optimize**: pick a deck, the opponents it should beat (with importance) and held-out
   opponents; lock cards, exclude cards, bound the land count and colors, and limit new cards to
-  your collection. Mana Lab tries one-copy substitutions (lands included), gives the promising ones
+  your collection. Mana Lab tries one-copy substitutions (lands included; optionally swaps of up to four copies), gives the promising ones
   more games in successive stages, validates each candidate deck with Forge, and checks the best
   deck against the baseline on fresh seeds. The recommendation lists the changes, per-opponent win
   rates with confidence intervals, an honest verdict and the data behind each change.

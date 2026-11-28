@@ -36,8 +36,9 @@ function phaseLabel(o: OptimizationRow): string {
 function netChanges(changes: readonly Substitution[]): { remove: Array<{ name: string; count: number }>; add: Array<{ name: string; count: number }> } {
   const delta = new Map<string, number>();
   for (const c of changes) {
-    delta.set(c.remove, (delta.get(c.remove) ?? 0) - 1);
-    delta.set(c.add, (delta.get(c.add) ?? 0) + 1);
+    const n = c.copies ?? 1;
+    delta.set(c.remove, (delta.get(c.remove) ?? 0) - n);
+    delta.set(c.add, (delta.get(c.add) ?? 0) + n);
   }
   const entries = [...delta.entries()].filter(([, n]) => n !== 0).sort((a, b) => a[0].localeCompare(b[0]));
   return {
@@ -253,9 +254,10 @@ function rationaleLines(
   const lines: string[] = [];
   changes.forEach((c, i) => {
     const round = rounds[i];
-    const cand = round?.candidates.find((x) => x.substitution.remove === c.remove && x.substitution.add === c.add);
+    const n = c.copies ?? 1;
+    const cand = round?.candidates.find((x) => x.substitution.remove === c.remove && x.substitution.add === c.add && (x.substitution.copies ?? 1) === n);
     const tried = round ? round.candidates.length : 0;
-    lines.push(`Round ${i + 1}: −1 ${c.remove}, +1 ${c.add} ranked first of ${tried} candidate${tried === 1 ? '' : 's'} and beat the round's starting deck on the same seeds.`);
+    lines.push(`Round ${i + 1}: −${n} ${c.remove}, +${n} ${c.add} ranked first of ${tried} candidate${tried === 1 ? '' : 's'} and beat the round's starting deck on the same seeds.`);
     for (const r of cand?.reasons ?? []) lines.push(`  ${r}`);
   });
   if (collectionMode !== 'any') {
