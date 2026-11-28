@@ -77,6 +77,25 @@ Engine (Phase 0):
   intervals, exact opening-hand probabilities and matchup/card reports.
 - The upstream `forge sim` command wrapped and parsed as an independent cross-check.
 
+## Install the app
+
+Download the installer for your computer from the repository's **Releases** page. Each installer
+carries its own Java runtime and Forge engine, so nothing else needs installing:
+
+| Computer | File |
+|---|---|
+| Mac with Apple silicon (M1 or later) | the `.dmg` ending in `mac-arm64` |
+| Mac with an Intel processor | the `.dmg` ending in `mac-x64` |
+| Windows | the `.exe` installer |
+| Linux | the `.AppImage` |
+
+Until the builds are signed, macOS blocks the first launch: open **System Settings → Privacy &
+Security** and click **Open Anyway** (macOS 14 and earlier: right-click the app → **Open**). On
+Windows choose **More info → Run anyway**. Releases are made by pushing a `v*` tag (see
+[`docs/distribution.md`](docs/distribution.md)); every CI run also uploads installers as artifacts.
+
+The rest of this README is for building from source.
+
 ## Requirements
 
 - Node.js ≥ 22.12 and pnpm 10
@@ -122,8 +141,9 @@ pnpm package          # stage engine files and build installers for the current 
 ```
 
 `pnpm engine:build` rebuilds only what is missing (`--force` to rebuild Forge, `--skip-cli` to skip
-the Forge desktop jar used by the CLI cross-check). The packaged app still needs Java 17+ installed
-(a bundled runtime is Phase 6); the Java path can be changed in Settings.
+the Forge desktop jar used by the CLI cross-check). `pnpm package` links a private Java runtime for
+this computer's OS and CPU into the app, so installed copies need no Java; a different Java can be
+chosen in Settings.
 
 ## Repository layout
 

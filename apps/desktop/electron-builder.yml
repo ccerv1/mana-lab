@@ -30,12 +30,10 @@ linux:
   category: Game
   executableName: mana-lab
 mac:
-  # Apple silicon and Intel builds; each CPU's runtime is linked on that CPU (release workflow).
-  target:
-    - target: dmg
-      arch: [arm64, x64]
-    - target: zip
-      arch: [arm64, x64]
+  # Only the build machine's CPU: the bundled Java runtime is linked for that CPU, so an Intel
+  # build made on Apple silicon would carry an arm64 runtime. The release workflow builds Apple
+  # silicon and Intel on their own runners (--arm64 / --x64).
+  target: [dmg, zip]
   category: public.app-category.board-games
   hardenedRuntime: true
   entitlements: build-resources/entitlements.mac.plist

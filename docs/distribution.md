@@ -74,8 +74,11 @@ Signing is optional and needs the owner's certificates as repository secrets:
 | macOS (Developer ID + notarization) | `MAC_CERTIFICATE_P12` (base64), `MAC_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` |
 | Windows (Authenticode) | `WIN_CERTIFICATE_PFX` (base64), `WIN_CERTIFICATE_PASSWORD` |
 
-Without them the builds are unsigned: on macOS, open the app the first time with right-click →
-Open. Signed macOS builds use the hardened runtime with the JIT entitlements Electron and the Java
+Without them the builds are unsigned. On macOS, the first launch is blocked: on macOS 15 or later
+open **System Settings → Privacy & Security** and click **Open Anyway** next to the Mana Lab
+message (on macOS 14 and earlier, right-click the app → **Open**). Alternatively run
+`xattr -dr com.apple.quarantine "/Applications/Mana Lab.app"` once. Windows SmartScreen shows
+"Windows protected your PC": **More info → Run anyway**. Signed macOS builds use the hardened runtime with the JIT entitlements Electron and the Java
 runtime need (`build-resources/entitlements.mac.plist`).
 
 ## Performance
