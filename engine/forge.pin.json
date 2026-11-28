@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/Card-Forge/forge.git",
+  "tag": "forge-2.0.16",
+  "commit": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
+  "version": "2.0.16",
+  "javaRelease": 17,
+  "notes": "Upstream release tag. Forge is consumed unmodified; engine/patches is empty."
+}

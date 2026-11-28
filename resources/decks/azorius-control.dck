@@ -1,0 +1,22 @@
+[metadata]
+Name=Azorius Control
+Description=White-blue creature control. REPRESENTATIVE opponent deck, not a verified copy of any real opponent's list.
+[Main]
+4 Savannah Lions|LEA
+4 Serra Angel|LEA
+3 White Knight|LEA
+2 Mahamoti Djinn|LEA
+2 Clone|LEA
+4 Counterspell|LEA
+2 Mana Drain|LEG
+4 Swords to Plowshares|LEA
+2 Disenchant|LEA
+2 Wrath of God|LEA
+2 Balance|LEA
+2 Control Magic|LEA
+4 Brainstorm|ICE
+9 Plains|LEA
+9 Island|LEA
+4 Tundra|LEA
+1 Strip Mine|ATQ
+[Sideboard]

@@ -1,0 +1,48 @@
+# Packaging (spec 19). resources/engine carries the bridge, Forge's res/ subset and a jlink'd Java
+# runtime (pnpm engine:stage). Local builds pass -c.mac.identity=null (unsigned); the release workflow
+# signs and notarizes when certificates are configured.
+appId: dev.manalab.desktop
+productName: Mana Lab
+artifactName: "mana-lab-${version}-${os}-${arch}.${ext}"
+copyright: "GPL-3.0-or-later. Forge is GPL-3.0. Magic: The Gathering is (c) Wizards of the Coast."
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+  # The main process is fully bundled; nothing from node_modules is needed at runtime.
+  - "!node_modules/**/*"
+npmRebuild: false
+asar: true
+extraResources:
+  # Engine files must live outside the asar archive: Java reads them from disk.
+  - from: build/engine
+    to: engine
+  - from: ../../resources/decks
+    to: decks
+    filter: ["*.dck", "decks.json"]
+  - from: ../../LICENSE
+    to: LICENSE.txt
+linux:
+  target: [AppImage, tar.gz]
+  category: Game
+  executableName: mana-lab
+mac:
+  # Apple silicon and Intel builds; each CPU's runtime is linked on that CPU (release workflow).
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.board-games
+  hardenedRuntime: true
+  entitlements: build-resources/entitlements.mac.plist
+  entitlementsInherit: build-resources/entitlements.mac.plist
+win:
+  target: [nsis, zip]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+publish: null

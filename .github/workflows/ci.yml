@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  # Pull requests run once (pull_request event); pushes to main and manual runs cover the rest.
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: pnpm install --frozen-lockfile
+      - name: Build Forge and the bridge
+        run: pnpm engine:build --skip-cli
+      - run: pnpm test:engine
+      - run: pnpm test:integration
+      - name: Desktop end-to-end (real engine)
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          pnpm --filter @mana-lab/desktop build
+          xvfb-run -a pnpm --filter @mana-lab/desktop test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screens
+          path: test-results/
+
+  package:
+    needs: typescript
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm engine:build --skip-cli
+      - run: pnpm package
+      - name: Packaged app runs an experiment (macOS)
+        if: runner.os == 'macOS'
+        run: pnpm --filter @mana-lab/desktop exec playwright test --config e2e/playwright.config.ts packaged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-lab-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.tar.gz
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.exe
+          if-no-files-found: warn

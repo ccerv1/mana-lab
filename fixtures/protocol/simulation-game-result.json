@@ -1,0 +1,409 @@
+{
+  "simulationId": "sim-1795819159665-ljsvoa",
+  "gameIndex": 0,
+  "seed": "1994",
+  "outcome": "turn_limit",
+  "winnerSeat": null,
+  "winnerDeckId": null,
+  "startingSeat": 0,
+  "turns": 61,
+  "durationMs": 6856,
+  "winCondition": "Draw",
+  "error": null,
+  "players": [
+    {
+      "seat": 0,
+      "deckId": "blue-tempo",
+      "finalLife": 3,
+      "poison": 0,
+      "mulligans": 0,
+      "lossReason": null,
+      "cards": {
+        "Counterspell": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 30,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Psychic Venom": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 3,
+          "damageToPlayers": 8,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Ray of Command": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 2
+        },
+        "Unsummon": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 2,
+          "landsPlayed": 0,
+          "resolved": 2,
+          "castTurnSum": 54,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Psychic Purge": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 2,
+          "landsPlayed": 0,
+          "resolved": 2,
+          "castTurnSum": 98,
+          "damageToPlayers": 2,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Remove Soul": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 1
+        },
+        "Twiddle": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 1
+        },
+        "Island": {
+          "drawn": 14,
+          "openingHand": 3,
+          "cast": 0,
+          "landsPlayed": 12,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Flood": {
+          "drawn": 1,
+          "openingHand": 1,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 1,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Unstable Mutation": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 3,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 107,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Zephyr Falcon": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 4,
+          "landsPlayed": 0,
+          "resolved": 4,
+          "castTurnSum": 140,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Pirate Ship": {
+          "drawn": 3,
+          "openingHand": 1,
+          "cast": 2,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 60,
+          "damageToPlayers": 3,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Brainstorm": {
+          "drawn": 2,
+          "openingHand": 1,
+          "cast": 2,
+          "landsPlayed": 0,
+          "resolved": 2,
+          "castTurnSum": 60,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Phantasmal Terrain": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 5,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Power Sink": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Prodigal Sorcerer": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 3,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 97,
+          "damageToPlayers": 10,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        }
+      }
+    },
+    {
+      "seat": 1,
+      "deckId": "dark-dreams",
+      "finalLife": 6,
+      "poison": 0,
+      "mulligans": 1,
+      "lossReason": null,
+      "cards": {
+        "Fellwar Stone": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 24,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Mana Short": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 1
+        },
+        "Counterspell": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 3,
+          "landsPlayed": 0,
+          "resolved": 3,
+          "castTurnSum": 71,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Hymn to Tourach": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 54,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Underground Sea": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 3,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Mirror Universe": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 12,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Volcanic Island": {
+          "drawn": 3,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 3,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Swamp": {
+          "drawn": 4,
+          "openingHand": 2,
+          "cast": 0,
+          "landsPlayed": 4,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Control Magic": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 30,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Island": {
+          "drawn": 5,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 5,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Badlands": {
+          "drawn": 2,
+          "openingHand": 1,
+          "cast": 0,
+          "landsPlayed": 2,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Terror": {
+          "drawn": 2,
+          "openingHand": 2,
+          "cast": 2,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 54,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Fireball": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 60,
+          "damageToPlayers": 5,
+          "damageToCreatures": 10,
+          "unusedAtEnd": 0
+        },
+        "Mountain": {
+          "drawn": 2,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 2,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Icy Manipulator": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 1,
+          "landsPlayed": 0,
+          "resolved": 1,
+          "castTurnSum": 58,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Maze of Ith": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 1,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 0
+        },
+        "Recall": {
+          "drawn": 1,
+          "openingHand": 0,
+          "cast": 0,
+          "landsPlayed": 0,
+          "resolved": 0,
+          "castTurnSum": 0,
+          "damageToPlayers": 0,
+          "damageToCreatures": 0,
+          "unusedAtEnd": 1
+        },
+        "Lightning Bolt": {
+          "drawn": 3,
+          "openingHand": 1,
+          "cast": 3,
+          "landsPlayed": 0,
+          "resolved": 3,
+          "castTurnSum": 105,
+          "damageToPlayers": 3,
+          "damageToCreatures": 6,
+          "unusedAtEnd": 0
+        }
+      }
+    }
+  ]
+}

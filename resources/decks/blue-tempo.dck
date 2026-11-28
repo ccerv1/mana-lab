@@ -1,0 +1,24 @@
+[metadata]
+Name=Blue Tempo
+Description=Mono-blue mana disruption, countermagic, repeatable damage and creature control. Owner's list. Printings default to each card's earliest set; quantities of Ray of Command still to be checked against the physical deck.
+[Main]
+4 Prodigal Sorcerer|LEA
+2 Zephyr Falcon|LEG
+2 Pirate Ship|LEA
+1 Azure Drake|LEG
+1 Wall of Air|LEA
+1 Wall of Water|LEA
+3 Power Sink|LEA
+1 Counterspell|LEA
+1 Remove Soul|LEG
+4 Unsummon|LEA
+2 Psychic Purge|LEG
+2 Flood|DRK
+2 Ray of Command|ICE
+4 Unstable Mutation|ARN
+4 Psychic Venom|LEA
+2 Brainstorm|ICE
+1 Phantasmal Terrain|LEA
+1 Twiddle|LEA
+22 Island|LEA
+[Sideboard]

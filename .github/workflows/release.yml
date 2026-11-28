@@ -1,0 +1,126 @@
+name: Release
+
+# Builds installers on each OS (the bundled Java runtime is linked per platform), verifies the
+# packaged app, and attaches everything to a draft GitHub release for a v* tag.
+#
+# Signing is optional. Without these repository secrets the builds are unsigned (macOS users then
+# open the app with right-click → Open the first time):
+#   macOS  MAC_CERTIFICATE_P12 (base64 .p12 of a "Developer ID Application" certificate),
+#          MAC_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows WIN_CERTIFICATE_PFX (base64 .pfx), WIN_CERTIFICATE_PASSWORD
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is Apple silicon; macos-15-intel builds the Intel runtime and app.
+        os: [macos-latest, macos-15-intel, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # jlink comes from this JDK; the runtime it links is for this runner's OS and CPU.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm engine:build --skip-cli
+      - name: Stage the engine and the Java runtime, and verify them
+        run: pnpm engine:stage --verify
+
+      - name: Package (macOS, signed and notarized when secrets exist)
+        if: runner.os == 'macOS'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
+        run: |
+          ARCH=$([ "$(uname -m)" = "arm64" ] && echo arm64 || echo x64)
+          SIGN="-c.mac.identity=null"
+          if [ -n "$CSC_LINK" ]; then
+            SIGN=""
+            [ -n "$APPLE_ID" ] && SIGN="-c.mac.notarize=true"
+          else
+            unset CSC_LINK CSC_KEY_PASSWORD
+          fi
+          pnpm --filter @mana-lab/desktop build
+          pnpm --filter @mana-lab/desktop exec electron-builder --config electron-builder.yml --mac dmg zip --$ARCH $SIGN
+
+      - name: Package (Windows, signed when secrets exist)
+        if: runner.os == 'Windows'
+        env:
+          CSC_LINK: ${{ secrets.WIN_CERTIFICATE_PFX }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CERTIFICATE_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; export CSC_IDENTITY_AUTO_DISCOVERY=false; fi
+          pnpm --filter @mana-lab/desktop build
+          pnpm --filter @mana-lab/desktop exec electron-builder --config electron-builder.yml --win nsis zip
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pnpm --filter @mana-lab/desktop build
+          pnpm --filter @mana-lab/desktop exec electron-builder --config electron-builder.yml --linux AppImage tar.gz
+
+      - name: Packaged app runs an experiment on the bundled engine and Java
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update && sudo apt-get install -y xvfb
+            xvfb-run -a pnpm --filter @mana-lab/desktop exec playwright test --config e2e/playwright.config.ts packaged
+          else
+            pnpm --filter @mana-lab/desktop exec playwright test --config e2e/playwright.config.ts packaged
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-lab-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.tar.gz
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.exe
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: dist/*
