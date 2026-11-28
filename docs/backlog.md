@@ -49,7 +49,7 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
       an Old School preset).
 - [x] Rebuild the catalog automatically when the Forge commit or the bridge's export format
       changes (catalog format version), or manually from Settings.
-- [ ] (Optional, beyond the spec) collection by location views, bulk edit, undo for deletions.
+- [x] (Optional, beyond the spec) collection by location views, bulk edit, undo for deletions.
 - [ ] Prices, Oracle IDs and rulings as optional Scryfall enrichment (not needed so far).
 
 ## Phase 3 — interactive gameplay (done)

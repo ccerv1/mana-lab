@@ -365,6 +365,22 @@ export function registerIpc(d: IpcDeps): void {
     d.store.collection.remove(parse('collection:remove', input).id);
     d.collectionChanged();
   });
+  handle(Channels.collectionRemoveMany, (input) => {
+    const removed = d.store.collection.removeMany(parse('collection:removeMany', input).ids);
+    d.collectionChanged();
+    return removed;
+  });
+  handle(Channels.collectionRestore, (input) => {
+    d.store.collection.restore(parse('collection:restore', input).entries);
+    d.collectionChanged();
+  });
+  handle(Channels.collectionUpdateMany, (input) => {
+    const { ids, ...patch } = parse('collection:updateMany', input);
+    const n = d.store.collection.updateMany(ids, patch);
+    d.collectionChanged();
+    return n;
+  });
+  handle(Channels.collectionLocations, () => d.store.collection.locationSummary());
   const importCollection = (text: string, fileName: string | undefined, defaults: { location?: string; condition?: string }) => {
     if (!d.store.catalog.status().ready) throw new Error('The card catalog is still being built. Try again in a moment.');
     const parsed = parseCollection(text, fileName);

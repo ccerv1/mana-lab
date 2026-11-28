@@ -184,4 +184,33 @@ describe('collection', () => {
       { name: 'Sol Ring', scryfallSet: null, collectorNumber: null },
     ]);
   });
+
+  it('moves and re-grades entries in bulk (merging duplicates), summarizes locations, and undoes removals', () => {
+    const s = setup();
+    s.collection.importRows(parseCollectionText('3 Counterspell|LEA\n2 Counterspell|3ED\n20 Island').rows, { location: 'Shoebox' });
+    s.collection.importRows(parseCollectionText('1 Counterspell|LEA').rows, { location: 'Binder' });
+    const rows = () => s.collection.entries().rows;
+    const shoeboxLea = rows().find((e) => e.location === 'Shoebox' && e.setCode === 'LEA')!;
+    const shoebox3ed = rows().find((e) => e.location === 'Shoebox' && e.setCode === '3ED')!;
+    expect(s.collection.locationSummary()).toEqual([
+      { location: 'Binder', entries: 1, cards: 1 },
+      { location: 'Shoebox', entries: 3, cards: 25 },
+    ]);
+
+    // Moving the LEA Counterspells into the Binder merges them with the one already there.
+    expect(s.collection.updateMany([shoeboxLea.id, shoebox3ed.id], { location: 'Binder' })).toBe(2);
+    const binder = rows().filter((e) => e.location === 'Binder');
+    expect(binder.map((e) => [e.setCode, e.quantity]).sort()).toEqual([['3ED', 2], ['LEA', 4]]);
+    s.collection.updateMany([binder[0]!.id], { condition: 'NM' });
+    expect(rows().find((e) => e.id === binder[0]!.id)?.condition).toBe('NM');
+
+    // Remove two entries, then undo: they come back unchanged.
+    const before = rows();
+    const removed = s.collection.removeMany(binder.map((e) => e.id));
+    expect(removed).toHaveLength(2);
+    expect(rows()).toHaveLength(before.length - 2);
+    s.collection.restore(removed);
+    expect(rows().map((e) => [e.id, e.quantity, e.location, e.condition]).sort()).toEqual(before.map((e) => [e.id, e.quantity, e.location, e.condition]).sort());
+    expect(s.collection.removeMany(['no-such-id'])).toEqual([]);
+  });
 });

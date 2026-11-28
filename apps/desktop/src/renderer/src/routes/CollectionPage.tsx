@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import type { CollectionImportResult } from '../../../shared/api';
+import type { CollectionImportResult, StoredEntry } from '../../../shared/api';
 import { CardDrawer } from '../components/CardDrawer';
 import { CardSearch } from '../components/CardSearch';
 import { Badge, Banner, Button, Card, cx, EmptyState, Field, inputClass, Modal, PageHeader, Spinner, Stat } from '../components/ui';
@@ -36,42 +36,152 @@ function ImportReport({ result }: { result: CollectionImportResult }) {
   );
 }
 
+const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG'];
+
 function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
   const [location, setLocation] = useState('');
   const [limit, setLimit] = useState(200);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [moveTo, setMoveTo] = useState('');
+  const [condition, setCondition] = useState('');
+  const [undo, setUndo] = useState<{ entries: StoredEntry[]; label: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const summary = useCollectionSummary();
+  const locations = useQuery({ queryKey: ['collection', 'locations'], queryFn: () => api.collection.locations() });
   useEffect(() => {
     const t = setTimeout(() => setDebounced(text), 200);
     return () => clearTimeout(t);
   }, [text]);
   const q = { text: debounced || undefined, location: location || undefined, limit };
   const entries = useQuery({ queryKey: keys.collection(q), queryFn: () => api.collection.entries(q), placeholderData: (p) => p });
-  const update = useMutation({ mutationFn: (v: { id: string; quantity: number }) => api.collection.update(v) });
-  const remove = useMutation({ mutationFn: (id: string) => api.collection.remove({ id }) });
+  const rows = entries.data?.rows ?? [];
+  // Selection only ever holds entries that are on screen.
+  useEffect(() => {
+    setSelected((cur) => new Set([...cur].filter((id) => rows.some((r) => r.id === id))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries.data]);
+  const fail = (e: unknown) => setError(errorMessage(e));
+  const update = useMutation({ mutationFn: (v: { id: string; quantity: number }) => api.collection.update(v), onError: fail });
+  const remove = useMutation({
+    mutationFn: (ids: string[]) => api.collection.removeMany({ ids }),
+    onSuccess: (removed) => {
+      const cards = removed.reduce((n, e) => n + e.quantity, 0);
+      setUndo({ entries: removed, label: `Removed ${num(removed.length)} entr${removed.length === 1 ? 'y' : 'ies'} (${num(cards)} card${cards === 1 ? '' : 's'}).` });
+      setSelected(new Set());
+    },
+    onError: fail,
+  });
+  const restore = useMutation({ mutationFn: (e: StoredEntry[]) => api.collection.restore({ entries: e }), onSuccess: () => setUndo(null), onError: fail });
+  const bulk = useMutation({
+    mutationFn: (patch: { location?: string | null; condition?: string | null }) => api.collection.updateMany({ ids: [...selected], ...patch }),
+    onSuccess: () => setSelected(new Set()),
+    onError: fail,
+  });
+  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const toggle = (id: string) => setSelected((cur) => {
+    const next = new Set(cur);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
 
   return (
     <div>
+      {error && <Banner tone="critical" onClose={() => setError(null)}>{error}</Banner>}
+      {undo && (
+        <Banner tone="info" onClose={() => setUndo(null)}>
+          <span data-testid="collection-undo">
+            {undo.label}{' '}
+            <button type="button" className="font-medium text-accent hover:underline" disabled={restore.isPending} onClick={() => restore.mutate(undo.entries)}>
+              Undo
+            </button>
+          </span>
+        </Banner>
+      )}
+      {(locations.data?.length ?? 0) > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Locations">
+          <span className="mr-1 text-xs text-ink-3">Where:</span>
+          <button
+            type="button"
+            aria-pressed={location === ''}
+            onClick={() => setLocation('')}
+            className={cx('rounded-full border px-2.5 py-0.5 text-xs', location === '' ? 'border-accent bg-accent/15 text-ink' : 'border-line text-ink-2 hover:bg-surface-2')}
+          >
+            All · {num(summary.data?.totalCards ?? 0)}
+          </button>
+          {locations.data!.map((l) =>
+            l.location === null ? (
+              <span key="none" className="px-1 text-xs text-ink-3">
+                no location · {num(l.cards)}
+              </span>
+            ) : (
+              <button
+                key={l.location}
+                type="button"
+                aria-pressed={location === l.location}
+                onClick={() => setLocation(location === l.location ? '' : l.location!)}
+                className={cx('rounded-full border px-2.5 py-0.5 text-xs', location === l.location ? 'border-accent bg-accent/15 text-ink' : 'border-line text-ink-2 hover:bg-surface-2')}
+              >
+                {l.location} · {num(l.cards)}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <div className="mb-3 flex flex-wrap gap-2">
         <input aria-label="Filter collection" className={`${inputClass} max-w-xs`} placeholder="Filter by name…" value={text} onChange={(e) => setText(e.target.value)} />
-        {(summary.data?.locations.length ?? 0) > 0 && (
-          <select aria-label="Location" className={`${inputClass} w-48`} value={location} onChange={(e) => setLocation(e.target.value)}>
-            <option value="">All locations</option>
-            {summary.data!.locations.map((l) => (
-              <option key={l} value={l}>
-                {l}
+      </div>
+      {selected.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-sm" role="toolbar" aria-label="Selected entries">
+          <span className="font-medium text-ink">{num(selected.size)} selected</span>
+          <input
+            aria-label="Move to location"
+            list="collection-locations"
+            className={`${inputClass} h-8 w-44`}
+            placeholder="Location…"
+            value={moveTo}
+            onChange={(e) => setMoveTo(e.target.value)}
+          />
+          <datalist id="collection-locations">
+            {(locations.data ?? []).filter((l) => l.location).map((l) => (
+              <option key={l.location} value={l.location!} />
+            ))}
+          </datalist>
+          <Button size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ location: moveTo.trim() || null })}>
+            {moveTo.trim() ? 'Move' : 'Clear location'}
+          </Button>
+          <select aria-label="Condition" className={`${inputClass} h-8 w-28`} value={condition} onChange={(e) => setCondition(e.target.value)}>
+            <option value="">No condition</option>
+            {CONDITIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
               </option>
             ))}
           </select>
-        )}
-      </div>
+          <Button size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ condition: condition || null })}>
+            Set condition
+          </Button>
+          <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => remove.mutate([...selected])}>
+            Remove
+          </Button>
+        </div>
+      )}
       {entries.data && entries.data.total === 0 ? (
         <div className="py-6 text-center text-sm text-ink-2">{debounced || location ? 'No matching cards.' : 'No cards recorded yet.'}</div>
       ) : (
         <table className="w-full text-sm" aria-label="Collection entries">
           <thead className="text-xs text-ink-3">
             <tr className="border-b border-line">
+              <th className="w-7 py-1.5 text-left font-normal">
+                <input
+                  type="checkbox"
+                  aria-label="Select all shown entries"
+                  checked={allSelected}
+                  onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+                />
+              </th>
               <th className="py-1.5 text-left font-normal">Card</th>
               <th className="py-1.5 text-left font-normal">Printing</th>
               <th className="py-1.5 text-left font-normal">Condition</th>
@@ -81,8 +191,11 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {(entries.data?.rows ?? []).map((e) => (
-              <tr key={e.id}>
+            {rows.map((e) => (
+              <tr key={e.id} className={selected.has(e.id) ? 'bg-surface-2' : undefined}>
+                <td className="py-1">
+                  <input type="checkbox" aria-label={`Select ${e.name} (${e.location ?? 'no location'})`} checked={selected.has(e.id)} onChange={() => toggle(e.id)} />
+                </td>
                 <td className="py-1">
                   <button type="button" className="text-left text-ink hover:underline" onClick={() => onOpen(e.name)}>
                     {e.name}
@@ -94,7 +207,12 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
                 <td className="py-1 text-xs text-ink-2">{e.location}</td>
                 <td className="py-1 text-right">
                   <span className="inline-flex items-center">
-                    <Button size="sm" variant="ghost" aria-label={`One fewer ${e.name}`} onClick={() => update.mutate({ id: e.id, quantity: e.quantity - 1 })}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`One fewer ${e.name}`}
+                      onClick={() => (e.quantity <= 1 ? remove.mutate([e.id]) : update.mutate({ id: e.id, quantity: e.quantity - 1 }))}
+                    >
                       −
                     </Button>
                     <span className="tnum w-8 text-center text-ink">{e.quantity}</span>
@@ -104,7 +222,7 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
                   </span>
                 </td>
                 <td className="py-1 text-right">
-                  <Button size="sm" variant="ghost" aria-label={`Remove ${e.name} entry`} title="Remove entry" onClick={() => remove.mutate(e.id)}>
+                  <Button size="sm" variant="ghost" aria-label={`Remove ${e.name} entry`} title="Remove entry" onClick={() => remove.mutate([e.id])}>
                     ✕
                   </Button>
                 </td>

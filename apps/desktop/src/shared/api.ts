@@ -23,7 +23,9 @@ import type {
   ExperimentListRow,
   ExperimentRow,
   ImportOutcome,
+  LocationSummary,
   ResultRow,
+  StoredEntry,
 } from '@mana-lab/database';
 import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@mana-lab/domain';
 import { AppSettingsSchema, type AppSettings } from './settings.js';
@@ -36,7 +38,7 @@ import type { GameEvent } from '@mana-lab/domain';
 export type { AppSettings };
 export type { PlayEvent, PlaySnapshot, PlayedGameRow, ReplayData };
 export type { PlayMessage, PlaySeat, GameMode } from './play.js';
-export type { AllocationConflict, CardDetail, CardSummary, CatalogCardRow, CatalogStatus, CollectionEntryRow, CollectionSummary, DeckAvailabilityLine, ImportOutcome };
+export type { AllocationConflict, CardDetail, CardSummary, CatalogCardRow, CatalogStatus, CollectionEntryRow, CollectionSummary, DeckAvailabilityLine, ImportOutcome, LocationSummary, StoredEntry };
 export type { CardPerformance, MatchupSummary, DeckCardRow, DeckRow, DeckSummary, DeckVersionRow, ExperimentListRow, ExperimentRow, ResultRow, DeckValidation, EngineCapabilities, SimulationOutcome };
 
 const id = z.string().min(1).max(200);
@@ -171,6 +173,29 @@ export const Inputs = {
     notes: z.string().max(2000).nullable().optional(),
   }),
   'collection:remove': z.object({ id: id }),
+  'collection:removeMany': z.object({ ids: z.array(id).min(1).max(10_000) }),
+  // Undo of removeMany: the entries exactly as removeMany returned them.
+  'collection:restore': z.object({
+    entries: z
+      .array(
+        z.object({
+          id,
+          printingId: z.string().min(1).max(400),
+          quantity: z.number().int().min(1).max(10_000),
+          condition: z.string().max(40).nullable(),
+          location: z.string().max(200).nullable(),
+          notes: z.string().max(2000).nullable(),
+          createdAt: z.string().max(40),
+          updatedAt: z.string().max(40),
+        }),
+      )
+      .max(10_000),
+  }),
+  'collection:updateMany': z.object({
+    ids: z.array(id).min(1).max(10_000),
+    location: z.string().max(200).nullable().optional(),
+    condition: z.string().max(40).nullable().optional(),
+  }),
   'collection:importText': z.object({
     text: z.string().min(1).max(2_000_000),
     fileName: z.string().max(260).optional(),
@@ -429,6 +454,10 @@ export interface ManaLabApi {
     add(input: InputOf<'collection:add'>): Promise<{ id: string }>;
     update(input: InputOf<'collection:update'>): Promise<void>;
     remove(input: InputOf<'collection:remove'>): Promise<void>;
+    removeMany(input: InputOf<'collection:removeMany'>): Promise<StoredEntry[]>;
+    restore(input: InputOf<'collection:restore'>): Promise<void>;
+    updateMany(input: InputOf<'collection:updateMany'>): Promise<number>;
+    locations(): Promise<LocationSummary[]>;
     importFile(): Promise<CollectionImportResult>;
     importText(input: InputOf<'collection:importText'>): Promise<CollectionImportResult>;
     exportCsv(): Promise<ExportResult>;

@@ -67,6 +67,25 @@ test('collection, conflicts, deck editor, house rules, versioning and immediate 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tab', { name: 'Conflicts (1)' })).toBeVisible();
 
+  // Bulk edit: move two entries to a binder, filter by it, then remove one and undo the removal.
+  const owned = page.getByRole('table', { name: 'Collection entries' });
+  await owned.getByRole('checkbox', { name: /^Select Ancestral Recall/ }).check();
+  await owned.getByRole('checkbox', { name: /^Select Sol Ring/ }).check();
+  const bulkBar = page.getByRole('toolbar', { name: 'Selected entries' });
+  await expect(bulkBar).toContainText('2 selected');
+  await bulkBar.getByLabel('Move to location').fill('Blue binder');
+  await bulkBar.getByRole('button', { name: 'Move', exact: true }).click();
+  const where = page.getByRole('group', { name: 'Locations' });
+  await where.getByRole('button', { name: 'Blue binder · 2' }).click();
+  await expect(owned.getByRole('row')).toHaveCount(3);
+  await owned.getByRole('button', { name: 'Remove Ancestral Recall entry' }).click();
+  await expect(page.getByTestId('collection-undo')).toContainText('Removed 1 entry (1 card).');
+  await expect(owned.getByRole('button', { name: 'Ancestral Recall', exact: true })).toHaveCount(0);
+  await page.getByTestId('collection-undo').getByRole('button', { name: 'Undo' }).click();
+  await expect(owned.getByRole('button', { name: 'Ancestral Recall', exact: true })).toBeVisible();
+  await expect(owned.getByRole('row', { name: /Ancestral Recall/ })).toContainText('Blue binder');
+  await where.getByRole('button', { name: /^All · / }).click();
+
   // 4. House rules: restrict to the 1993-94 sets. Dark Dreams plays Mirage and Alliances cards.
   await nav(page, 'Settings');
   await page.getByRole('button', { name: 'Old School sets' }).click();

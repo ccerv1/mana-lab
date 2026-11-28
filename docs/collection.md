@@ -51,6 +51,15 @@ location and condition apply to every line of a paste.
 with the same printing, condition and location merge. **Export CSV** writes Quantity, Name, Set,
 Set Name, Collector Number, Rarity, Condition, Location and Notes.
 
+* **Where:** chips show every location with its card count; click one to list only that location
+  (click again, or **All**, to clear it).
+* Tick entries (or the header box for every entry shown) to open the bulk bar: **Move** them to a
+  location (an existing one or a new name; empty clears the location), **Set condition**, or
+  **Remove** them. Entries that become identical to another entry merge.
+* Every removal — the bulk bar, the ✕ of a row, or **−** on the last copy — shows **Undo**, which
+  puts the removed entries back exactly as they were (same printing, condition, location, notes
+  and dates).
+
 ## Allocation conflicts
 
 Mana Lab compares the copies you own (any printing) with the copies the **latest version of each

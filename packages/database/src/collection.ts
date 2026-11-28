@@ -54,6 +54,25 @@ export interface DeckAvailabilityLine {
   sharedConflict: boolean;
 }
 
+/** An entry exactly as stored, so a removal can be undone. */
+export interface StoredEntry {
+  id: string;
+  printingId: string;
+  quantity: number;
+  condition: string | null;
+  location: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocationSummary {
+  /** Null for entries without a location. */
+  location: string | null;
+  entries: number;
+  cards: number;
+}
+
 export interface ImportOutcome {
   added: number;
   cards: number;
@@ -163,6 +182,85 @@ export class CollectionRepository {
 
   remove(id: string): void {
     this.db.run('DELETE FROM collection_entries WHERE id = $id', { id });
+  }
+
+  /** Removes entries and returns them as they were, so the removal can be undone. */
+  removeMany(ids: readonly string[]): StoredEntry[] {
+    return this.db.transaction(() => {
+      const removed: StoredEntry[] = [];
+      for (const id of new Set(ids)) {
+        const e = this.db.get<StoredEntry>(
+          `SELECT id, printing_id AS printingId, quantity, condition, location, notes, created_at AS createdAt, updated_at AS updatedAt
+             FROM collection_entries WHERE id = $id`,
+          { id },
+        );
+        if (!e) continue;
+        this.db.run('DELETE FROM collection_entries WHERE id = $id', { id });
+        removed.push(e);
+      }
+      return removed;
+    });
+  }
+
+  /** Undo of removeMany: puts the entries back (merging into an identical entry added since). */
+  restore(entries: readonly StoredEntry[]): void {
+    this.db.transaction(() => {
+      for (const e of entries) {
+        const same = this.db.get<{ id: string }>(
+          `SELECT id FROM collection_entries WHERE printing_id = $p AND COALESCE(condition, '') = $cond AND COALESCE(location, '') = $loc`,
+          { p: e.printingId, cond: e.condition ?? '', loc: e.location ?? '' },
+        );
+        if (same) {
+          this.db.run('UPDATE collection_entries SET quantity = quantity + $q, updated_at = $now WHERE id = $id', { id: same.id, q: e.quantity, now: nowIso() });
+        } else {
+          this.db.run(
+            `INSERT INTO collection_entries (id, printing_id, quantity, condition, location, notes, created_at, updated_at)
+             VALUES ($id, $p, $q, $cond, $loc, $notes, $created, $updated)`,
+            { id: e.id, p: e.printingId, q: e.quantity, cond: e.condition, loc: e.location, notes: e.notes, created: e.createdAt, updated: e.updatedAt },
+          );
+        }
+      }
+    });
+  }
+
+  /**
+   * Moves or re-grades several entries. Entries that end up with the same printing, condition and
+   * location as another entry merge into it (as adding cards does). Returns the entries changed.
+   */
+  updateMany(ids: readonly string[], patch: { location?: string | null; condition?: string | null }): number {
+    return this.db.transaction(() => {
+      let changed = 0;
+      for (const id of new Set(ids)) {
+        const e = this.db.get<{ printingId: string; quantity: number; condition: string | null; location: string | null }>(
+          'SELECT printing_id AS printingId, quantity, condition, location FROM collection_entries WHERE id = $id',
+          { id },
+        );
+        if (!e) continue;
+        const condition = patch.condition !== undefined ? patch.condition || null : e.condition;
+        const location = patch.location !== undefined ? patch.location?.trim() || null : e.location;
+        const twin = this.db.get<{ id: string }>(
+          `SELECT id FROM collection_entries WHERE id <> $id AND printing_id = $p AND COALESCE(condition, '') = $cond AND COALESCE(location, '') = $loc`,
+          { id, p: e.printingId, cond: condition ?? '', loc: location ?? '' },
+        );
+        const now = nowIso();
+        if (twin) {
+          this.db.run('UPDATE collection_entries SET quantity = quantity + $q, updated_at = $now WHERE id = $twin', { twin: twin.id, q: e.quantity, now });
+          this.db.run('DELETE FROM collection_entries WHERE id = $id', { id });
+        } else {
+          this.db.run('UPDATE collection_entries SET condition = $cond, location = $loc, updated_at = $now WHERE id = $id', { id, cond: condition, loc: location, now });
+        }
+        changed++;
+      }
+      return changed;
+    });
+  }
+
+  /** Where the cards are: entries and card counts per location. */
+  locationSummary(): LocationSummary[] {
+    return this.db.all<LocationSummary>(
+      `SELECT location, COUNT(*) AS entries, SUM(quantity) AS cards FROM collection_entries
+        GROUP BY location ORDER BY location IS NULL, location`,
+    );
   }
 
   entries(filter: { text?: string; location?: string; setCode?: string; cardName?: string; limit?: number; offset?: number } = {}): { total: number; rows: CollectionEntryRow[] } {
