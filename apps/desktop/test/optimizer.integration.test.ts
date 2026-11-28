@@ -169,5 +169,21 @@ describe.skipIf(missingArtifacts(paths).length > 0)('OptimizerService (real engi
     const accepted = await decks.validate(variant.id);
     expect(accepted.valid, accepted.problems.join('; ')).toBe(true);
     console.log(`two-copy variant: ${JSON.stringify(twoCopy!.substitution)}; ${single.possible} → ${multi.possible} possible`);
+
+    // Sideboard swaps: a card in the sideboard (not in the collection) comes in, the cut copy goes out
+    // to the sideboard, and Forge accepts the result. Without the option the card is never proposed.
+    const withSide = store.decks.create({ ...deck('blue-tempo'), name: 'Blue Tempo with sideboard', sideboard: [{ name: 'Blue Elemental Blast', quantity: 2, setCode: 'LEA' }] }).version;
+    const sideSettings = { ...config, constraints: { ...config.constraints, useSideboard: true } };
+    const swaps = optimizer.proposals(withSide.deckId, sideSettings, withSide.id);
+    const swap = swaps.gen.candidates.find((c) => c.substitution.add === 'Blue Elemental Blast');
+    expect(swap?.substitution.fromSideboard, 'a sideboard swap is proposed').toBe(true);
+    expect(optimizer.proposals(withSide.deckId, config, withSide.id).gen.candidates.some((c) => c.substitution.add === 'Blue Elemental Blast')).toBe(false);
+    const swapped = applyToList(swaps.list, swap!.substitution);
+    expect(swapped.sideboard.reduce((n, e) => n + e.quantity, 0)).toBe(2);
+    expect(swapped.sideboard.some((e) => e.name === swap!.substitution.remove)).toBe(true);
+    const swappedVersion = store.decks.addCandidateVersion(withSide.deckId, swapped, withSide.id, 'sideboard swap check');
+    const swapCheck = await decks.validate(swappedVersion.id);
+    expect(swapCheck.valid, swapCheck.problems.join('; ')).toBe(true);
+    console.log(`sideboard swap: ${JSON.stringify(swap!.substitution)}`);
   });
 });

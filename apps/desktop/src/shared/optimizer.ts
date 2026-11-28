@@ -11,12 +11,15 @@ export interface Substitution {
   add: string;
   /** Copies swapped; one when absent. */
   copies?: number;
+  /** The added copies come from the sideboard and the removed copies go to it. */
+  fromSideboard?: boolean;
 }
 
-/** "−Power Sink +Spell Blast", or "−2 Power Sink +2 Spell Blast" for a multi-copy change. */
+/** "−Power Sink +Spell Blast", "−2 Power Sink +2 Spell Blast", "… (sideboard swap)". */
 export function formatSubstitution(s: Substitution): string {
   const n = s.copies ?? 1;
-  return n === 1 ? `−${s.remove} +${s.add}` : `−${n} ${s.remove} +${n} ${s.add}`;
+  const text = n === 1 ? `−${s.remove} +${s.add}` : `−${n} ${s.remove} +${n} ${s.add}`;
+  return s.fromSideboard ? `${text} (sideboard swap)` : text;
 }
 
 export interface OptimizationProgress {
@@ -109,6 +112,8 @@ export interface OptimizationDetail {
     changes: Substitution[];
     /** Net effect on the deck (a card added in one round and removed in another cancels out). */
     net: { remove: Array<{ name: string; count: number }>; add: Array<{ name: string; count: number }> };
+    /** Net effect on the sideboard (sideboard swaps move the cut cards there). */
+    sideboard: { remove: Array<{ name: string; count: number }>; add: Array<{ name: string; count: number }> };
     /** Copies the recommendation adds and where they come from. */
     collection: Array<{ name: string; inDeck: number; owned: number; neededElsewhere: number; unlimited: boolean }>;
     validation: {

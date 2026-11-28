@@ -60,6 +60,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
   const [setsText, setSetsText] = useState('');
   const [rounds, setRounds] = useState(2);
   const [maxCopies, setMaxCopies] = useState(1);
+  const [useSideboard, setUseSideboard] = useState(true);
   const [preset, setPreset] = useState<BudgetPreset | 'custom'>('quick');
   const [budget, setBudget] = useState<OptimizerBudget>(BUDGET_PRESETS.quick);
   const [seed, setSeed] = useState('');
@@ -119,6 +120,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
     preferredSets: splitNames(setsText).length ? splitNames(setsText).map((s) => s.toUpperCase()) : null,
     roleMatching,
     maxCopies,
+    useSideboard,
   };
   const previewInput = { baselineVersionId: deck.versionId, constraints, collection, basicLandsUnlimited: basicsUnlimited };
   const preview = useQuery({
@@ -307,6 +309,13 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
               </Field>
               <label className="flex items-center gap-2 text-sm text-ink">
                 <input type="checkbox" checked={basicsUnlimited} onChange={(e) => setBasicsUnlimited(e.target.checked)} /> Basic lands are unlimited
+              </label>
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input type="checkbox" className="mt-1" checked={useSideboard} onChange={(e) => setUseSideboard(e.target.checked)} />
+                <span>
+                  Swap with the sideboard
+                  <span className="block text-xs text-ink-3">Sideboard cards may come in; the cut copies go to the sideboard. No further copies are needed.</span>
+                </span>
               </label>
               <div className="flex items-end gap-3">
                 <Field label="Lands, minimum">

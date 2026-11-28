@@ -42,8 +42,13 @@ export interface GenerationResult {
 }
 
 export interface GenerationInput {
-  /** Main deck of the deck being improved (the sideboard is never changed). */
+  /** Main deck of the deck being improved. */
   deck: readonly DeckEntry[];
+  /**
+   * The deck's sideboard. Its copies count as used by this deck when checking the collection, and
+   * with `useSideboard` its cards may be swapped into the main deck.
+   */
+  sideboard?: readonly DeckEntry[];
   /** Metadata for the deck's cards and every pool card, keyed by name (any case). */
   info: ReadonlyMap<string, PoolCard>;
   /** Cards that may be added (already filtered to the collection when that setting is on). */
@@ -174,7 +179,16 @@ function signalReason(card: PoolCard, s: CardSignal | undefined): string | null 
  * one-copy swaps (a pair ruled out for one copy is ruled out for more).
  */
 export function generateSubstitutions(input: GenerationInput): GenerationResult {
-  const { deck, info, pool, constraints: c, signals = {} } = input;
+  const { deck, info, constraints: c, signals = {} } = input;
+  const sideboard = input.sideboard ?? [];
+  // Sideboard cards may come in even when the collection has no further copies of them.
+  const pool = [...input.pool];
+  if (c.useSideboard) {
+    for (const e of sideboard) {
+      const card = lookup(info, e.name);
+      if (card && e.quantity > 0 && !pool.some((p) => lower(p.name) === lower(card.name))) pool.push(card);
+    }
+  }
   const skipped: SkippedCounts = { locked: 0, excluded: 0, colors: 0, mana: 0, collection: 0, sets: 0, lands: 0, role: 0 };
   const locked = new Set(c.locked.map(lower));
   const excluded = new Set(c.excluded.map(lower));
@@ -215,7 +229,10 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
         continue;
       }
       const inDeck = countOf(deck, added.name);
-      if (inDeck + 1 > added.available) {
+      const inSide = countOf(sideboard, added.name);
+      // With sideboard swaps on, a card in the sideboard always comes from there (no new copies).
+      const fromSide = !!c.useSideboard && inSide > 0;
+      if (!fromSide && inDeck + inSide + 1 > added.available) {
         skipped.collection++;
         continue;
       }
@@ -226,7 +243,7 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
       }
       // Cutting a land for a spell only adds a copy of a spell the deck already plays (unless
       // anything goes); spell-for-spell follows the role setting.
-      if (removed.isLand && !added.isLand && c.roleMatching !== 'any' && inDeck === 0) {
+      if (removed.isLand && !added.isLand && c.roleMatching !== 'any' && inDeck === 0 && !fromSide) {
         skipped.role++;
         continue;
       }
@@ -239,15 +256,15 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
           continue;
         }
       }
-      const aff = affinity(removed, added, inDeck > 0);
+      const aff = affinity(removed, added, inDeck > 0 || fromSide);
       const have = countOf(deck, removed.name);
       const needs = added.isLand ? needed : new Set([...needed, ...added.colors]);
       for (let n = 1; n <= Math.min(maxCopies, have); n++) {
         // n = 1 passed the collection and land checks above; larger swaps stop at the first failure.
         const landsAfter = lands - (removed.isLand ? n : 0) + (added.isLand ? n : 0);
-        if (inDeck + n > added.available) break;
+        if (fromSide ? n > inSide : inDeck + inSide + n > added.available) break;
         if (landsAfter !== lands && (landsAfter < c.minLands || landsAfter > c.maxLands)) break;
-        const substitution: Substitution = n === 1 ? { remove: removed.name, add: added.name } : { remove: removed.name, add: added.name, copies: n };
+        const substitution: Substitution = { remove: removed.name, add: added.name, ...(n > 1 ? { copies: n } : {}), ...(fromSide ? { fromSideboard: true } : {}) };
         const main = applySubstitution(deck, substitution);
         const sources = sourceColors(main, info);
         const unmet = [...needs].filter((x) => (COLOR_LETTERS as readonly string[]).includes(x) && !sources.has(x));
@@ -262,6 +279,7 @@ export function generateSubstitutions(input: GenerationInput): GenerationResult 
         if (why) reasons.push(why);
         if (aff.shared.length > 0) reasons.push(`${added.name} shares ${aff.shared.join(', ').replace(/_/g, ' ')} with ${removed.name}.`);
         if (n > 1) reasons.push(`Swaps ${n} copies: ${removed.name} ${have} → ${have - n}.`);
+        if (fromSide) reasons.push(`${added.name} comes in from the sideboard (${inSide} there); ${removed.name} goes to the sideboard.`);
         if (removed.isLand !== added.isLand) reasons.push(`Lands ${lands} → ${landsAfter}.`);
         if (inDeck > 0) reasons.push(`${added.name} ${inDeck} → ${inDeck + n} copies.`);
         group.push({ key, substitution, main, priority: rp + aff.score - 0.05 * (n - 1), reasons });

@@ -96,6 +96,12 @@ function Recommendation({ d }: { d: OptimizationDetail }) {
           </ul>
         </div>
       </div>
+      {(rec.sideboard.remove.length > 0 || rec.sideboard.add.length > 0) && (
+        <div className="mt-3 text-sm text-ink" data-testid="recommended-sideboard">
+          <span className="text-xs font-semibold text-ink-2">Sideboard: </span>
+          {[...rec.sideboard.remove.map((c) => `−${c.count} ${c.name}`), ...rec.sideboard.add.map((c) => `+${c.count} ${c.name}`)].join(', ')}
+        </div>
+      )}
 
       <div className="mt-5 text-xs font-semibold text-ink-2">Independent validation (fresh seeds, not used by the search)</div>
       {!v || !validated ? (
@@ -415,6 +421,7 @@ export function OptimizationPage({ optimizationId }: { optimizationId: string })
           <dd className="text-ink">
             baseline {cfg.budget.baselineGames}; {cfg.budget.stages.map((s) => `${s.candidates}×${s.games}`).join(' → ')}; validation {cfg.budget.validationGames}; up to {cfg.maxSubstitutions}{' '}
             round(s){(cfg.constraints.maxCopies ?? 1) > 1 && ` of up to ${cfg.constraints.maxCopies} copies`}
+            {cfg.constraints.useSideboard && '; sideboard swaps'}
           </dd>
           <dt className="text-ink-2">Objective</dt>
           <dd className="text-ink">

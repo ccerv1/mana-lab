@@ -48,25 +48,56 @@ interface ActiveRun {
 
 const BASICS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
 
-/** `copies` copies out (from the last lines first), as many in, keeping the printings of the untouched copies. */
+type Entry = DeckList['main'][number];
+const lowerName = (x: string) => x.toLowerCase();
+
+/** Takes `n` copies of a card out of a zone, last lines first; returns them with their printings. */
+function takeCopies(zone: Entry[], name: string, n: number, where: string): Entry[] {
+  const have = zone.filter((e) => lowerName(e.name) === lowerName(name)).reduce((t, e) => t + e.quantity, 0);
+  if (have < n) throw new Error(have === 0 ? `${name} is not in the ${where}` : `The ${where} has fewer than ${n} ${name}`);
+  const taken: Entry[] = [];
+  let left = n;
+  for (let i = zone.length - 1; i >= 0 && left > 0; i--) {
+    const e = zone[i]!;
+    if (lowerName(e.name) !== lowerName(name)) continue;
+    const take = Math.min(e.quantity, left);
+    e.quantity -= take;
+    left -= take;
+    taken.push({ ...e, quantity: take });
+  }
+  return taken;
+}
+
+/** Puts copies into a zone, merging with a line of the same card and printing. */
+function putCopies(zone: Entry[], copies: readonly Entry[]): void {
+  for (const c of copies) {
+    const same = zone.find((e) => lowerName(e.name) === lowerName(c.name) && e.setCode === c.setCode && e.collectorNumber === c.collectorNumber);
+    if (same) same.quantity += c.quantity;
+    else zone.push({ ...c });
+  }
+}
+
+/**
+ * Applies a substitution to a full deck list. A plain change takes `copies` copies out of the main
+ * deck (last lines first) and adds as many to the last line of the added card (any printing) or a
+ * new line. A sideboard swap moves the added copies, with their printings, from the sideboard into
+ * the main deck and the removed copies into the sideboard.
+ */
 export function applyToList(list: DeckList, s: Substitution): DeckList {
   const n = s.copies ?? 1;
   const main = list.main.map((e) => ({ ...e }));
-  const lower = (x: string) => x.toLowerCase();
-  const have = main.filter((e) => lower(e.name) === lower(s.remove)).reduce((t, e) => t + e.quantity, 0);
-  if (have < n) throw new Error(have === 0 ? `${s.remove} is not in the deck` : `The deck has fewer than ${n} ${s.remove}`);
-  let left = n;
-  for (let i = main.length - 1; i >= 0 && left > 0; i--) {
-    if (lower(main[i]!.name) !== lower(s.remove)) continue;
-    const take = Math.min(main[i]!.quantity, left);
-    main[i]!.quantity -= take;
-    left -= take;
+  const sideboard = list.sideboard.map((e) => ({ ...e }));
+  const removed = takeCopies(main, s.remove, n, 'main deck');
+  if (s.fromSideboard) {
+    putCopies(main, takeCopies(sideboard, s.add, n, 'sideboard'));
+    putCopies(sideboard, removed);
+  } else {
+    let add = -1;
+    for (let i = main.length - 1; i >= 0; i--) if (lowerName(main[i]!.name) === lowerName(s.add)) { add = i; break; }
+    if (add >= 0) main[add]!.quantity += n;
+    else main.push({ name: s.add, quantity: n });
   }
-  let add = -1;
-  for (let i = main.length - 1; i >= 0; i--) if (lower(main[i]!.name) === lower(s.add)) { add = i; break; }
-  if (add >= 0) main[add]!.quantity += n;
-  else main.push({ name: s.add, quantity: n });
-  return { ...list, main: main.filter((e) => e.quantity > 0) };
+  return { ...list, main: main.filter((e) => e.quantity > 0), sideboard: sideboard.filter((e) => e.quantity > 0) };
 }
 
 export function mainEntries(list: DeckList): Array<{ name: string; quantity: number }> {
@@ -80,7 +111,7 @@ export function mainEntries(list: DeckList): Array<{ name: string; quantity: num
 }
 
 export function describeChanges(changes: readonly Substitution[]): string {
-  return changes.map((c) => `−${c.copies ?? 1} ${c.remove}, +${c.copies ?? 1} ${c.add}`).join('; ');
+  return changes.map((c) => `−${c.copies ?? 1} ${c.remove}, +${c.copies ?? 1} ${c.add}${c.fromSideboard ? ' (swapped with the sideboard)' : ''}`).join('; ');
 }
 
 /** The settings that decide which substitutions are possible. */
@@ -508,7 +539,8 @@ export class OptimizerService extends EventEmitter<{
       info.set(r.name.toLowerCase(), p);
     }
     const pool = rows.filter((r) => availableCopies(r, cfg) > 0).map((r) => info.get(r.name)!);
-    const gen = generateSubstitutions({ deck: main, info, pool, constraints: cfg.constraints, signals, exclude });
+    const sideboard = mainEntries({ ...list, main: list.sideboard });
+    const gen = generateSubstitutions({ deck: main, sideboard, info, pool, constraints: cfg.constraints, signals, exclude });
     return { list, meta, gen, poolSize: pool.length };
   }
 

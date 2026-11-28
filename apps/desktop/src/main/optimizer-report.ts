@@ -33,6 +33,32 @@ function phaseLabel(o: OptimizationRow): string {
   return s.phase === 'done' ? 'Done' : 'Baseline';
 }
 
+/** Net sideboard difference between two deck texts (sideboard swaps move cards both ways). */
+function sideboardNet(fromDck: string | undefined, toDck: string | undefined): { remove: Array<{ name: string; count: number }>; add: Array<{ name: string; count: number }> } {
+  const count = (dck: string | undefined) => {
+    const m = new Map<string, { name: string; n: number }>();
+    if (!dck) return m;
+    for (const e of parseDck(dck).sideboard) {
+      const cur = m.get(e.name.toLowerCase()) ?? { name: e.name, n: 0 };
+      cur.n += e.quantity;
+      m.set(e.name.toLowerCase(), cur);
+    }
+    return m;
+  };
+  const a = count(fromDck);
+  const b = count(toDck);
+  const remove: Array<{ name: string; count: number }> = [];
+  const add: Array<{ name: string; count: number }> = [];
+  for (const k of new Set([...a.keys(), ...b.keys()])) {
+    const d = (b.get(k)?.n ?? 0) - (a.get(k)?.n ?? 0);
+    const name = b.get(k)?.name ?? a.get(k)!.name;
+    if (d < 0) remove.push({ name, count: -d });
+    if (d > 0) add.push({ name, count: d });
+  }
+  const byName = (x: { name: string }, y: { name: string }) => x.name.localeCompare(y.name);
+  return { remove: remove.sort(byName), add: add.sort(byName) };
+}
+
 function netChanges(changes: readonly Substitution[]): { remove: Array<{ name: string; count: number }>; add: Array<{ name: string; count: number }> } {
   const delta = new Map<string, number>();
   for (const c of changes) {
@@ -157,6 +183,7 @@ export function optimizationDetail(store: Store, id: string, progress: Optimizat
   if (state.finalVersionId) {
     const finalVersion = store.decks.getVersion(state.finalVersionId);
     const net = netChanges(state.changes);
+    const sideboard = sideboardNet(store.decks.getVersion(cfg.baselineVersionId)?.dckText, finalVersion?.dckText);
     const finalMain = finalVersion ? mainEntries(parseDck(finalVersion.dckText)) : [];
     const meta = store.catalog.optimizerCards({ deckId: o.deckId, names: net.add.map((a) => a.name), owned: false });
     const collection = net.add.map((a) => {
@@ -210,6 +237,7 @@ export function optimizationDetail(store: Store, id: string, progress: Optimizat
       finalVersionId: state.finalVersionId,
       changes: state.changes,
       net,
+      sideboard,
       collection,
       validation,
       rationale,
@@ -255,9 +283,11 @@ function rationaleLines(
   changes.forEach((c, i) => {
     const round = rounds[i];
     const n = c.copies ?? 1;
-    const cand = round?.candidates.find((x) => x.substitution.remove === c.remove && x.substitution.add === c.add && (x.substitution.copies ?? 1) === n);
+    const cand = round?.candidates.find(
+      (x) => x.substitution.remove === c.remove && x.substitution.add === c.add && (x.substitution.copies ?? 1) === n && !!x.substitution.fromSideboard === !!c.fromSideboard,
+    );
     const tried = round ? round.candidates.length : 0;
-    lines.push(`Round ${i + 1}: −${n} ${c.remove}, +${n} ${c.add} ranked first of ${tried} candidate${tried === 1 ? '' : 's'} and beat the round's starting deck on the same seeds.`);
+    lines.push(`Round ${i + 1}: −${n} ${c.remove}, +${n} ${c.add}${c.fromSideboard ? ' (swapped with the sideboard)' : ''} ranked first of ${tried} candidate${tried === 1 ? '' : 's'} and beat the round's starting deck on the same seeds.`);
     for (const r of cand?.reasons ?? []) lines.push(`  ${r}`);
   });
   if (collectionMode !== 'any') {

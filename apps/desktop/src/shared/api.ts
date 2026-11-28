@@ -31,7 +31,7 @@ import type { DeckValidation, EngineCapabilities, SimulationOutcome } from '@man
 import { AppSettingsSchema, type AppSettings } from './settings.js';
 import type { PlayEvent, PlaySnapshot } from './play.js';
 import type { ReplayData } from './replay.js';
-import type { OptimizationDetail, OptimizationListRow, OptimizationProgress, OptimizationStatus } from './optimizer.js';
+import type { OptimizationDetail, OptimizationListRow, OptimizationProgress, OptimizationStatus, Substitution } from './optimizer.js';
 import type { PlayedGameRow } from '@mana-lab/database';
 import type { GameEvent } from '@mana-lab/domain';
 
@@ -398,7 +398,7 @@ export interface OptimizerPreview {
   /** Cards that may be added. */
   poolSize: number;
   skipped: Record<string, number>;
-  first: Array<{ remove: string; add: string; copies?: number }>;
+  first: Substitution[];
 }
 
 /** Everything the renderer can call. Implemented by preload via ipcRenderer.invoke. */

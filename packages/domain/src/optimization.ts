@@ -12,6 +12,8 @@ export const SearchConstraintsSchema = z.object({
   roleMatching: z.enum(['same_role', 'same_type', 'any']),
   /** Most copies one change may swap (default 1). */
   maxCopies: z.number().int().min(1).max(4).optional(),
+  /** Sideboard cards may be swapped into the main deck (default false). */
+  useSideboard: z.boolean().optional(),
 });
 
 export const OptimizationConfigSchema = z
@@ -51,7 +53,13 @@ export const OptimizationConfigSchema = z
 export type OptimizationConfig = z.infer<typeof OptimizationConfigSchema>;
 
 /** `copies` copies of `remove` out, as many of `add` in (one copy when absent). */
-const SubstitutionSchema = z.object({ remove: z.string(), add: z.string(), copies: z.number().int().min(1).max(4).optional() });
+const SubstitutionSchema = z.object({
+  remove: z.string(),
+  add: z.string(),
+  copies: z.number().int().min(1).max(4).optional(),
+  /** The added copies come from the sideboard and the removed copies go to it. */
+  fromSideboard: z.boolean().optional(),
+});
 
 /** Search bookkeeping. Every win rate is recomputed from the experiments it names. */
 export const OptimizationStateSchema = z.object({

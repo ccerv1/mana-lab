@@ -177,6 +177,42 @@ describe('candidate generation', () => {
     expect(mana.candidates.some((c) => c.substitution.remove === 'Swamp' && c.substitution.add === 'Island' && c.substitution.copies === 2)).toBe(false);
     expect(mana.candidates.some((c) => c.substitution.remove === 'Swamp' && c.substitution.add === 'Island' && c.substitution.copies === undefined)).toBe(true);
   });
+
+  it("counts the deck's own sideboard copies against the collection", () => {
+    // 3 Spell Blast owned, 2 of them in this deck's sideboard: one more fits in the main deck.
+    const owned = [{ ...spellBlast, available: 3 }, island];
+    const sideboard = [{ name: 'Spell Blast', quantity: 2 }];
+    const r = generateSubstitutions({ deck, sideboard, info, pool: owned, constraints: { ...constraints, maxCopies: 4 } });
+    const blast = r.candidates.filter((c) => c.substitution.remove === 'Power Sink' && c.substitution.add === 'Spell Blast');
+    expect(blast.map((c) => c.substitution.copies ?? 1)).toEqual([1]);
+    expect(blast.every((c) => !c.substitution.fromSideboard)).toBe(true);
+    const full = generateSubstitutions({ deck, sideboard: [{ name: 'Spell Blast', quantity: 3 }], info, pool: owned, constraints });
+    expect(full.candidates.some((c) => c.substitution.add === 'Spell Blast')).toBe(false);
+    expect(full.skipped.collection).toBeGreaterThan(0);
+  });
+
+  it('swaps sideboard cards into the main deck without further copies when allowed', () => {
+    const sideboard = [{ name: 'Spell Blast', quantity: 2 }, { name: 'Serendib Efreet', quantity: 1 }];
+    // Neither card has spare copies in the collection: only the sideboard copies can come in.
+    const pool = [{ ...spellBlast, available: 0 }, { ...serendib, available: 0 }, island];
+    const off = generateSubstitutions({ deck, sideboard, info, pool: pool.filter((p) => p.available > 0), constraints: { ...constraints, maxCopies: 4 } });
+    expect(off.candidates.some((c) => c.substitution.add === 'Spell Blast' || c.substitution.add === 'Serendib Efreet')).toBe(false);
+
+    const on = generateSubstitutions({ deck, sideboard, info, pool: pool.filter((p) => p.available > 0), constraints: { ...constraints, maxCopies: 4, useSideboard: true } });
+    const of = (remove: string, add: string) => on.candidates.filter((c) => c.substitution.remove === remove && c.substitution.add === add);
+    expect(of('Power Sink', 'Spell Blast').map((c) => [c.substitution.copies ?? 1, c.substitution.fromSideboard])).toEqual([
+      [1, true],
+      [2, true],
+    ]); // at most the 2 in the sideboard
+    expect(of('Prodigal Sorcerer', 'Serendib Efreet').map((c) => c.substitution.copies ?? 1)).toEqual([1]);
+    const swap = of('Power Sink', 'Spell Blast')[0]!;
+    expect(swap.reasons).toContain('Spell Blast comes in from the sideboard (2 there); Power Sink goes to the sideboard.');
+    expect(countOf(swap.main, 'Spell Blast')).toBe(1);
+    // A sideboard spell may replace a land even though the main deck does not play it yet.
+    expect(on.candidates.some((c) => c.substitution.remove === 'Island' && c.substitution.add === 'Spell Blast' && c.substitution.fromSideboard)).toBe(true);
+    // Cards that are not in the sideboard are unaffected.
+    expect(on.candidates.filter((c) => !c.substitution.fromSideboard).map((c) => c.key).sort()).toEqual(off.candidates.map((c) => c.key).sort());
+  });
 });
 
 describe('objective', () => {

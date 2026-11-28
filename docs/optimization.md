@@ -19,6 +19,7 @@ that you can save as a new version of the deck.
 | Minimum win rate | Optional: candidates below it against any opponent rank after all the others. |
 | New cards may come from | *My collection, copies my other decks don't use* (default), *any copies I own*, or *any card Forge supports*. |
 | Basic lands are unlimited | Most players never record basics; on by default. |
+| Swap with the sideboard | On by default: a card in the deck's sideboard may come into the main deck, and the cut copies go to the sideboard. Such a swap uses no further copies from your collection. Off: the sideboard is never changed. |
 | Spell replacements | A new spell must share a role tag with the spell it replaces (default), be the same kind (creature or not), or anything. |
 | Lands, minimum / maximum | Land count range for every candidate (default: the deck's count ±2). |
 | Allowed colors | Colors a new card's color identity may use (default: the deck's). A new color also needs a mana source already in the deck. |
@@ -48,6 +49,10 @@ candidate deck (`decks.validate`); a deck Forge rejects never plays and is liste
    source. A multi-copy swap ranks just after the one-copy swaps that resemble the cut card as
    much, so a small first stage still covers different cuts one copy at a time; the counts of
    ruled-out substitutions describe the one-copy swaps.
+   With *Swap with the sideboard*, a card in the sideboard always comes from there (up to the
+   copies the sideboard holds) and the removed copies take its place; it ranks like a card the
+   deck already plays. Either way, copies in the deck's own sideboard count as used by this deck
+   when the collection is checked, so a candidate never needs more copies than you own.
 3. **Successive halving.** Stage 1 gives each candidate a few games per opponent; the best part
    by win rate so far moves on to stage 2 with more games, and so on. The starting deck plays every
    stage with the same seeds as a reference.
@@ -70,7 +75,8 @@ there are some). On the reference machine Quick takes about half an hour per opp
 
 ## Reading the result
 
-* **Suggested changes**: the net cards to remove and add.
+* **Suggested changes**: the net cards to remove and add, and the net sideboard changes when
+  cards were swapped with the sideboard.
 * **Independent validation**: per opponent, the baseline's and the new deck's win rates with 95%
   intervals and the difference in percentage points with its 95% interval, drawn on a shared axis
   (blue above zero, red below, gray when the interval includes zero).
@@ -111,8 +117,8 @@ stopped (also after quitting the app).
 ## What it does not do
 
 * It makes one change per round (one copy, or several copies of one card for as many of another);
-  it does not search sideboards, change several different cards in one round, or invent card
-  choices from text.
+  it does not change several different cards in one round, tune the sideboard for its own sake
+  (cards only move there when swapped out), or invent card choices from text.
 * Role tags, colors and mana sources only filter and order candidates; they never decide whether a
   deck is legal (Forge does) or good (games do).
 * Results describe Forge's AI playing both decks. A change that suits the AI may not suit you.

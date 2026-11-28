@@ -56,6 +56,11 @@ export interface SearchConstraints {
    * candidate next to the one-copy swaps.
    */
   maxCopies?: number;
+  /**
+   * Cards in the deck's sideboard may come into the main deck, the cut copies going to the
+   * sideboard (default false). Such a swap needs no further copies from the collection.
+   */
+  useSideboard?: boolean;
 }
 
 /** One change: remove `copies` copies of `remove` (default 1), add as many copies of `add`. */
@@ -63,6 +68,8 @@ export interface Substitution {
   remove: string;
   add: string;
   copies?: number;
+  /** The added copies come from the deck's sideboard and the removed copies go to it. */
+  fromSideboard?: boolean;
 }
 
 /** Card-level observations from the current deck's games, used only to order hypotheses. */
