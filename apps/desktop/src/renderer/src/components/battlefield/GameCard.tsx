@@ -7,13 +7,18 @@ export interface CardInteraction {
   chosen?: boolean;
   onAct?: (() => void) | undefined;
   onInspect?: (() => void) | undefined;
+  /** May be dragged onto the battlefield, which sends the same option as a click. */
+  draggable?: boolean;
 }
+
+/** Drag payload type: the dragged card's instance id. */
+export const CARD_DRAG_TYPE = 'application/x-mana-lab-card';
 
 /**
  * A card on the table, drawn from what Forge reported for this perspective. Hidden cards show
  * only a back. Clickable when the open decision offers it; otherwise clicking inspects it.
  */
-export function GameCard({ card, size = 'md', option, chosen, onAct, onInspect, attackingLabel }: { card: CardInstanceView; size?: 'sm' | 'md' | 'lg'; attackingLabel?: string } & CardInteraction) {
+export function GameCard({ card, size = 'md', option, chosen, onAct, onInspect, attackingLabel, draggable }: { card: CardInstanceView; size?: 'sm' | 'md' | 'lg'; attackingLabel?: string } & CardInteraction) {
   const dims = size === 'sm' ? 'h-[64px] w-[46px]' : size === 'lg' ? 'h-[112px] w-[86px]' : 'h-[100px] w-[80px]';
   if (!card.visible) {
     return (
@@ -36,6 +41,15 @@ export function GameCard({ card, size = 'md', option, chosen, onAct, onInspect, 
       aria-label={`${card.name ?? 'Card'}${card.tapped ? ', tapped' : ''}${actionable ? `. ${option.label}` : ''}`}
       title={actionable ? option.label : (card.typeLine ?? undefined)}
       onClick={() => (actionable ? onAct?.() : onInspect?.())}
+      draggable={actionable && draggable ? true : undefined}
+      onDragStart={
+        actionable && draggable
+          ? (e) => {
+              e.dataTransfer.setData(CARD_DRAG_TYPE, card.instanceId);
+              e.dataTransfer.effectAllowed = 'move';
+            }
+          : undefined
+      }
       onMouseEnter={onInspect}
       onFocus={onInspect}
       className={cx(

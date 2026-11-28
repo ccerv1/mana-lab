@@ -42,6 +42,9 @@ Forge will accept a click on is outlined on the table **and** listed under the p
 * **Priority**: play a land or cast/activate by clicking a highlighted card (Forge's label, such as
   "cast spell: Unsummon", appears on hover and in the list), or press **OK** to pass. **End Turn**
   passes until the end of the turn (Forge still stops when you must decide something).
+  A highlighted card in your hand can also be dragged onto your side of the table; dropping it
+  sends exactly what clicking it sends, and Forge then asks for costs, modes or targets as usual.
+  Dragging is only offered for priority decisions (never, say, for choosing a card to discard).
 * **Costs**: **Auto** lets Forge pay; or click lands/mana sources yourself.
 * **Targets**: click a highlighted card, player or stack item.
 * **Attackers / blockers**: click creatures as Forge's prompt explains (for blocks, the attacker

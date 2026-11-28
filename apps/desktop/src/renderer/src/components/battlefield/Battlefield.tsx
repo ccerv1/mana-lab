@@ -8,7 +8,7 @@ import { CardImage } from '../CardImage';
 import { ManaCost } from '../ManaCost';
 import { Badge, Banner, Button, cx, Modal } from '../ui';
 import { DecisionPanel } from './DecisionPanel';
-import { GameCard } from './GameCard';
+import { CARD_DRAG_TYPE, GameCard } from './GameCard';
 import { Battlezone, HandRow, PlayerSummary, type BoardHandlers } from './PlayerArea';
 
 const PHASE_LABEL: Record<string, string> = {
@@ -295,7 +295,28 @@ export function Battlefield({ snapshot, onNewGame, onRematch }: { snapshot: Play
 
   const offered = useMemo(() => offeredOptions(decision), [decision]);
   const act = (o: DecisionOption) => decision && void click(decision, o.id);
-  const h: BoardHandlers = { offered, act, inspect: setInspected };
+  const dragToPlay = decision?.kind === 'priority' && decision.interaction === 'prompt' && !submitting;
+  const h: BoardHandlers = { offered, act, inspect: setInspected, dragToPlay };
+  const [dropActive, setDropActive] = useState(false);
+  const isCardDrag = (e: React.DragEvent) => dragToPlay && e.dataTransfer.types.includes(CARD_DRAG_TYPE);
+  const dropZone = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!isCardDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setDropActive(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropActive(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      setDropActive(false);
+      if (!isCardDrag(e)) return;
+      e.preventDefault();
+      const option = offered.byCard.get(e.dataTransfer.getData(CARD_DRAG_TYPE));
+      if (option && !option.disabled) act(option);
+    },
+  };
 
   // Which player is "me" at the bottom: the human (vs AI), the decider (hot-seat), seat 0 (watching).
   const humanIds = snapshot.seats.filter((s) => s.controller === 'human').map((s) => s.playerId);
@@ -433,7 +454,13 @@ export function Battlefield({ snapshot, onNewGame, onRematch }: { snapshot: Play
 
         {me && (
           <div className="px-3 pb-3" data-testid="player-area">
-            <Battlezone player={me} h={h} mirrored={false} attackLabels={attackLabels} />
+            <div
+              data-testid="my-battlefield"
+              {...dropZone}
+              className={cx('rounded-md', dropActive && 'outline-dashed outline-2 outline-offset-2 outline-accent bg-accent/5')}
+            >
+              <Battlezone player={me} h={h} mirrored={false} attackLabels={attackLabels} />
+            </div>
             <PlayerSummary
               player={me}
               label={meSeat?.controller === 'ai' ? 'Forge AI' : mode === 'hotseat' ? 'Now playing' : 'You'}

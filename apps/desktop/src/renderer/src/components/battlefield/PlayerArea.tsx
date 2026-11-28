@@ -7,6 +7,11 @@ export interface BoardHandlers {
   offered: OfferedOptions;
   act: (option: DecisionOption) => void;
   inspect: (card: CardInstanceView) => void;
+  /**
+   * During a priority decision a hand card Forge offers may also be dragged onto the battlefield;
+   * the drop sends the same option as clicking it (Forge then asks whatever it needs).
+   */
+  dragToPlay?: boolean;
 }
 
 const isLand = (c: CardInstanceView) => /\bLand\b/.test(c.typeLine ?? '');
@@ -157,6 +162,7 @@ export function HandRow({ cards, h, handSize, hidden }: { cards: CardInstanceVie
             chosen={h.offered.chosen.has(c.instanceId)}
             onAct={option ? () => h.act(option) : undefined}
             onInspect={() => h.inspect(c)}
+            draggable={!!h.dragToPlay}
           />
         );
       })}

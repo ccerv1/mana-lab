@@ -102,7 +102,15 @@ test('play a complete game against Forge AI through the battlefield', async () =
       const land = hand.locator('[data-actionable="true"][aria-label*="play land"]').first();
       const spell = hand.locator('[data-actionable="true"][aria-label*="cast spell"]').first();
       if (await land.count()) {
-        await land.click();
+        if (landsPlayed === 0) {
+          // The first land goes in by drag and drop: the drop sends the option a click would send.
+          const myLands = page.getByTestId('my-battlefield').locator('[aria-label$=": lands"] [data-card-id]');
+          const before = await myLands.count();
+          await land.dragTo(page.getByTestId('my-battlefield'));
+          await expect(myLands).toHaveCount(before + 1);
+        } else {
+          await land.click();
+        }
         landsPlayed++;
       } else if ((await spell.count()) && spellsCast < 12 && i % 4 === 0) {
         await spell.click();

@@ -81,7 +81,8 @@ Ordered by the roadmap (spec 22). Phase 0 is complete; see `docs/forge-integrati
 - [x] Surface "cards Forge's AI plays poorly" (Forge's AI:RemoveDeck hints) on the deck page and in
       experiment card tables.
 - [x] The battlefield inspector shows each card's printing from the deck (set code from Forge).
-- [ ] (Optional) choose a different printing's artwork than the deck's on the battlefield; drag-and-drop.
+- [x] (Optional) drag a highlighted hand card onto the battlefield (sends the same option as a click).
+- [ ] (Optional) choose a different printing's artwork than the deck's on the battlefield.
 - [ ] Live undo: deferred by spec 15.2 until engine-supported checkpointing is proven (Forge's
       `UndoManager` stays disabled). Replays cover historical state.
 
