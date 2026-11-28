@@ -9,6 +9,7 @@ import {
   type SimulationOutcome,
 } from '@mana-lab/domain';
 import { nowIso, type Database } from './db.js';
+import { CARD_TOTALS_REBUILD_SQL } from './migrations.js';
 
 export type ExperimentStatus = 'pending' | 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted';
 
@@ -95,6 +96,36 @@ const toExperiment = (r: ExperimentDb): ExperimentRow => ({
   completedAt: r.completed_at,
   optimizationId: r.optimization_id ?? null,
 });
+
+const CARD_TOTALS_UPSERT = `INSERT INTO card_matchup_totals (matchup_id, seat, card_name, drawn_games, drawn_wins, open_games, cast_games, cast_wins, copies_drawn, copies_cast, spells, resolved, cast_turn_sum, extended, extended_drawn, dmg_players, dmg_creatures, unused)
+  VALUES ($m, $seat, $card, $drawn_games, $drawn_wins, $open_games, $cast_games, $cast_wins, $copies_drawn, $copies_cast, $spells, $resolved, $cast_turn_sum, $extended, $extended_drawn, $dmg_players, $dmg_creatures, $unused)
+  ON CONFLICT(matchup_id, seat, card_name) DO UPDATE SET drawn_games = drawn_games + excluded.drawn_games, drawn_wins = drawn_wins + excluded.drawn_wins, open_games = open_games + excluded.open_games, cast_games = cast_games + excluded.cast_games, cast_wins = cast_wins + excluded.cast_wins, copies_drawn = copies_drawn + excluded.copies_drawn, copies_cast = copies_cast + excluded.copies_cast, spells = spells + excluded.spells, resolved = resolved + excluded.resolved, cast_turn_sum = cast_turn_sum + excluded.cast_turn_sum, extended = extended + excluded.extended, extended_drawn = extended_drawn + excluded.extended_drawn, dmg_players = dmg_players + excluded.dmg_players, dmg_creatures = dmg_creatures + excluded.dmg_creatures, unused = unused + excluded.unused`;
+
+/** Per-card counts of one seat's decisive games (shape of @mana-lab/analytics' CardAggregates). */
+export interface MatchupCardCounts {
+  games: number;
+  wins: number;
+  cards: Map<
+    string,
+    {
+      drawnGames: number;
+      drawnWins: number;
+      openGames: number;
+      castGames: number;
+      castWins: number;
+      copiesDrawn: number;
+      copiesCast: number;
+      spells: number;
+      resolved: number;
+      castTurnSum: number;
+      extended: number;
+      extendedDrawn: number;
+      dmgPlayers: number;
+      dmgCreatures: number;
+      unused: number;
+    }
+  >;
+}
 
 /** Wins per matchup (seat 0 always plays deck A). */
 export interface MatchupRecord {
@@ -329,8 +360,51 @@ export class ExperimentRepository {
           );
         }
       }
+      this.addCardTotals(matchupId, result);
       return true;
     });
+  }
+
+  /** Running per-card totals for one newly stored decisive game (same rules as cardAggregates). */
+  private addCardTotals(matchupId: string, result: SimulationGameResult): void {
+    if (result.outcome !== 'win' || (result.winnerSeat !== 0 && result.winnerSeat !== 1)) return;
+    for (const p of result.players) {
+      const cards = Object.entries(p.cards ?? {});
+      if (cards.length === 0) continue;
+      const won = result.winnerSeat === p.seat ? 1 : 0;
+      this.db.run(
+        `INSERT INTO seat_matchup_totals (matchup_id, seat, games, wins) VALUES ($m, $seat, 1, $won)
+         ON CONFLICT(matchup_id, seat) DO UPDATE SET games = games + 1, wins = wins + excluded.wins`,
+        { m: matchupId, seat: p.seat, won },
+      );
+      for (const [card, s] of cards) {
+        const used = s.cast + s.landsPlayed;
+        const ext = s.resolved !== undefined;
+        const v: Record<string, number> = {
+          drawn_games: s.drawn > 0 ? 1 : 0,
+          drawn_wins: s.drawn > 0 ? won : 0,
+          open_games: s.openingHand > 0 ? 1 : 0,
+          cast_games: used > 0 ? 1 : 0,
+          cast_wins: used > 0 ? won : 0,
+          copies_drawn: s.drawn,
+          copies_cast: used,
+          spells: ext ? s.cast : 0,
+          resolved: s.resolved ?? 0,
+          cast_turn_sum: ext ? (s.castTurnSum ?? 0) : 0,
+          extended: ext ? 1 : 0,
+          extended_drawn: ext && s.drawn > 0 ? 1 : 0,
+          dmg_players: ext ? (s.damageToPlayers ?? 0) : 0,
+          dmg_creatures: ext ? (s.damageToCreatures ?? 0) : 0,
+          unused: ext ? (s.unusedAtEnd ?? 0) : 0,
+        };
+        this.db.run(CARD_TOTALS_UPSERT, { m: matchupId, seat: p.seat, card, ...v });
+      }
+    }
+  }
+
+  /** Recomputes every running total from card_game_stats (repair; migration 7 does the same). */
+  rebuildCardTotals(): void {
+    this.db.transaction(() => this.db.raw.exec(CARD_TOTALS_REBUILD_SQL));
   }
 
   /**
@@ -368,6 +442,70 @@ export class ExperimentRepository {
       { experimentId: filter.experimentId ?? null, matchupId: filter.matchupId ?? null },
     );
     return rows.map((r) => SimulationGameResultSchema.parse(JSON.parse(r.raw_json)));
+  }
+
+  /**
+   * Results for the matchup summary read from columns only (no JSON): outcome, seats, turns,
+   * duration, final life and mulligans. Seat 0 always plays deck A. Fast for large experiments.
+   */
+  summaryResults(matchupId: string): SimulationGameResult[] {
+    const m = this.db.get<{ a: string; b: string }>('SELECT deck_version_a_id AS a, deck_version_b_id AS b FROM experiment_matchups WHERE id = $id', { id: matchupId });
+    if (!m) return [];
+    const rows = this.db.all<{
+      game_index: number; outcome: SimulationOutcome; winner_seat: number | null; starting_seat: number; turns: number; duration_ms: number;
+      a_final_life: number | null; b_final_life: number | null; a_mulligans: number | null; b_mulligans: number | null;
+    }>(
+      `SELECT game_index, outcome, winner_seat, starting_seat, turns, duration_ms, a_final_life, b_final_life, a_mulligans, b_mulligans
+         FROM simulation_results WHERE matchup_id = $id ORDER BY game_index`,
+      { id: matchupId },
+    );
+    return rows.map((r) => ({
+      simulationId: '',
+      gameIndex: r.game_index,
+      seed: null,
+      outcome: r.outcome,
+      winnerSeat: r.winner_seat,
+      winnerDeckId: r.winner_seat === 0 ? m.a : r.winner_seat === 1 ? m.b : null,
+      startingSeat: r.starting_seat,
+      turns: r.turns,
+      durationMs: r.duration_ms,
+      winCondition: null,
+      error: null,
+      players: [
+        { seat: 0, deckId: m.a, finalLife: r.a_final_life, poison: null, mulligans: r.a_mulligans ?? 0, lossReason: null },
+        { seat: 1, deckId: m.b, finalLife: r.b_final_life, poison: null, mulligans: r.b_mulligans ?? 0, lossReason: null },
+      ],
+    }));
+  }
+
+  /**
+   * Per-card counts over one seat's decisive games: the running totals kept with every stored game,
+   * equal to what @mana-lab/analytics' cardAggregates computes from whole results (tested).
+   */
+  cardCounts(matchupId: string, seat: 0 | 1): MatchupCardCounts {
+    const totals = this.db.get<{ games: number; wins: number }>('SELECT games, wins FROM seat_matchup_totals WHERE matchup_id = $m AND seat = $seat', { m: matchupId, seat });
+    const rows = this.db.all<Record<string, number> & { card_name: string }>('SELECT * FROM card_matchup_totals WHERE matchup_id = $m AND seat = $seat', { m: matchupId, seat });
+    const cards: MatchupCardCounts['cards'] = new Map();
+    for (const r of rows) {
+      cards.set(r.card_name, {
+        drawnGames: r.drawn_games!,
+        drawnWins: r.drawn_wins!,
+        openGames: r.open_games!,
+        castGames: r.cast_games!,
+        castWins: r.cast_wins!,
+        copiesDrawn: r.copies_drawn!,
+        copiesCast: r.copies_cast!,
+        spells: r.spells!,
+        resolved: r.resolved!,
+        castTurnSum: r.cast_turn_sum!,
+        extended: r.extended!,
+        extendedDrawn: r.extended_drawn!,
+        dmgPlayers: r.dmg_players!,
+        dmgCreatures: r.dmg_creatures!,
+        unused: r.unused!,
+      });
+    }
+    return { games: totals?.games ?? 0, wins: totals?.wins ?? 0, cards };
   }
 
   /** The recorded log of one simulation game, if it was recorded. */

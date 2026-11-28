@@ -1,4 +1,4 @@
-import { cardPerformance, summarizeMatchup } from '@mana-lab/analytics';
+import { cardPerformanceFromCounts, summarizeMatchup } from '@mana-lab/analytics';
 import type { Store } from '@mana-lab/database';
 import type { SimulationGameResult } from '@mana-lab/domain';
 import type { DeckRef, ExperimentDetail, ExperimentProgress, MatchupReport } from '../shared/api.js';
@@ -15,18 +15,16 @@ function deckRef(store: Store, versionId: string): DeckRef {
 export function experimentDetail(store: Store, experimentId: string, progress: ExperimentProgress | null): ExperimentDetail {
   const experiment = store.experiments.get(experimentId);
   if (!experiment) throw new Error('Experiment not found');
-  const matchups: MatchupReport[] = store.experiments.matchups(experimentId).map((m) => {
-    const results = store.experiments.results({ matchupId: m.id });
-    return {
-      matchupId: m.id,
-      deckA: deckRef(store, m.deckVersionAId),
-      deckB: deckRef(store, m.deckVersionBId),
-      gamesRequested: m.gamesRequested,
-      summary: summarizeMatchup(results, m.deckVersionAId, m.deckVersionBId),
-      cardsA: cardPerformance(results, m.deckVersionAId),
-      cardsB: cardPerformance(results, m.deckVersionBId),
-    };
-  });
+  // Columns and SQL counts instead of every game's JSON: fast for 100,000-game experiments.
+  const matchups: MatchupReport[] = store.experiments.matchups(experimentId).map((m) => ({
+    matchupId: m.id,
+    deckA: deckRef(store, m.deckVersionAId),
+    deckB: deckRef(store, m.deckVersionBId),
+    gamesRequested: m.gamesRequested,
+    summary: summarizeMatchup(store.experiments.summaryResults(m.id), m.deckVersionAId, m.deckVersionBId),
+    cardsA: cardPerformanceFromCounts(store.experiments.cardCounts(m.id, 0)),
+    cardsB: cardPerformanceFromCounts(store.experiments.cardCounts(m.id, 1)),
+  }));
   const originalId = experiment.config.reproduces;
   const original = originalId ? store.experiments.get(originalId) : undefined;
   const reproduction = original ? { originalId: original.id, originalName: original.name, ...store.experiments.compareRuns(original.id, experimentId) } : null;

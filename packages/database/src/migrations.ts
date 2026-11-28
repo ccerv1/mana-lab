@@ -7,6 +7,36 @@ export interface Migration {
   sql: string;
 }
 
+/**
+ * Rebuilds the running per-card totals of experiments from card_game_stats (used by migration 7
+ * and by ExperimentRepository.rebuildCardTotals). Counts only decisive games with card rows.
+ */
+export const CARD_TOTALS_REBUILD_SQL = `
+DELETE FROM card_matchup_totals;
+DELETE FROM seat_matchup_totals;
+INSERT INTO seat_matchup_totals (matchup_id, seat, games, wins)
+SELECT r.matchup_id, s.seat, COUNT(*), SUM(CASE WHEN r.winner_seat = s.seat THEN 1 ELSE 0 END)
+  FROM simulation_results r JOIN (SELECT DISTINCT result_id, seat FROM card_game_stats) s ON s.result_id = r.id
+ WHERE r.outcome = 'win' AND r.winner_seat IN (0, 1)
+ GROUP BY r.matchup_id, s.seat;
+INSERT INTO card_matchup_totals (matchup_id, seat, card_name, drawn_games, drawn_wins, open_games, cast_games, cast_wins,
+  copies_drawn, copies_cast, spells, resolved, cast_turn_sum, extended, extended_drawn, dmg_players, dmg_creatures, unused)
+SELECT r.matchup_id, c.seat, c.card_name,
+       SUM(c.drawn > 0), SUM(c.drawn > 0 AND r.winner_seat = c.seat), SUM(c.opening_hand > 0),
+       SUM(c.cast + c.lands_played > 0), SUM(c.cast + c.lands_played > 0 AND r.winner_seat = c.seat),
+       SUM(c.drawn), SUM(c.cast + c.lands_played),
+       SUM(CASE WHEN c.resolved IS NOT NULL THEN c.cast ELSE 0 END),
+       SUM(COALESCE(c.resolved, 0)),
+       SUM(CASE WHEN c.resolved IS NOT NULL THEN COALESCE(c.cast_turn_sum, 0) ELSE 0 END),
+       SUM(c.resolved IS NOT NULL), SUM(c.resolved IS NOT NULL AND c.drawn > 0),
+       SUM(CASE WHEN c.resolved IS NOT NULL THEN COALESCE(c.damage_to_players, 0) ELSE 0 END),
+       SUM(CASE WHEN c.resolved IS NOT NULL THEN COALESCE(c.damage_to_creatures, 0) ELSE 0 END),
+       SUM(CASE WHEN c.resolved IS NOT NULL THEN COALESCE(c.unused_at_end, 0) ELSE 0 END)
+  FROM card_game_stats c JOIN simulation_results r ON r.id = c.result_id
+ WHERE r.outcome = 'win' AND r.winner_seat IN (0, 1)
+ GROUP BY r.matchup_id, c.seat, c.card_name;
+`;
+
 export const MIGRATIONS: Migration[] = [
   {
     version: 1,
@@ -358,6 +388,32 @@ ALTER TABLE card_game_stats ADD COLUMN damage_to_creatures INTEGER;
 ALTER TABLE card_game_stats ADD COLUMN unused_at_end INTEGER;
 -- Forge's hint that its AI cannot play a card well (0); NULL until the catalog is rebuilt.
 ALTER TABLE cards ADD COLUMN ai_playable INTEGER;
+`,
+  },
+  {
+    version: 7,
+    description: 'Running per-card totals per matchup, so large experiment reports stay fast',
+    sql: `
+-- Updated in the same transaction as each stored game; equal to aggregating card_game_stats.
+CREATE TABLE seat_matchup_totals (
+  matchup_id TEXT NOT NULL REFERENCES experiment_matchups(id) ON DELETE CASCADE,
+  seat INTEGER NOT NULL,
+  games INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (matchup_id, seat)
+);
+CREATE TABLE card_matchup_totals (
+  matchup_id TEXT NOT NULL REFERENCES experiment_matchups(id) ON DELETE CASCADE,
+  seat INTEGER NOT NULL,
+  card_name TEXT NOT NULL,
+  drawn_games INTEGER NOT NULL DEFAULT 0, drawn_wins INTEGER NOT NULL DEFAULT 0, open_games INTEGER NOT NULL DEFAULT 0,
+  cast_games INTEGER NOT NULL DEFAULT 0, cast_wins INTEGER NOT NULL DEFAULT 0, copies_drawn INTEGER NOT NULL DEFAULT 0,
+  copies_cast INTEGER NOT NULL DEFAULT 0, spells INTEGER NOT NULL DEFAULT 0, resolved INTEGER NOT NULL DEFAULT 0,
+  cast_turn_sum INTEGER NOT NULL DEFAULT 0, extended INTEGER NOT NULL DEFAULT 0, extended_drawn INTEGER NOT NULL DEFAULT 0,
+  dmg_players INTEGER NOT NULL DEFAULT 0, dmg_creatures INTEGER NOT NULL DEFAULT 0, unused INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (matchup_id, seat, card_name)
+);
+${CARD_TOTALS_REBUILD_SQL}
 `,
   },
 ];

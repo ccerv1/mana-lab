@@ -78,6 +78,22 @@ Without them the builds are unsigned: on macOS, open the app the first time with
 Open. Signed macOS builds use the hardened runtime with the JIT entitlements Electron and the Java
 runtime need (`build-resources/entitlements.mac.plist`).
 
+## Performance
+
+Measured on the reference container (4 vCPUs):
+
+| What | Target (spec 21) | Measured |
+|---|---|---|
+| Application shell after launch | 3 s | about 0.7 s warm (first launch on a cold disk cache: about 11 s) |
+| Engine ready after launch | visible readiness state | about 2.5 s warm |
+| Card search | 200 ms | asserted under 200 ms in `catalog.integration.test.ts` |
+| Experiment report, 10,000 games | 100 ms interactions | about 50–90 ms (was about 940 ms) |
+
+Experiment reports read running per-card totals kept with every stored game (migration 7) and the
+summary columns of `simulation_results`, instead of parsing every game's JSON; a unit test checks
+that both give exactly what `@mana-lab/analytics` computes from the full results. Storing a game
+costs about 1 ms, against roughly one game per second per worker.
+
 ## Accessibility
 
 * Every screen is checked with axe-core's WCAG 2 A/AA rules in the dark and light themes
