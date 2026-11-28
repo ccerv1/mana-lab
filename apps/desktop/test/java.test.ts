@@ -20,6 +20,12 @@ describe('resolveJava', () => {
     expect(resolveJava('java', deps({ env: { JAVA_HOME: '/jdk' }, files: ['/jdk/bin/java'] }))).toBe('/jdk/bin/java');
   });
 
+  it('builds Windows paths for Windows, whatever the host', () => {
+    const d = deps({ platform: 'win32', env: { JAVA_HOME: 'C:\\Program Files\\Java\\jdk-21' }, files: ['C:\\Program Files\\Java\\jdk-21\\bin\\java.exe'] });
+    expect(resolveJava('java', d)).toBe('C:\\Program Files\\Java\\jdk-21\\bin\\java.exe');
+    expect(resolveJava('java', deps({ platform: 'win32', env: { JAVA_HOME: 'C:\\jdk' } }))).toBe('java');
+  });
+
   it('asks macOS java_home for a 17+ JDK', () => {
     const d = deps({ run: () => '/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n', files: ['/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java'] });
     expect(resolveJava('java', d)).toBe('/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java');
