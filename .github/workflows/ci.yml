@@ -82,7 +82,11 @@ jobs:
           java-version: 21
           cache: maven
       - run: pnpm install --frozen-lockfile
+      # Unit tests on every OS (the typescript job runs them on Linux only), as the release does.
+      - run: pnpm test
       - run: pnpm engine:build --skip-cli
+      # The release workflow verifies the staged engine and runtime on each OS; so does every PR.
+      - run: pnpm engine:stage --verify
       - run: pnpm package
       - name: Packaged app runs an experiment (macOS)
         if: runner.os == 'macOS'

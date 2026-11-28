@@ -27,19 +27,21 @@ const defaultDeps: JavaLookupDeps = {
 export function resolveJava(configured: string, deps: JavaLookupDeps = defaultDeps, bundled: string | null = null): string {
   if (configured && configured !== 'java') return configured;
   if (bundled && deps.exists(bundled)) return bundled;
+  // Paths follow the platform being resolved for (the host's in the app; any in tests).
+  const p = deps.platform === 'win32' ? path.win32 : path.posix;
   const exe = deps.platform === 'win32' ? 'java.exe' : 'java';
   const javaHome = deps.env.JAVA_HOME;
-  if (javaHome && deps.exists(path.join(javaHome, 'bin', exe))) return path.join(javaHome, 'bin', exe);
+  if (javaHome && deps.exists(p.join(javaHome, 'bin', exe))) return p.join(javaHome, 'bin', exe);
   if (deps.platform === 'darwin') {
     try {
       const home = deps.run('/usr/libexec/java_home', ['-v', '17+']).trim();
-      if (home && deps.exists(path.join(home, 'bin', 'java'))) return path.join(home, 'bin', 'java');
+      if (home && deps.exists(p.join(home, 'bin', 'java'))) return p.join(home, 'bin', 'java');
     } catch {
       // no registered JDK; try Homebrew next
     }
     for (const prefix of ['/opt/homebrew/opt', '/usr/local/opt']) {
       for (const formula of ['openjdk', 'openjdk@21', 'openjdk@17']) {
-        const candidate = path.join(prefix, formula, 'bin', 'java');
+        const candidate = p.join(prefix, formula, 'bin', 'java');
         if (deps.exists(candidate)) return candidate;
       }
     }
