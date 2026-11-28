@@ -152,7 +152,7 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
           <Button size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ location: moveTo.trim() || null })}>
             {moveTo.trim() ? 'Move' : 'Clear location'}
           </Button>
-          <select aria-label="Condition" className={inputCls('h-8 w-28')} value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <select aria-label="Condition" className={inputCls('h-8 w-36')} value={condition} onChange={(e) => setCondition(e.target.value)}>
             <option value="">No condition</option>
             {CONDITIONS.map((c) => (
               <option key={c} value={c}>
