@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { DeckSwatch } from '../components/status';
-import { Banner, Button, Card, Field, inputClass, PageHeader, Stat } from '../components/ui';
+import { Banner, Button, Card, Field, inputClass, inputCls, PageHeader, Stat } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num } from '../lib/format';
 import { useAppInfo, useDecks, useEngine, useSettings } from '../lib/queries';
@@ -235,7 +235,7 @@ export function NewExperimentPage({ deckAId, deckVersionAId }: { deckAId?: strin
                     type="number"
                     min={1}
                     max={100000}
-                    className={`${inputClass} w-28`}
+                    className={inputCls('w-28')}
                     value={games}
                     onChange={(e) => setGames(Math.max(1, Math.min(100_000, Number(e.target.value) || 1)))}
                   />

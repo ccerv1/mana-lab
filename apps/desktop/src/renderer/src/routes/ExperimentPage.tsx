@@ -4,7 +4,7 @@ import { matchupMatrix } from '@mana-lab/analytics';
 import type { CardPerformance, MatchupReport, SimulationOutcome } from '../../../shared/api';
 import { baseLayout, Chart } from '../components/Chart';
 import { DeckSwatch, ExperimentStatusBadge, OUTCOME_LABEL, OutcomeBadge } from '../components/status';
-import { Badge, Banner, Button, Card, inputClass, Modal, PageHeader, ProgressBar, Spinner, Stat, cx } from '../components/ui';
+import { Badge, Banner, Button, Card, cx, inputCls, Modal, PageHeader, ProgressBar, Spinner, Stat } from '../components/ui';
 import { api } from '../lib/api';
 import { useProgress } from '../lib/events';
 import { ci, duration, errorMessage, isNum, num, pct, when } from '../lib/format';
@@ -147,7 +147,7 @@ function GameLog({ experimentId, m }: { experimentId: string; m: MatchupReport }
       <div className="mb-3 flex items-center gap-2">
         <select
           aria-label="Filter games by outcome"
-          className={`${inputClass} w-48`}
+          className={inputCls('w-48')}
           value={outcome}
           onChange={(e) => {
             setOutcome(e.target.value as typeof outcome);

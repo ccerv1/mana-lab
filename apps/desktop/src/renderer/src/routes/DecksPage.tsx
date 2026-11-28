@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ImportResult } from '../../../shared/api';
-import { Badge, Banner, Button, EmptyState, Field, inputClass, Modal, PageHeader } from '../components/ui';
+import { Badge, Banner, Button, EmptyState, Field, inputClass, inputCls, Modal, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num, when } from '../lib/format';
 import { useAppInfo, useDecks } from '../lib/queries';
@@ -144,7 +144,7 @@ export function DecksPage() {
           </Field>
           <Field label="Cards">
             <textarea
-              className={`${inputClass} h-72 py-2 font-mono text-xs`}
+              className={inputCls('h-72 py-2 font-mono text-xs')}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder={'4 Prodigal Sorcerer\n4 Psychic Venom\n22 Island\n\nSideboard\n2 Flood'}

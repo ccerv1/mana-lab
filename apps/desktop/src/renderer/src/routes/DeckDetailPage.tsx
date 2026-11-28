@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DeckCardRow } from '../../../shared/api';
 import { CardDrawer } from '../components/CardDrawer';
 import { DeckAnalysisPanel } from '../components/DeckAnalysis';
-import { Badge, Banner, Button, Card, Field, inputClass, Modal, PageHeader, Spinner } from '../components/ui';
+import { Badge, Banner, Button, Card, Field, inputClass, inputCls, Modal, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { deckInfo, GROUP_ORDER, groupOf, linesFromVersion } from '../lib/deck';
 import { errorMessage, when } from '../lib/format';
@@ -270,7 +270,7 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
 
       <Modal open={editOpen} onOpenChange={setEditOpen} title="Edit deck list" description="Saving creates a new version; existing versions and their results never change." wide>
         <div className="space-y-3">
-          <textarea className={`${inputClass} h-80 py-2 font-mono text-xs`} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+          <textarea className={inputCls('h-80 py-2 font-mono text-xs')} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
           <Field label="What changed?">
             <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. 23 Islands, cut Twiddle" />
           </Field>
@@ -294,7 +294,7 @@ export function DeckDetailPage({ deckId, versionId }: { deckId: string; versionI
             <input className={inputClass} value={meta.archetype} onChange={(e) => setMeta({ ...meta, archetype: e.target.value })} placeholder="e.g. Tempo / disruption" />
           </Field>
           <Field label="Description">
-            <textarea className={`${inputClass} h-24 py-2`} value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
+            <textarea className={inputCls('h-24 py-2')} value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setMetaOpen(false)}>

@@ -1,8 +1,16 @@
 name: CI
 
 on:
+  # Pull requests run once (pull_request event); pushes to main and manual runs cover the rest.
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   typescript:

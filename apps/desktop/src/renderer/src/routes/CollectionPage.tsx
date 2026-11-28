@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { CollectionImportResult, StoredEntry } from '../../../shared/api';
 import { CardDrawer } from '../components/CardDrawer';
 import { CardSearch } from '../components/CardSearch';
-import { Badge, Banner, Button, Card, cx, EmptyState, Field, inputClass, Modal, PageHeader, Spinner, Stat } from '../components/ui';
+import { Badge, Banner, Button, Card, cx, EmptyState, Field, inputClass, inputCls, Modal, PageHeader, Spinner, Stat } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num } from '../lib/format';
 import { keys, useCatalog, useCollectionSummary, useConflicts } from '../lib/queries';
@@ -131,7 +131,7 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
         </div>
       )}
       <div className="mb-3 flex flex-wrap gap-2">
-        <input aria-label="Filter collection" className={`${inputClass} max-w-xs`} placeholder="Filter by name…" value={text} onChange={(e) => setText(e.target.value)} />
+        <input aria-label="Filter collection" className={inputCls('max-w-xs')} placeholder="Filter by name…" value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       {selected.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-sm" role="toolbar" aria-label="Selected entries">
@@ -139,7 +139,7 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
           <input
             aria-label="Move to location"
             list="collection-locations"
-            className={`${inputClass} h-8 w-44`}
+            className={inputCls('h-8 w-44')}
             placeholder="Location…"
             value={moveTo}
             onChange={(e) => setMoveTo(e.target.value)}
@@ -152,7 +152,7 @@ function OwnedTable({ onOpen }: { onOpen: (name: string) => void }) {
           <Button size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ location: moveTo.trim() || null })}>
             {moveTo.trim() ? 'Move' : 'Clear location'}
           </Button>
-          <select aria-label="Condition" className={`${inputClass} h-8 w-28`} value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <select aria-label="Condition" className={inputCls('h-8 w-28')} value={condition} onChange={(e) => setCondition(e.target.value)}>
             <option value="">No condition</option>
             {CONDITIONS.map((c) => (
               <option key={c} value={c}>
@@ -434,7 +434,7 @@ export function CollectionPage() {
         <div className="space-y-3">
           <textarea
             aria-label="Card list"
-            className={`${inputClass} h-64 py-2 font-mono text-xs`}
+            className={inputCls('h-64 py-2 font-mono text-xs')}
             value={paste.text}
             onChange={(e) => setPaste({ ...paste, text: e.target.value })}
             spellCheck={false}

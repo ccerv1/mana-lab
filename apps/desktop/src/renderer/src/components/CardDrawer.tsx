@@ -8,7 +8,7 @@ import { keys, queryClient, useCard } from '../lib/queries';
 import { navigate } from '../lib/router';
 import { CardImage } from './CardImage';
 import { ManaCost } from './ManaCost';
-import { Badge, Banner, Button, cx, Field, inputClass, Spinner } from './ui';
+import { Badge, Banner, Button, cx, Field, inputCls, Spinner } from './ui';
 
 /** Side panel with everything about one card: rules text, printings, copies owned, decks, roles. */
 export function CardDrawer({ name, onClose }: { name: string | null; onClose: () => void }) {
@@ -176,7 +176,7 @@ export function CardDrawer({ name, onClose }: { name: string | null; onClose: ()
                   <div className="grid grid-cols-2 gap-2 rounded-md border border-line p-3 md:grid-cols-4">
                     <div className="col-span-2">
                       <Field label="Printing">
-                        <select aria-label="Printing to add" className={`${inputClass} h-8 text-xs`} value={printing} onChange={(e) => setPrinting(e.target.value)}>
+                        <select aria-label="Printing to add" className={inputCls('h-8 text-xs')} value={printing} onChange={(e) => setPrinting(e.target.value)}>
                           <option value="">Printing not recorded</option>
                           {d.printings
                             .filter((p) => p.setCode !== '*')
@@ -190,14 +190,14 @@ export function CardDrawer({ name, onClose }: { name: string | null; onClose: ()
                       </Field>
                     </div>
                     <Field label="Quantity">
-                      <input type="number" min={1} max={999} className={`${inputClass} h-8`} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
+                      <input type="number" min={1} max={999} className={inputCls('h-8')} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
                     </Field>
                     <Field label="Condition">
-                      <input className={`${inputClass} h-8`} value={condition} onChange={(e) => setCondition(e.target.value)} placeholder="NM, LP…" />
+                      <input className={inputCls('h-8')} value={condition} onChange={(e) => setCondition(e.target.value)} placeholder="NM, LP…" />
                     </Field>
                     <div className="col-span-2">
                       <Field label="Location">
-                        <input className={`${inputClass} h-8`} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Binder, box…" />
+                        <input className={inputCls('h-8')} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Binder, box…" />
                       </Field>
                     </div>
                     <div className="col-span-2 flex items-end">

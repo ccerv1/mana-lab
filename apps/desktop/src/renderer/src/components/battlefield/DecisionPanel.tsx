@@ -1,7 +1,7 @@
 import type { DecisionOption, DecisionRequest } from '@mana-lab/domain';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { answer, click, isSupportedDecision, type OfferedOptions } from '../../lib/play';
-import { Badge, Button, cx, inputClass } from '../ui';
+import { Badge, Button, cx, inputClass, inputCls } from '../ui';
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -116,7 +116,7 @@ function NumberDialog({ d }: { d: DecisionRequest }) {
         <Button size="sm" variant="ghost" aria-label="Decrease" onClick={() => setV(String(Math.max(min, (Number.isFinite(n) ? n : min) - 1)))}>
           −
         </Button>
-        <input aria-label="Number" autoFocus inputMode="numeric" className={`${inputClass} w-24 text-center`} value={v} onChange={(e) => setV(e.target.value)} />
+        <input aria-label="Number" autoFocus inputMode="numeric" className={inputCls('w-24 text-center')} value={v} onChange={(e) => setV(e.target.value)} />
         <Button size="sm" variant="ghost" aria-label="Increase" onClick={() => setV(String(Math.min(max ?? Infinity, (Number.isFinite(n) ? n : min) + 1)))}>
           +
         </Button>
@@ -177,7 +177,7 @@ function DivideDialog({ d }: { d: DecisionRequest }) {
             type="number"
             min={0}
             max={amount}
-            className={`${inputClass} w-20`}
+            className={inputCls('w-20')}
             value={values[o.id] ?? 0}
             onChange={(e) => setValues({ ...values, [o.id]: Math.max(0, Number.parseInt(e.target.value, 10) || 0) })}
           />
@@ -228,7 +228,7 @@ function CombatDamageDialog({ d }: { d: DecisionRequest }) {
             aria-label={`Damage to ${option(t)?.label ?? t}`}
             min={0}
             max={amount}
-            className={`${inputClass} w-20`}
+            className={inputCls('w-20')}
             value={values[t] ?? 0}
             onChange={(e) => setValues({ ...values, [t]: Math.max(0, Number.parseInt(e.target.value, 10) || 0) })}
           />

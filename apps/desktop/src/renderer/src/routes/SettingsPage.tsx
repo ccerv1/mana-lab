@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { AppSettings } from '../../../shared/api';
-import { Banner, Button, Card, Field, inputClass, Modal, PageHeader } from '../components/ui';
+import { Banner, Button, Card, Field, inputClass, inputCls, Modal, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import { errorMessage, num } from '../lib/format';
 import { keys, queryClient, useAppInfo, useCatalog, useEngine, useSettings } from '../lib/queries';
@@ -171,10 +171,10 @@ export function SettingsPage() {
                 <input className={inputClass} inputMode="numeric" value={rules.maxSideboard ?? ''} onChange={(e) => setRules({ maxSideboard: e.target.value.trim() ? int(e.target.value, 15) : null })} />
               </Field>
               <Field label="Banned cards" hint="One per line.">
-                <textarea className={`${inputClass} h-24 py-2 text-xs`} value={rules.banned.join('\n')} onChange={(e) => setRules({ banned: lines(e.target.value) })} />
+                <textarea className={inputCls('h-24 py-2 text-xs')} value={rules.banned.join('\n')} onChange={(e) => setRules({ banned: lines(e.target.value) })} />
               </Field>
               <Field label="Restricted cards (one copy)" hint="One per line.">
-                <textarea className={`${inputClass} h-24 py-2 text-xs`} value={rules.restricted.join('\n')} onChange={(e) => setRules({ restricted: lines(e.target.value) })} />
+                <textarea className={inputCls('h-24 py-2 text-xs')} value={rules.restricted.join('\n')} onChange={(e) => setRules({ restricted: lines(e.target.value) })} />
               </Field>
             </div>
             <Field label="Allowed sets" hint="Forge set codes separated by spaces; blank allows every set.">

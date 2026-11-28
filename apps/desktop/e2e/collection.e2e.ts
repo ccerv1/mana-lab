@@ -74,12 +74,14 @@ test('collection, conflicts, deck editor, house rules, versioning and immediate 
   const bulkBar = page.getByRole('toolbar', { name: 'Selected entries' });
   await expect(bulkBar).toContainText('2 selected');
   await bulkBar.getByLabel('Move to location').fill('Blue binder');
+  await page.screenshot({ path: path.join(shots, 'collection-bulk.png') });
   await bulkBar.getByRole('button', { name: 'Move', exact: true }).click();
   const where = page.getByRole('group', { name: 'Locations' });
   await where.getByRole('button', { name: 'Blue binder · 2' }).click();
   await expect(owned.getByRole('row')).toHaveCount(3);
   await owned.getByRole('button', { name: 'Remove Ancestral Recall entry' }).click();
   await expect(page.getByTestId('collection-undo')).toContainText('Removed 1 entry (1 card).');
+  await page.screenshot({ path: path.join(shots, 'collection-undo.png') });
   await expect(owned.getByRole('button', { name: 'Ancestral Recall', exact: true })).toHaveCount(0);
   await page.getByTestId('collection-undo').getByRole('button', { name: 'Undo' }).click();
   await expect(owned.getByRole('button', { name: 'Ancestral Recall', exact: true })).toBeVisible();

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import type { DeckVersionDetail } from '../../../shared/api';
 import { baseLayout, Chart, cssVar } from '../components/Chart';
-import { Card, inputClass, PageHeader, Spinner } from '../components/ui';
+import { Card, inputClass, inputCls, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { deckInfo, linesFromVersion } from '../lib/deck';
 import { num, pct } from '../lib/format';
@@ -41,7 +41,7 @@ function VersionPicker({ label, swatch, versionId, onChange }: { label: string; 
             </option>
           ))}
         </select>
-        <select aria-label={`${label} version`} className={`${inputClass} w-28`} value={versionId ?? ''} onChange={(e) => onChange(e.target.value)} disabled={!deckId}>
+        <select aria-label={`${label} version`} className={inputCls('w-28')} value={versionId ?? ''} onChange={(e) => onChange(e.target.value)} disabled={!deckId}>
           {(deckId ? (deck.data?.versions ?? []) : []).map((v) => (
             <option key={v.id} value={v.id}>
               v{v.versionNumber}

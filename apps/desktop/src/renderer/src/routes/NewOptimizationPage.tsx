@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { BUDGET_PRESETS, budgetProblems, plannedGames, type BudgetPreset, type OptimizerBudget } from '@mana-lab/optimizer';
-import { Banner, Button, Card, Field, inputClass, PageHeader, Stat } from '../components/ui';
+import { Banner, Button, Card, Field, inputClass, inputCls, PageHeader, Stat } from '../components/ui';
 import { api } from '../lib/api';
 import { duration, errorMessage, num } from '../lib/format';
 import { keys, useAppInfo, useDecks, useEngine, useExperiments, useSettings } from '../lib/queries';
@@ -173,7 +173,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
       type="number"
       min={1}
       max={max}
-      className={`${inputClass} w-24`}
+      className={inputCls('w-24')}
       value={value}
       onChange={(e) => onChange(Math.max(1, Math.min(max, Number(e.target.value) || 1)))}
     />
@@ -243,7 +243,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
                           {d.name} <span className="text-xs text-ink-3">v{d.latestVersion.versionNumber}</span>
                         </label>
                         {on && (
-                          <select aria-label={`Importance of ${d.name}`} className={`${inputClass} h-7 w-24 text-xs`} value={opponents[v]} onChange={(e) => setOpponents({ ...opponents, [v]: Number(e.target.value) })}>
+                          <select aria-label={`Importance of ${d.name}`} className={inputCls('h-7 w-24 text-xs')} value={opponents[v]} onChange={(e) => setOpponents({ ...opponents, [v]: Number(e.target.value) })}>
                             <option value={1}>normal</option>
                             <option value={2}>×2</option>
                             <option value={3}>×3</option>
@@ -319,10 +319,10 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
               </label>
               <div className="flex items-end gap-3">
                 <Field label="Lands, minimum">
-                  <input aria-label="Minimum lands" type="number" min={0} className={`${inputClass} w-20`} value={lands.min} onChange={(e) => setLands({ ...lands, min: Math.max(0, Number(e.target.value) || 0) })} />
+                  <input aria-label="Minimum lands" type="number" min={0} className={inputCls('w-20')} value={lands.min} onChange={(e) => setLands({ ...lands, min: Math.max(0, Number(e.target.value) || 0) })} />
                 </Field>
                 <Field label="maximum">
-                  <input aria-label="Maximum lands" type="number" min={0} className={`${inputClass} w-20`} value={lands.max} onChange={(e) => setLands({ ...lands, max: Math.max(0, Number(e.target.value) || 0) })} />
+                  <input aria-label="Maximum lands" type="number" min={0} className={inputCls('w-20')} value={lands.max} onChange={(e) => setLands({ ...lands, max: Math.max(0, Number(e.target.value) || 0) })} />
                 </Field>
               </div>
               <div>
@@ -347,7 +347,7 @@ export function NewOptimizationPage({ deckId, versionId }: { deckId?: string; ve
                 <input aria-label="Preferred sets" className={inputClass} value={setsText} onChange={(e) => setSetsText(e.target.value)} placeholder="any set" />
               </Field>
               <Field label="Never add these cards" hint="One per line or comma separated.">
-                <textarea aria-label="Never add these cards" className={`${inputClass} h-20 py-1.5`} value={excludedText} onChange={(e) => setExcludedText(e.target.value)} />
+                <textarea aria-label="Never add these cards" className={inputCls('h-20 py-1.5')} value={excludedText} onChange={(e) => setExcludedText(e.target.value)} />
               </Field>
               <Field label="Rounds (most changes)" hint="Each round makes one change, starting from the previous round's best deck; it stops early when nothing beats the current deck.">
                 {numberInput('Rounds', rounds, setRounds, 10)}

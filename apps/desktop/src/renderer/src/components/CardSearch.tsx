@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { num } from '../lib/format';
 import { keys, useCatalog, useSets } from '../lib/queries';
 import { ManaCost } from './ManaCost';
-import { Button, cx, inputClass, Spinner } from './ui';
+import { Button, cx, inputClass, inputCls, Spinner } from './ui';
 
 const COLOR_CHIPS = [
   { key: 'W', label: 'White' },
@@ -100,7 +100,7 @@ export function CardSearch({
               setLimit(50);
             }}
           />
-          <select aria-label="Search in" className={`${inputClass} w-32`} value={textIn} onChange={(e) => setTextIn(e.target.value as 'name' | 'all')}>
+          <select aria-label="Search in" className={inputCls('w-32')} value={textIn} onChange={(e) => setTextIn(e.target.value as 'name' | 'all')}>
             <option value="name">Name</option>
             <option value="all">All text</option>
           </select>
@@ -124,14 +124,14 @@ export function CardSearch({
               </button>
             );
           })}
-          <select aria-label="Color match" className={`${inputClass} h-7 w-auto text-xs`} value={colorMode} onChange={(e) => setColorMode(e.target.value as typeof colorMode)}>
+          <select aria-label="Color match" className={inputCls('h-7 w-auto text-xs')} value={colorMode} onChange={(e) => setColorMode(e.target.value as typeof colorMode)}>
             <option value="subset">Within these colors</option>
             <option value="exact">Exactly these</option>
             <option value="any">Any of these</option>
           </select>
         </div>
         <div className={cx('grid gap-2', compact ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4')}>
-          <select aria-label="Card type" className={`${inputClass} h-8 text-xs`} value={type} onChange={(e) => setType(e.target.value)}>
+          <select aria-label="Card type" className={inputCls('h-8 text-xs')} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">Any type</option>
             {TYPES.map((t) => (
               <option key={t} value={t}>
@@ -139,7 +139,7 @@ export function CardSearch({
               </option>
             ))}
           </select>
-          <select aria-label="Set" className={`${inputClass} h-8 text-xs`} value={setCode} onChange={(e) => setSetCode(e.target.value)}>
+          <select aria-label="Set" className={inputCls('h-8 text-xs')} value={setCode} onChange={(e) => setSetCode(e.target.value)}>
             <option value="">Any set</option>
             {(sets.data ?? []).map((s) => (
               <option key={s.code} value={s.code}>
@@ -147,13 +147,13 @@ export function CardSearch({
               </option>
             ))}
           </select>
-          <select aria-label="Ownership" className={`${inputClass} h-8 text-xs`} value={ownership} onChange={(e) => setOwnership(e.target.value as CardSearchInput['ownership'])}>
+          <select aria-label="Ownership" className={inputCls('h-8 text-xs')} value={ownership} onChange={(e) => setOwnership(e.target.value as CardSearchInput['ownership'])}>
             <option value="all">All cards</option>
             <option value="owned">In my collection</option>
             <option value="available">Owned, not all in decks</option>
             <option value="missing">Needed by decks, not owned</option>
           </select>
-          <select aria-label="Sort" className={`${inputClass} h-8 text-xs`} value={sort} onChange={(e) => setSort(e.target.value as CardSearchInput['sort'])}>
+          <select aria-label="Sort" className={inputCls('h-8 text-xs')} value={sort} onChange={(e) => setSort(e.target.value as CardSearchInput['sort'])}>
             <option value="name">Sort by name</option>
             <option value="manaValue">Sort by mana value</option>
             <option value="owned">Sort by owned</option>

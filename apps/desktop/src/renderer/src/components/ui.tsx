@@ -185,8 +185,19 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
   );
 }
 
-export const inputClass =
-  'h-9 w-full rounded-md border border-line-strong bg-surface-2 px-2.5 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none';
+const INPUT_BASE = 'rounded-md border border-line-strong bg-surface-2 px-2.5 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none';
+
+/**
+ * Input classes with extra utilities. Tailwind emits `w-full` after every numeric width and `h-9`
+ * after `h-7`/`h-8`, so appending a width or height to a class list that already has one does not
+ * work; the defaults are left out when `extra` sets its own.
+ */
+export function inputCls(extra = ''): string {
+  const own = (prefix: string) => extra.split(/\s+/).some((c) => c.startsWith(prefix));
+  return [INPUT_BASE, own('w-') ? '' : 'w-full', own('h-') ? '' : 'h-9', extra].filter(Boolean).join(' ');
+}
+
+export const inputClass = inputCls();
 
 export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
   const p = max > 0 ? Math.min(1, value / max) : 0;
