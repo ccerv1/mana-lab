@@ -4,7 +4,7 @@ name: Release
 # packaged app, and attaches everything to a draft GitHub release for a v* tag.
 #
 # Signing is optional. Without these repository secrets the builds are unsigned (macOS users then
-# open the app with right-click → Open the first time):
+# allow the first launch in System Settings → Privacy & Security; see docs/distribution.md):
 #   macOS  MAC_CERTIFICATE_P12 (base64 .p12 of a "Developer ID Application" certificate),
 #          MAC_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 #   Windows WIN_CERTIFICATE_PFX (base64 .pfx), WIN_CERTIFICATE_PASSWORD
